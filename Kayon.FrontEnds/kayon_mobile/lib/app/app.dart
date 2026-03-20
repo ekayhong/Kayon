@@ -18,6 +18,7 @@ import '../features/social_media/presentation/screens/social_calendar_screen.dar
 import '../features/social_media/presentation/screens/social_multidiffusion_screen.dart';
 import '../features/social_media/presentation/screens/social_post_editor_screen.dart';
 import '../core/ui/auth_guard.dart';
+import '../features/notification/presentation/services/notification_realtime_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -46,7 +47,13 @@ class _KayonAppState extends ConsumerState<KayonApp> {
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
 
-    return MaterialApp(
+    // Intercepte toutes les interactions utilisateur au niveau racine
+    // pour réinitialiser le timer d'inactivité SignalR (scale-to-zero Azure)
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) =>
+          NotificationRealtimeService.instance.resetInactivityTimer(),
+      child: MaterialApp(
       navigatorKey: navigatorKey,
       locale: _locale,
       debugShowCheckedModeBanner: false,
@@ -116,6 +123,7 @@ class _KayonAppState extends ConsumerState<KayonApp> {
         }
         return null;
       },
+    ),
     );
   }
 }

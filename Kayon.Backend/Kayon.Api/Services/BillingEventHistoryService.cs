@@ -42,11 +42,27 @@ public class BillingEventHistoryService
 
     public async Task<List<BillingEvent>> GetUnconsumedAsync(int limit = 100)
     {
-        var filter = Builders<BillingEvent>.Filter.Ne(e => e.Status, "consumed");
+        // Récupère uniquement les events "published" (pas "consumed" ni "failed")
+        // "failed" sont exclus volontairement : ils nécessitent une intervention manuelle
+        var filter = Builders<BillingEvent>.Filter.Eq(e => e.Status, "published");
         return await _collection
             .Find(filter)
-            .SortByDescending(e => e.PublishedAtUtc)
+            .SortBy(e => e.PublishedAtUtc) // FIFO : les plus anciens en premier
             .Limit(limit)
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// Marque un event comme échoué avec le message d'erreur.
+    /// Joue le rôle de dead letter queue — visible dans les logs / backoffice.
+    /// </summary>
+    public async Task MarkAsFailedAsync(string eventId, string errorMessage)
+    {
+        var filter = Builders<BillingEvent>.Filter.Eq(e => e.Id, eventId);
+        var update = Builders<BillingEvent>.Update
+            .Set(e => e.Status, "failed")
+            .Set(e => e.ErrorMessage, errorMessage);
+
+        await _collection.UpdateOneAsync(filter, update);
     }
 }

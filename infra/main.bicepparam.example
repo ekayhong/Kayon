@@ -10,9 +10,6 @@ param env = 'prod'
 param location = 'westeurope'
 param appName = 'kayon'
 
-// GitHub org pour les images GHCR (ex: mon-org)
-// param githubOrg = 'REPLACE_ME_GITHUB_ORG'  // à définir dans container-apps.bicep
-
 // ── Secrets (vraies valeurs dans main.bicepparam) ────────────
 param jwtSecretKey = 'REPLACE_ME'
 param mongoDbAdminPassword = 'REPLACE_ME_STRONG_PASSWORD'

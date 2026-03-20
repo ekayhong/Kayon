@@ -207,8 +207,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddSignalR();
 
 builder.Services.AddHealthChecks()
-    .AddCheck<Kayon.Api.HealthChecks.MongoHealthCheck>("mongodb")
-    .AddCheck<Kayon.Api.HealthChecks.RabbitMqHealthCheck>("rabbitmq");
+    .AddCheck<Kayon.Api.HealthChecks.MongoHealthCheck>("mongodb");
 
 // Swagger pour la documentation API
 builder.Services.AddEndpointsApiExplorer();
@@ -334,13 +333,6 @@ var healthResponseWriter = async (Microsoft.AspNetCore.Http.HttpContext ctx, Mic
 // Endpoint de santé global
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
-    ResponseWriter = healthResponseWriter
-});
-
-// Endpoint de santé RabbitMQ uniquement
-app.MapHealthChecks("/health/rabbitmq", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
-{
-    Predicate = check => check.Name == "rabbitmq",
     ResponseWriter = healthResponseWriter
 });
 

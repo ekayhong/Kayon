@@ -5,12 +5,14 @@
 // SWA Free tier — location fixe westeurope
 
 param prefix string
+param tags object = {}
 
 var swaLocation = 'westeurope'
 
 resource websiteSwa 'Microsoft.Web/staticSites@2023-01-01' = {
   name: '${prefix}-website'
   location: swaLocation
+  tags: tags
   sku: {
     name: 'Free'
     tier: 'Free'
@@ -27,6 +29,7 @@ resource websiteSwa 'Microsoft.Web/staticSites@2023-01-01' = {
 resource backofficeSwa 'Microsoft.Web/staticSites@2023-01-01' = {
   name: '${prefix}-backoffice'
   location: swaLocation
+  tags: tags
   sku: {
     name: 'Free'
     tier: 'Free'
@@ -43,6 +46,7 @@ resource backofficeSwa 'Microsoft.Web/staticSites@2023-01-01' = {
 resource mobileWebSwa 'Microsoft.Web/staticSites@2023-01-01' = {
   name: '${prefix}-mobile-web'
   location: swaLocation
+  tags: tags
   sku: {
     name: 'Free'
     tier: 'Free'

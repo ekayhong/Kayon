@@ -1,60 +1,42 @@
-using System.Text;
-using System.Text.Json;
-using Kayon.Billing.Api.Configurations;
+// =============================================================================
+// OUTBOX PATTERN — PRODUCTEUR
+// =============================================================================
+// Cette classe publie les événements billing en les écrivant dans MongoDB
+// (collection "billing_events") plutôt qu'en les envoyant sur RabbitMQ.
+//
+// Flux :
+//   Stripe webhook → DonationService → NotificationPublisher.SendDonationNotificationAsync()
+//       → INSERT billing_events { status: "published", payload: {...} }
+//       → kayon-api (BillingEventsConsumer) poll MongoDB et traite l'event
+//
+// Avantage clé : l'écriture dans l'outbox est atomique avec la mise à jour
+// du statut du don. Si le process crash après l'INSERT, l'event est quand
+// même là et sera traité au prochain poll. Aucun message perdu.
+//
+// Voir BillingEventsConsumer.cs dans kayon-api pour l'explication complète
+// de l'Outbox Pattern et les raisons de l'abandon de RabbitMQ.
+// =============================================================================
+
 using Kayon.Billing.Api.Models;
 using Microsoft.Extensions.Options;
-using RabbitMQ.Client;
 
 namespace Kayon.Billing.Api.Services;
 
+/// <summary>
+/// Publie les événements billing dans l'outbox MongoDB.
+/// Remplace l'ancien publisher RabbitMQ — zéro dépendance externe.
+/// </summary>
 public class NotificationPublisher
 {
-    private readonly RabbitMqSettings _settings;
     private readonly ILogger<NotificationPublisher> _logger;
     private readonly IServiceScopeFactory _scopeFactory;
-    private IConnection? _connection;
-    private readonly object _lockObject = new();
 
     public NotificationPublisher(
-        IOptions<RabbitMqSettings> settings,
         ILogger<NotificationPublisher> logger,
         IServiceScopeFactory scopeFactory)
     {
-        _settings = settings.Value;
         _logger = logger;
         _scopeFactory = scopeFactory;
-    }
-
-    private IConnection GetConnection()
-    {
-        lock (_lockObject)
-        {
-            if (_connection == null || !_connection.IsOpen)
-            {
-                try
-                {
-                    var factory = new ConnectionFactory
-                    {
-                        HostName = _settings.HostName,
-                        Port = _settings.Port,
-                        UserName = _settings.UserName,
-                        Password = _settings.Password,
-                        VirtualHost = _settings.VirtualHost,
-                        RequestedConnectionTimeout = TimeSpan.FromSeconds(5),
-                        AutomaticRecoveryEnabled = true,
-                        NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
-                    };
-                    _connection = factory.CreateConnection();
-                    _logger.LogInformation("✅ RabbitMQ connection established for billing events");
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "❌ Failed to connect to RabbitMQ");
-                    throw;
-                }
-            }
-            return _connection;
-        }
     }
 
     public async Task SendDonationNotificationAsync(
@@ -87,63 +69,26 @@ public class NotificationPublisher
 
         try
         {
-            // Enregistrer l'event dans l'historique (utiliser un scope pour les services scoped)
-            BillingEvent eventRecord;
-            using (var scope = _scopeFactory.CreateScope())
-            {
-                var eventHistory = scope.ServiceProvider.GetRequiredService<BillingEventHistoryService>();
-                eventRecord = await eventHistory.LogEventAsync(
-                    routingKey,
-                    routingKey,
-                    donation,
-                    payload);
-            }
-
-            // Publier sur RabbitMQ
-            var connection = GetConnection();
-            using var channel = connection.CreateModel();
-            channel.ExchangeDeclare(
-                _settings.ExchangeName,
-                ExchangeType.Topic,
-                durable: true,
-                autoDelete: false);
-
-            var body = JsonSerializer.Serialize(payload, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-            });
-
-            var properties = channel.CreateBasicProperties();
-            properties.ContentType = "application/json";
-            properties.DeliveryMode = 2;
-
-            channel.BasicPublish(
-                exchange: _settings.ExchangeName,
-                routingKey: routingKey,
-                basicProperties: properties,
-                body: Encoding.UTF8.GetBytes(body));
+            // Écriture dans l'outbox MongoDB — c'est tout ce qu'on fait ici.
+            // kayon-api se charge de lire et traiter ces events de son côté.
+            using var scope = _scopeFactory.CreateScope();
+            var eventHistory = scope.ServiceProvider.GetRequiredService<BillingEventHistoryService>();
+            var eventRecord = await eventHistory.LogEventAsync(
+                routingKey,
+                routingKey,
+                donation,
+                payload);
 
             _logger.LogInformation(
-                "✅ Billing event published: {RoutingKey} (donation: {DonationId}, eventRecord: {EventRecordId})",
+                "✅ Billing event écrit dans l'outbox : {RoutingKey} (DonationId={DonationId}, EventId={EventId})",
                 routingKey,
                 donation.Id,
                 eventRecord.Id);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "⚠️  Failed to publish billing event for donation {DonationId}", donation.Id);
-            // Ne pas lever l exception - on laisse le webhook Stripe reessayer
-        }
-
-        await Task.CompletedTask;
-    }
-
-    public void Dispose()
-    {
-        lock (_lockObject)
-        {
-            _connection?.Close();
-            _connection?.Dispose();
+            _logger.LogError(ex, "⚠️ Échec écriture outbox pour donation {DonationId}", donation.Id);
+            // On ne lève pas l'exception — le webhook Stripe retentera si nécessaire
         }
     }
 }

@@ -56,12 +56,20 @@ param budgetAlertUsd int = 10
 // ── Noms des ressources ──────────────────────────────────────
 var prefix = '${appName}-${env}'
 var containerAppEnvName = '${prefix}-env'
-var serviceBusName = '${appName}servicebus${env}'
 var logAnalyticsName = '${prefix}-logs'
 var appInsightsName = '${prefix}-insights'
 var storageName = '${replace(appName, '-', '')}storage${env}'
 var cosmosClusterName = '${prefix}-mongo'
 var cosmosAdminUsername = 'kayon-app'
+var keyVaultName = '${appName}-kv-${env}'
+
+// ── Tags communs — appliqués à toutes les ressources ─────────
+// Permet de filtrer dans Cost Management et d'identifier les ressources Kayon
+var commonTags = {
+  project: appName
+  environment: env
+  managedBy: 'bicep'
+}
 
 // ── Modules ──────────────────────────────────────────────────
 
@@ -71,6 +79,7 @@ module monitoring 'modules/monitoring.bicep' = {
     location: location
     logAnalyticsName: logAnalyticsName
     appInsightsName: appInsightsName
+    tags: commonTags
   }
 }
 
@@ -81,34 +90,46 @@ module cosmosDb 'modules/cosmosdb.bicep' = {
     clusterName: cosmosClusterName
     adminUsername: cosmosAdminUsername
     adminPassword: mongoDbAdminPassword
+    env: env
+    tags: commonTags
   }
 }
 
-module serviceBus 'modules/servicebus.bicep' = {
-  name: 'servicebus'
-  params: {
-    location: location
-    namespaceName: serviceBusName
-  }
-}
+// NOTE : Service Bus supprimé — remplacé par Outbox Pattern sur MongoDB ($0/mois)
+// Voir Kayon.Backend/Kayon.Api/Services/BillingEventsConsumer.cs pour l'explication complète.
 
 module storage 'modules/storage.bicep' = {
   name: 'storage'
   params: {
     location: location
     storageName: storageName
+    tags: commonTags
   }
 }
 
-module containerApps 'modules/container-apps.bicep' = {
-  name: 'container-apps'
+// ── Managed Identities (avant Key Vault — on a besoin des principalIds) ──
+module managedIdentity 'modules/managed-identity.bicep' = {
+  name: 'managed-identity'
   params: {
     location: location
-    envName: containerAppEnvName
-    logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
-    logAnalyticsKey: monitoring.outputs.logAnalyticsKey
-    appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
-    // secrets
+    prefix: prefix
+    tags: commonTags
+  }
+}
+
+// ── Key Vault (après Managed Identity — on passe les principalIds) ────────
+module keyVault 'modules/keyvault.bicep' = {
+  name: 'keyvault'
+  params: {
+    location: location
+    keyVaultName: keyVaultName
+    tags: commonTags
+    // RBAC
+    apiPrincipalId: managedIdentity.outputs.apiIdentityPrincipalId
+    billingPrincipalId: managedIdentity.outputs.billingIdentityPrincipalId
+    documentsPrincipalId: managedIdentity.outputs.documentsIdentityPrincipalId
+    socialPrincipalId: managedIdentity.outputs.socialIdentityPrincipalId
+    // Secrets
     jwtSecretKey: jwtSecretKey
     mongoDbConnectionString: cosmosDb.outputs.connectionString
     stripeApiKey: stripeApiKey
@@ -117,9 +138,41 @@ module containerApps 'modules/container-apps.bicep' = {
     backOfficeApiKey: backOfficeApiKey
     facebookAppSecret: facebookAppSecret
     altchaHmacKey: altchaHmacKey
-    serviceBusConnectionString: serviceBus.outputs.connectionString
     storageConnectionString: storage.outputs.connectionString
-    // non-secrets
+  }
+}
+
+// ── Container Apps (après Key Vault — on passe les URIs des secrets) ─────
+module containerApps 'modules/container-apps.bicep' = {
+  name: 'container-apps'
+  params: {
+    location: location
+    envName: containerAppEnvName
+    logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
+    logAnalyticsKey: monitoring.outputs.logAnalyticsKey
+    logAnalyticsResourceId: monitoring.outputs.logAnalyticsResourceId
+    appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
+    tags: commonTags
+    // Managed Identities
+    apiIdentityId: managedIdentity.outputs.apiIdentityId
+    apiIdentityClientId: managedIdentity.outputs.apiIdentityClientId
+    billingIdentityId: managedIdentity.outputs.billingIdentityId
+    billingIdentityClientId: managedIdentity.outputs.billingIdentityClientId
+    documentsIdentityId: managedIdentity.outputs.documentsIdentityId
+    documentsIdentityClientId: managedIdentity.outputs.documentsIdentityClientId
+    socialIdentityId: managedIdentity.outputs.socialIdentityId
+    socialIdentityClientId: managedIdentity.outputs.socialIdentityClientId
+    // URIs Key Vault
+    kvSecretUriJwt: keyVault.outputs.secretUriJwt
+    kvSecretUriMongo: keyVault.outputs.secretUriMongo
+    kvSecretUriStripeKey: keyVault.outputs.secretUriStripeKey
+    kvSecretUriStripeWebhook: keyVault.outputs.secretUriStripeWebhook
+    kvSecretUriFirebase: keyVault.outputs.secretUriFirebase
+    kvSecretUriBackOfficeKey: keyVault.outputs.secretUriBackOfficeKey
+    kvSecretUriFacebookSecret: keyVault.outputs.secretUriFacebookSecret
+    kvSecretUriAltcha: keyVault.outputs.secretUriAltcha
+    kvSecretUriStorage: keyVault.outputs.secretUriStorage
+    // Non-secrets
     facebookAppId: facebookAppId
     stripeSuccessUrl: stripeSuccessUrl
     stripeCancelUrl: stripeCancelUrl
@@ -131,6 +184,7 @@ module staticWebApps 'modules/static-web-apps.bicep' = {
   name: 'static-web-apps'
   params: {
     prefix: prefix
+    tags: commonTags
   }
 }
 
@@ -153,5 +207,5 @@ output backofficeSwaName string = staticWebApps.outputs.backofficeName
 output mobileWebSwaName string = staticWebApps.outputs.mobileWebName
 output appInsightsConnectionString string = monitoring.outputs.appInsightsConnectionString
 output appInsightsInstrumentationKey string = monitoring.outputs.appInsightsInstrumentationKey
-output serviceBusNamespace string = serviceBus.outputs.namespaceName
 output cosmosDbHost string = cosmosDb.outputs.host
+output keyVaultUri string = keyVault.outputs.keyVaultUri

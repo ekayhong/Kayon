@@ -4,10 +4,12 @@
 
 param location string
 param storageName string
+param tags object = {}
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' = {
   name: storageName
   location: location
+  tags: tags
   sku: {
     name: 'Standard_LRS'
   }

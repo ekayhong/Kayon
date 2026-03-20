@@ -14,13 +14,41 @@ class NotificationRealtimeService {
   static const List<int> _reconnectDelays = [0, 2000, 5000, 10000, 30000];
   static const List<int> _startRetryDelays = [0, 1500, 4000];
 
+  // Déconnexion SignalR après 10 min d'inactivité — évite de maintenir
+  // le Container App actif inutilement (scale-to-zero Azure)
+  static const Duration _inactivityTimeout = Duration(minutes: 10);
+
   static final NotificationRealtimeService instance =
       NotificationRealtimeService._();
 
   HubConnection? _hubConnection;
   Future<void>? _connectOperation;
+  Timer? _inactivityTimer;
+
   final StreamController<AppNotification> _notificationController =
       StreamController<AppNotification>.broadcast();
+
+  Stream<AppNotification> get notificationStream =>
+      _notificationController.stream;
+
+  bool get isConnected => _hubConnection?.state == HubConnectionState.connected;
+
+  /// À appeler à chaque interaction utilisateur (tap, scroll, navigation).
+  /// Réinitialise le timer d'inactivité et reconnecte SignalR si nécessaire.
+  void resetInactivityTimer() {
+    _inactivityTimer?.cancel();
+    _inactivityTimer = Timer(_inactivityTimeout, _onInactivityTimeout);
+
+    // Reconnexion transparente si le timer avait déjà déclenché la déconnexion
+    if (!isConnected) {
+      connect();
+    }
+  }
+
+  Future<void> _onInactivityTimeout() async {
+    debugPrint('[SignalR] Inactivité détectée (${_inactivityTimeout.inMinutes} min) — déconnexion');
+    await disconnect();
+  }
 
   Stream<AppNotification> get notificationStream =>
       _notificationController.stream;
@@ -203,6 +231,9 @@ class NotificationRealtimeService {
 
   /// Disconnect from the SignalR hub
   Future<void> disconnect() async {
+    _inactivityTimer?.cancel();
+    _inactivityTimer = null;
+
     final pendingConnect = _connectOperation;
     if (pendingConnect != null) {
       try {

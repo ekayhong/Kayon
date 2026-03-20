@@ -79,11 +79,21 @@ public class BillingEventHistoryService
 
     public async Task<List<BillingEvent>> GetUnconsumedAsync(int limit = 100)
     {
-        var filter = Builders<BillingEvent>.Filter.Ne(e => e.Status, "consumed");
+        var filter = Builders<BillingEvent>.Filter.Eq(e => e.Status, "published");
         return await _collection
             .Find(filter)
-            .SortByDescending(e => e.PublishedAtUtc)
+            .SortBy(e => e.PublishedAtUtc)
             .Limit(limit)
             .ToListAsync();
+    }
+
+    public async Task MarkAsFailedAsync(string eventId, string errorMessage)
+    {
+        var filter = Builders<BillingEvent>.Filter.Eq(e => e.Id, eventId);
+        var update = Builders<BillingEvent>.Update
+            .Set(e => e.Status, "failed")
+            .Set(e => e.ErrorMessage, errorMessage);
+
+        await _collection.UpdateOneAsync(filter, update);
     }
 }

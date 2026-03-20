@@ -4,10 +4,12 @@
 param location string
 param logAnalyticsName string
 param appInsightsName string
+param tags object = {}
 
 resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
   name: logAnalyticsName
   location: location
+  tags: tags
   properties: {
     sku: {
       name: 'PerGB2018' // pay-as-you-go, 5 GB/mois gratuit
@@ -22,6 +24,7 @@ resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
 resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   name: appInsightsName
   location: location
+  tags: tags
   kind: 'web'
   properties: {
     Application_Type: 'web'
@@ -37,6 +40,7 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
 resource alertHttpErrors 'Microsoft.Insights/metricAlerts@2018-03-01' = {
   name: '${appInsightsName}-alert-5xx'
   location: 'global'
+  tags: tags
   properties: {
     description: 'Taux erreurs HTTP 5xx élevé'
     severity: 2
@@ -63,6 +67,7 @@ resource alertHttpErrors 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 }
 
 output logAnalyticsWorkspaceId string = logAnalytics.properties.customerId
+output logAnalyticsResourceId string = logAnalytics.id
 @secure()
 output logAnalyticsKey string = logAnalytics.listKeys().primarySharedKey
 output appInsightsConnectionString string = appInsights.properties.ConnectionString
