@@ -211,6 +211,12 @@ Kayon.Backend/test-rate-limit.ps1
 Kayon.Backend/validate-kayon-data.js
 
 # ============================================
+# SCRIPTS DE PURGE GIT (contiennent des secrets en clair)
+# ============================================
+purge-git-secrets.sh
+purge-git-secrets*.sh
+
+# ============================================
 # MISC
 # ============================================
 *.pid
