@@ -19,7 +19,7 @@ resource budget 'Microsoft.Consumption/budgets@2021-10-01' = {
     amount: budgetAmountUsd
     timeGrain: 'Monthly'
     timePeriod: {
-      startDate: '2026-01-01'
+      startDate: '2026-03-01'
     }
     notifications: {
       // Alerte à 80% du budget

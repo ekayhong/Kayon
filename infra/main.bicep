@@ -60,7 +60,7 @@ var logAnalyticsName = '${prefix}-logs'
 var appInsightsName = '${prefix}-insights'
 var storageName = '${replace(appName, '-', '')}storage${env}'
 var cosmosClusterName = '${prefix}-mongo'
-var cosmosAdminUsername = 'kayon-app'
+var cosmosAdminUsername = 'kayonapp'
 var keyVaultName = '${appName}-kv-${env}'
 
 // ── Tags communs — appliqués à toutes les ressources ─────────
