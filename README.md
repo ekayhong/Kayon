@@ -131,19 +131,104 @@ Toutes les valeurs sensibles passent par `docker-compose.override.yml` (non comm
 
 Voir `Kayon.Backend/.env.example` pour la liste complète des variables.
 
-## Flux principaux
+## Flux complet
 
-**Notifications**
-1. Événement métier → `NotificationService`
-2. Sauvegarde MongoDB
-3. SignalR → temps réel
-4. FCM v1 → push mobile
+```mermaid
+flowchart TB
+    subgraph Clients
+        Mobile[📱 Flutter App]
+        BackOffice[🖥️ Back-office Blazor]
+    end
 
-**Billing**
-1. App → Billing API → Stripe
-2. Stripe webhook → `billing.donation.*`
-3. RabbitMQ → Kayon.Api
-4. Notification push + SignalR
+    subgraph Backend
+        API[kayon-api\n:8080]
+        Billing[kayon-billing\n:8081]
+        Documents[kayon-documents\n:8083]
+        Social[kayon-social\n:8084]
+    end
+
+    subgraph Data
+        MongoDB[(MongoDB)]
+        KayonDB[(kayon_db)]
+        BillingDB[(kayon_billing_db)]
+        DocsDB[(kayon_documents_db)]
+        SocialDB[(kayon_social_db)]
+        MongoDB --> KayonDB
+        MongoDB --> BillingDB
+        MongoDB --> DocsDB
+        MongoDB --> SocialDB
+    end
+
+    subgraph Messaging
+        RabbitMQ[[RabbitMQ\nexchange: billing]]
+    end
+
+    subgraph External
+        Stripe[💳 Stripe]
+        FCM[🔔 Firebase FCM]
+        Facebook[📘 Facebook OAuth]
+    end
+
+    Mobile -->|JWT| API
+    Mobile -->|JWT| Billing
+    Mobile -->|JWT| Documents
+    Mobile -->|JWT| Social
+    BackOffice -->|JWT + X-BackOffice-Key| API
+
+    API --> KayonDB
+    Billing --> BillingDB
+    Documents --> DocsDB
+    Social --> SocialDB
+
+    Billing -->|PaymentIntent / Checkout| Stripe
+    Stripe -->|Webhook billing.donation.*| Billing
+    Billing -->|Publish event| RabbitMQ
+    RabbitMQ -->|Consume event| API
+
+    API -->|Push notification| FCM
+    FCM -->|Push| Mobile
+    API -->|SignalR temps réel| Mobile
+
+    Social -->|OAuth redirect| Facebook
+    Facebook -->|Access token| Social
+```
+
+```mermaid
+sequenceDiagram
+    participant App as 📱 Flutter App
+    participant API as kayon-api
+    participant Billing as kayon-billing
+    participant Stripe as 💳 Stripe
+    participant MQ as RabbitMQ
+    participant FCM as 🔔 Firebase FCM
+
+    Note over App,FCM: Flux Donation
+    App->>Billing: POST /donations/checkout
+    Billing->>Stripe: Create Checkout Session
+    Stripe-->>App: Redirect vers page paiement
+    App->>Stripe: Paiement confirmé
+    Stripe-->>Billing: Webhook billing.donation.succeeded
+    Billing->>MQ: Publish billing.donation.succeeded
+    MQ->>API: Consume event
+    API->>API: Créer notification MongoDB
+    API->>FCM: Send push notification
+    FCM-->>App: Push notification
+    API-->>App: SignalR temps réel
+
+    Note over App,API: Flux Authentification
+    App->>API: POST /auth/login
+    API-->>App: JWT + Refresh Token
+    App->>API: GET /properties (Bearer JWT)
+    API-->>App: Liste propriétés
+
+    Note over App,API: Flux Document
+    App->>API: GET /documents/templates
+    API-->>App: Liste templates
+    App->>API: POST /documents/generate
+    API->>API: Remplacement variables HTML
+    API->>API: Conversion PDF
+    API-->>App: URL du document généré
+```
 
 ## Déploiement Kubernetes (optionnel)
 
