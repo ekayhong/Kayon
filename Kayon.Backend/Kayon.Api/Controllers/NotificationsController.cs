@@ -1,0 +1,239 @@
+using System.Security.Claims;
+using Kayon.Api.Models;
+using Kayon.Api.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Kayon.Api.Controllers;
+
+[ApiController]
+[Route("api/notifications")]
+[Authorize]
+public class NotificationsController : ControllerBase
+{
+    private readonly INotificationService _notificationService;
+    private readonly IDeviceTokenService _deviceTokenService;
+    private readonly IUserService _userService;
+    private readonly NotificationPushServiceV1 _pushService;
+    private readonly IConfiguration _configuration;
+
+    private const string InternalKeyHeader = "X-Internal-Api-Key";
+
+    public NotificationsController(
+        INotificationService notificationService,
+        IDeviceTokenService deviceTokenService,
+        IUserService userService,
+        NotificationPushServiceV1 pushService,
+        IConfiguration configuration)
+    {
+        _notificationService = notificationService;
+        _deviceTokenService = deviceTokenService;
+        _userService = userService;
+        _pushService = pushService;
+        _configuration = configuration;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<UserNotification>>> GetAll(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] bool unreadOnly = false)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        var result = await _notificationService.GetByUserAsync(
+            userId,
+            page,
+            pageSize,
+            unreadOnly);
+
+        return Ok(result);
+    }
+
+    [HttpGet("unread-count")]
+    public async Task<ActionResult> GetUnreadCount()
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        var count = await _notificationService.GetUnreadCountAsync(userId);
+        return Ok(new { count });
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<UserNotification>> Create(
+        [FromBody] CreateNotificationRequest request)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
+            return BadRequest("Title and message are required.");
+
+        var notification = new UserNotification
+        {
+            UserId = userId,
+            Type = string.IsNullOrWhiteSpace(request.Type) ? "info" : request.Type,
+            Title = request.Title,
+            Message = request.Message,
+            ActionUrl = request.ActionUrl
+        };
+
+        var created = await _notificationService.CreateAsync(notification);
+        return Ok(created);
+    }
+
+    [HttpPost("{id}/read")]
+    public async Task<ActionResult> MarkAsRead(string id)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        var updated = await _notificationService.MarkAsReadAsync(id, userId);
+        if (!updated) return NotFound();
+        return NoContent();
+    }
+
+    [HttpPost("read-all")]
+    public async Task<ActionResult> MarkAllAsRead()
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        var updatedCount = await _notificationService.MarkAllAsReadAsync(userId);
+        return Ok(new { updatedCount });
+    }
+
+    [HttpPost("devices")]
+    public async Task<ActionResult> RegisterDevice(
+        [FromBody] RegisterDeviceTokenRequest request)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        if (string.IsNullOrWhiteSpace(request.Token))
+            return BadRequest("Token is required");
+
+        var registered = await _deviceTokenService.RegisterAsync(
+            userId,
+            request.Token,
+            request.Platform);
+
+        return Ok(registered);
+    }
+
+    [HttpDelete("devices")]
+    public async Task<ActionResult> UnregisterDevice(
+        [FromQuery] string token)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        if (string.IsNullOrWhiteSpace(token))
+            return BadRequest("Token is required");
+
+        var updated = await _deviceTokenService.UnregisterAsync(userId, token);
+        if (!updated) return NotFound();
+        return NoContent();
+    }
+
+    [HttpPost("internal/by-email")]
+    [AllowAnonymous]
+    public async Task<ActionResult<UserNotification>> CreateForEmail(
+        [FromBody] CreateNotificationByEmailRequest request)
+    {
+        if (!Request.Headers.TryGetValue(InternalKeyHeader, out var apiKeyHeader))
+            return Unauthorized("Missing internal API key");
+
+        var expectedKey = _configuration["InternalApiKey"] ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(expectedKey) || apiKeyHeader != expectedKey)
+            return Unauthorized("Invalid internal API key");
+
+        if (string.IsNullOrWhiteSpace(request.Email) ||
+            string.IsNullOrWhiteSpace(request.Title) ||
+            string.IsNullOrWhiteSpace(request.Message))
+        {
+            return BadRequest("Email, title and message are required.");
+        }
+
+        var user = await _userService.GetByEmailAsync(request.Email);
+        if (user == null)
+            return NotFound("User not found for email");
+
+        var notification = new UserNotification
+        {
+            UserId = user.Id,
+            Type = string.IsNullOrWhiteSpace(request.Type) ? "info" : request.Type,
+            Title = request.Title,
+            Message = request.Message,
+            ActionUrl = request.ActionUrl
+        };
+
+        var created = await _notificationService.CreateAsync(notification);
+        return Ok(created);
+    }
+
+    [HttpPost("internal/by-user-id")]
+    [AllowAnonymous]
+    public async Task<ActionResult<UserNotification>> CreateForUserId(
+        [FromBody] CreateNotificationByUserIdRequest request)
+    {
+        if (!Request.Headers.TryGetValue(InternalKeyHeader, out var apiKeyHeader))
+            return Unauthorized("Missing internal API key");
+
+        var expectedKey = _configuration["InternalApiKey"] ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(expectedKey) || apiKeyHeader != expectedKey)
+            return Unauthorized("Invalid internal API key");
+
+        if (string.IsNullOrWhiteSpace(request.UserId) ||
+            string.IsNullOrWhiteSpace(request.Title) ||
+            string.IsNullOrWhiteSpace(request.Message))
+        {
+            return BadRequest("UserId, title and message are required.");
+        }
+
+        try
+        {
+            _ = await _userService.GetByIdAsync(request.UserId);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound("User not found for userId");
+        }
+
+        var notification = new UserNotification
+        {
+            UserId = request.UserId,
+            Type = string.IsNullOrWhiteSpace(request.Type) ? "info" : request.Type,
+            Title = request.Title,
+            Message = request.Message,
+            ActionUrl = request.ActionUrl
+        };
+
+        var created = await _notificationService.CreateAsync(notification);
+        return Ok(created);
+    }
+
+    [HttpPost("push/test")]
+    public async Task<ActionResult> SendTestPush(
+        [FromBody] TestPushRequest request)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
+            return BadRequest("Title and message are required.");
+
+        await _pushService.SendTestAsync(userId, request.Title, request.Message);
+        return Ok(new { status = "sent" });
+    }
+}

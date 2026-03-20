@@ -1,0 +1,62 @@
+@page "/users"
+@attribute [Authorize(Policy = "SuperAdmin")]
+
+<PageTitle>Utilisateurs — Kayon Back Office</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">Utilisateurs</MudText>
+
+<MudPaper Elevation="2" Style="overflow-x:auto">
+    <MudDataGrid T="UserDto" Items="_users" Loading="_loading" Hover Striped Filterable>
+        <Columns>
+            <PropertyColumn Property="x => x.Email" Title="Email" />
+            <MudHidden Breakpoint="Breakpoint.Xs" Invert="false">
+                <PropertyColumn Property="x => x.FirstName" Title="Prénom" />
+                <PropertyColumn Property="x => x.LastName" Title="Nom" />
+            </MudHidden>
+            <PropertyColumn Property="x => x.Role" Title="Rôle" />
+            <TemplateColumn Title="Statut">
+                <CellTemplate>
+                    <MudChip T="string" Color="@(context.Item.IsActive ? Color.Success : Color.Error)" Size="Size.Small">
+                        @(context.Item.IsActive ? "Actif" : "Inactif")
+                    </MudChip>
+                </CellTemplate>
+            </TemplateColumn>
+            <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="false">
+                <PropertyColumn Property="x => x.CreatedAt" Title="Créé le" Format="dd/MM/yyyy" />
+            </MudHidden>
+            <TemplateColumn Title="Actions" Sortable="false">
+                <CellTemplate>
+                    <MudTooltip Text="@(context.Item.IsActive ? "Désactiver" : "Activer")">
+                        <MudIconButton Icon="@(context.Item.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                       Color="@(context.Item.IsActive ? Color.Error : Color.Success)"
+                                       Size="Size.Small"
+                                       OnClick="() => ToggleStatus(context.Item)" />
+                    </MudTooltip>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+    </MudDataGrid>
+</MudPaper>
+
+@code {
+    [Inject] private IUserService UserService { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    private IEnumerable<UserDto> _users = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await UserService.GetAllAsync(pageSize: 100);
+        _users = result.Items;
+        _loading = false;
+    }
+
+    private async Task ToggleStatus(UserDto user)
+    {
+        await UserService.SetActiveStatusAsync(user.Id, !user.IsActive);
+        Snackbar.Add($"Compte {(user.IsActive ? "désactivé" : "activé")}", Severity.Info);
+        var result = await UserService.GetAllAsync(pageSize: 100);
+        _users = result.Items;
+    }
+}

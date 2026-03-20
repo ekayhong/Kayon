@@ -1,0 +1,26 @@
+services:
+  kayon-backoffice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8086:8080"
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - KayonApi__BaseUrl=http://kayon-api:8080
+      - KayonBillingApi__BaseUrl=http://kayon-billing:8080
+      - KayonDocumentsApi__BaseUrl=http://kayon-documents:8080
+      - BackOfficeApiKey=${BackOfficeApiKey}
+    volumes:
+      - backoffice-keys:/app/dataprotection-keys
+    networks:
+      - kayon-network
+
+volumes:
+  backoffice-keys:
+
+networks:
+  kayon-network:
+    external: true
+    name: kayonbackend_kayon-network

@@ -1,0 +1,21 @@
+services:
+  kayon-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - API_BASE_URL=http://10.0.0.222:8080/api
+        - BILLING_BASE_URL=http://10.0.0.222:8081
+        - DOCUMENTS_BASE_URL=http://10.0.0.222:8083/api
+        - SOCIAL_BASE_URL=http://10.0.0.222:8084/api
+        - NOTIFICATIONS_HUB_URL=http://10.0.0.222:8080/hubs/notifications
+    ports:
+      - "8085:80"
+    restart: unless-stopped
+    networks:
+      - kayon-network
+
+networks:
+  kayon-network:
+    external: true
+    name: kayonbackend_kayon-network

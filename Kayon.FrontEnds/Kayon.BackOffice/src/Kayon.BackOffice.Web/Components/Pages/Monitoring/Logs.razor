@@ -1,0 +1,252 @@
+@page "/monitoring/logs"
+@attribute [Authorize(Policy = "SuperAdmin")]
+@using System.Text.Json
+@using Azure.Identity
+@using Azure.Core
+
+<PageTitle>Logs — Kayon Back Office</PageTitle>
+
+<MudStack Row AlignItems="AlignItems.Center" Class="mb-4" Wrap="Wrap.Wrap" Spacing="2">
+    <MudText Typo="Typo.h5">Logs</MudText>
+    <MudSpacer />
+
+    <MudSelect T="string" @bind-Value="_sourceFilter" Label="Source" Style="width:160px" Dense Margin="Margin.Dense">
+        <MudSelectItem Value="@("")">Toutes les APIs</MudSelectItem>
+        <MudSelectItem Value="@("kayon-api")">Kayon API</MudSelectItem>
+        <MudSelectItem Value="@("kayon-billing")">Billing API</MudSelectItem>
+        <MudSelectItem Value="@("kayon-documents")">Documents API</MudSelectItem>
+        <MudSelectItem Value="@("kayon-social")">Social API</MudSelectItem>
+        <MudSelectItem Value="@("mongodb")">MongoDB</MudSelectItem>
+    </MudSelect>
+
+    <MudSelect T="string" @bind-Value="_levelFilter" Label="Niveau" Style="width:130px" Dense Margin="Margin.Dense">
+        <MudSelectItem Value="@("")">Tous</MudSelectItem>
+        <MudSelectItem Value="@("Information")">Information</MudSelectItem>
+        <MudSelectItem Value="@("Warning")">Warning</MudSelectItem>
+        <MudSelectItem Value="@("Error")">Error</MudSelectItem>
+        <MudSelectItem Value="@("Critical")">Critical</MudSelectItem>
+    </MudSelect>
+
+    <MudTextField @bind-Value="_search" Label="Recherche" Adornment="Adornment.Start"
+                  AdornmentIcon="@Icons.Material.Filled.Search" Style="width:200px"
+                  Dense Margin="Margin.Dense" />
+
+    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" />
+    <MudButton Variant="Variant.Outlined" Size="Size.Small"
+               StartIcon="@Icons.Material.Filled.OpenInNew"
+               Href="@_portalUrl" Target="_blank">Azure Portal</MudButton>
+</MudStack>
+
+@if (!_configured)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4">
+        Application Insights non configuré. Renseignez <code>ApplicationInsights:AppId</code>, <code>TenantId</code>, <code>ClientId</code> et <code>ClientSecret</code> dans les appsettings.
+    </MudAlert>
+}
+else if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+}
+
+<MudPaper Elevation="2" Style="overflow-x:auto">
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate />
+    }
+    <MudSimpleTable Dense Hover Style="min-width:700px">
+        <thead>
+            <tr>
+                <th style="width:160px">Horodatage</th>
+                <th style="width:110px">Niveau</th>
+                <th style="width:130px">Source</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in _events)
+            {
+                <tr>
+                    <td style="white-space:nowrap;font-size:12px;color:#666">
+                        @e.Timestamp.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")
+                    </td>
+                    <td>
+                        <MudChip T="string" Size="Size.Small" Color="@LevelColor(e.Level)" Style="font-size:11px">
+                            @e.Level
+                        </MudChip>
+                    </td>
+                    <td style="font-size:12px;color:#555">@e.Source</td>
+                    <td style="font-size:13px;word-break:break-word">@e.Message</td>
+                </tr>
+            }
+            @if (!_loading && !_events.Any())
+            {
+                <tr>
+                    <td colspan="4" style="text-align:center;padding:24px;color:#999">
+                        @(_configured ? "Aucun événement trouvé" : "Configurez Application Insights pour afficher les logs")
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+</MudPaper>
+
+@code {
+    [Inject] private IConfiguration Configuration { get; set; } = default!;
+    [Inject] private IHttpClientFactory HttpClientFactory { get; set; } = default!;
+
+    private string _appId = "";
+    private string _tenantId = "";
+    private string _clientId = "";
+    private string _clientSecret = "";
+    private string _portalUrl = "https://portal.azure.com";
+    private bool _configured;
+
+    private List<LogEntry> _events = [];
+    private bool _loading;
+    private string? _error;
+    private string _sourceFilter = "";
+    private string _levelFilter = "";
+    private string _search = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _appId        = Configuration["ApplicationInsights:AppId"] ?? "";
+        _tenantId     = Configuration["ApplicationInsights:TenantId"] ?? "";
+        _clientId     = Configuration["ApplicationInsights:ClientId"] ?? "";
+        _clientSecret = Configuration["ApplicationInsights:ClientSecret"] ?? "";
+        _portalUrl    = Configuration["ApplicationInsights:PortalUrl"] ?? "https://portal.azure.com";
+        _configured   = !string.IsNullOrWhiteSpace(_appId)
+                     && !string.IsNullOrWhiteSpace(_tenantId)
+                     && !string.IsNullOrWhiteSpace(_clientId)
+                     && !string.IsNullOrWhiteSpace(_clientSecret);
+        if (_configured) await LoadAsync();
+    }
+
+    private async Task<string?> GetAccessTokenAsync()
+    {
+        var credential = new ClientSecretCredential(_tenantId, _clientId, _clientSecret);
+        var tokenRequest = new TokenRequestContext(["https://api.applicationinsights.io/.default"]);
+        var token = await credential.GetTokenAsync(tokenRequest);
+        return token.Token;
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!_configured) return;
+        _loading = true;
+        _error = null;
+        _events = [];
+        StateHasChanged();
+        try
+        {
+            var token = await GetAccessTokenAsync();
+            var query = BuildQuery();
+            var url = $"https://api.applicationinsights.io/v1/apps/{_appId}/query?query={Uri.EscapeDataString(query)}";
+            var client = HttpClientFactory.CreateClient();
+            client.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            var response = await client.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
+            {
+                var err = await response.Content.ReadAsStringAsync();
+                _error = $"Application Insights a retourné {(int)response.StatusCode} : {err}";
+                return;
+            }
+            var json = await response.Content.ReadAsStringAsync();
+            _events = ParseResponse(json);
+        }
+        catch (Exception ex)
+        {
+            _error = $"Erreur : {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string BuildQuery()
+    {
+        var filters = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(_sourceFilter))
+        {
+            if (_sourceFilter == "mongodb")
+                filters.Add("(message contains '[MongoDB]' or message contains 'MongoDB')");
+            else
+            {
+                // cloud_RoleName contient le nom de la machine, on filtre via SourceContext ou le message
+                var sourceMap = new Dictionary<string, string>
+                {
+                    { "kayon-api", "Kayon.Api" },
+                    { "kayon-billing", "Kayon.Billing" },
+                    { "kayon-documents", "Kayon.Documents" },
+                    { "kayon-social", "Kayon.SocialService" }
+                };
+                if (sourceMap.TryGetValue(_sourceFilter, out var ns))
+                    filters.Add($"customDimensions.SourceContext startswith '{ns}'");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(_levelFilter))
+            filters.Add($"severityLevel == {SeverityLevel(_levelFilter)}");
+
+        if (!string.IsNullOrWhiteSpace(_search))
+            filters.Add($"message contains '{_search.Replace("'", "\\'")}'");
+
+        var where = filters.Count > 0 ? $"| where {string.Join(" and ", filters)}" : "";
+        return $"traces {where} | project timestamp, severityLevel, message, tostring(customDimensions.SourceContext) | order by timestamp desc | take 100";
+    }
+
+    private static int SeverityLevel(string level) => level switch
+    {
+        "Information" => 1,
+        "Warning"     => 2,
+        "Error"       => 3,
+        "Critical"    => 4,
+        _             => 0
+    };
+
+    private static List<LogEntry> ParseResponse(string json)
+    {
+        var result = new List<LogEntry>();
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var rows = doc.RootElement.GetProperty("tables")[0].GetProperty("rows");
+            foreach (var row in rows.EnumerateArray())
+            {
+                var cols = row.EnumerateArray().ToList();
+                result.Add(new LogEntry(
+                    cols.Count > 0 && cols[0].ValueKind != JsonValueKind.Null ? cols[0].GetDateTime() : DateTime.UtcNow,
+                    SeverityName(cols.Count > 1 && cols[1].ValueKind != JsonValueKind.Null ? cols[1].GetInt32() : 1),
+                    cols.Count > 2 && cols[2].ValueKind != JsonValueKind.Null ? cols[2].GetString() ?? "" : "",
+                    cols.Count > 3 && cols[3].ValueKind != JsonValueKind.Null ? cols[3].GetString() ?? "" : ""
+                ));
+            }
+        }
+        catch { }
+        return result;
+    }
+
+    private static string SeverityName(int level) => level switch
+    {
+        0 => "Verbose",
+        1 => "Information",
+        2 => "Warning",
+        3 => "Error",
+        4 => "Critical",
+        _ => "Information"
+    };
+
+    private static Color LevelColor(string? level) => level switch
+    {
+        "Critical"    => Color.Dark,
+        "Error"       => Color.Error,
+        "Warning"     => Color.Warning,
+        "Information" => Color.Info,
+        _             => Color.Default
+    };
+
+    private record LogEntry(DateTime Timestamp, string Level, string Message, string Source);
+}

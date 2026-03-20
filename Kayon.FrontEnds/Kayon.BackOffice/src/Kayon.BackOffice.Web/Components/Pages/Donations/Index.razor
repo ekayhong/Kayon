@@ -1,0 +1,45 @@
+@page "/donations"
+@attribute [Authorize(Policy = "SuperAdmin")]
+@using System.Globalization
+
+<PageTitle>Dons — Kayon Back Office</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-4">Dons</MudText>
+
+<MudPaper Elevation="2" Style="overflow-x:auto">
+    <MudDataGrid T="DonationDto" Items="_donations" Loading="_loading" Hover Striped Filterable>
+        <Columns>
+            <PropertyColumn Property="x => x.DonorEmail" Title="Donateur" />
+            <TemplateColumn Title="Montant">
+                <CellTemplate>
+                    <MudText>@context.Item.Amount.ToString("C", CultureInfo.GetCultureInfo("fr-FR")) @context.Item.Currency</MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Statut">
+                <CellTemplate>
+                    <MudChip T="string" Size="Size.Small"
+                             Color="@(context.Item.Status == "succeeded" ? Color.Success : Color.Warning)">
+                        @context.Item.Status
+                    </MudChip>
+                </CellTemplate>
+            </TemplateColumn>
+            <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="false">
+                <PropertyColumn Property="x => x.CreatedAt" Title="Date" Format="dd/MM/yyyy HH:mm" />
+            </MudHidden>
+        </Columns>
+    </MudDataGrid>
+</MudPaper>
+
+@code {
+    [Inject] private IDonationService DonationService { get; set; } = default!;
+
+    private IEnumerable<DonationDto> _donations = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await DonationService.GetAllAsync(pageSize: 100);
+        _donations = result.Items;
+        _loading = false;
+    }
+}

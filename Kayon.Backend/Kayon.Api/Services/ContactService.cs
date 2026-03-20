@@ -1,0 +1,324 @@
+// Implémentation ContactService
+// Gère les opérations CRUD pour les contacts
+
+using Kayon.Api.Models;
+using MongoDB.Bson;
+using MongoDB.Driver;
+
+namespace Kayon.Api.Services;
+
+public class ContactService : IContactService
+{
+    private readonly IMongoCollection<Contact> _contacts;
+    private readonly IMongoCollection<Agency> _agencies;
+    private readonly IMongoCollection<BsonDocument> _sequences;
+    private readonly ISequenceService _sequenceService;
+    private readonly ILogger<ContactService> _logger;
+
+    public ContactService(
+        IMongoDatabase database,
+        ISequenceService sequenceService,
+        ILogger<ContactService> logger)
+    {
+        _contacts = database.GetCollection<Contact>("contacts");
+        _agencies = database.GetCollection<Agency>("agencies");
+        _sequences = database.GetCollection<BsonDocument>("sequences");
+        _sequenceService = sequenceService;
+        _logger = logger;
+    }
+
+    public async Task<IEnumerable<Contact>> GetAllAsync()
+    {
+        return await _contacts.Find(_ => true).ToListAsync();
+    }
+
+    public async Task<Contact?> GetByIdAsync(string id)
+    {
+        return await _contacts.Find(c => c.Id == id).FirstOrDefaultAsync();
+    }
+
+    public async Task<Contact> CreateAsync(Contact contact)
+    {
+        if (string.IsNullOrWhiteSpace(contact.ContactCode) ||
+            !await IsContactCodeAvailableAsync(contact.ContactCode))
+        {
+            contact.ContactCode = await GenerateContactCodeAsync(contact);
+        }
+
+        contact.CreatedAt = DateTime.UtcNow;
+        contact.UpdatedAt = DateTime.UtcNow;
+        await _contacts.InsertOneAsync(contact);
+        return contact;
+    }
+
+    public async Task<string> ReserveContactCodeAsync(string agencyId)
+    {
+        var contact = new Contact
+        {
+            AgencyId = agencyId
+        };
+
+        return await GenerateContactCodeAsync(contact);
+    }
+
+    public async Task<string> PreviewContactCodeAsync(string agencyId)
+    {
+        var contact = new Contact
+        {
+            AgencyId = agencyId
+        };
+
+        return await PeekContactCodeAsync(contact);
+    }
+
+    public async Task<bool> UpdateAsync(string id, Contact contact)
+    {
+        var existing = await _contacts.Find(c => c.Id == id).FirstOrDefaultAsync();
+        if (existing is null) return false;
+
+        if (string.IsNullOrWhiteSpace(contact.ContactCode))
+        {
+            contact.ContactCode = existing.ContactCode;
+        }
+
+        if (string.IsNullOrWhiteSpace(contact.ContactCode))
+        {
+            contact.ContactCode = await GenerateContactCodeAsync(contact);
+        }
+
+        contact.UpdatedAt = DateTime.UtcNow;
+        var result = await _contacts.ReplaceOneAsync(c => c.Id == id, contact);
+        return result.MatchedCount > 0;
+    }
+
+    public async Task<bool> DeleteAsync(string id)
+    {
+        var result = await _contacts.DeleteOneAsync(c => c.Id == id);
+        return result.DeletedCount > 0;
+    }
+
+    public async Task<PagedResult<Contact>> GetPagedAsync(
+        int page, 
+        int pageSize, 
+        string? search, 
+        ContactType? contactType,
+        string? agencyId = null,
+        double? minPrice = null,
+        double? maxPrice = null)
+    {
+        agencyId = NormalizeAgencyId(agencyId);
+        
+        var filterBuilder = Builders<Contact>.Filter;
+        var filters = new List<FilterDefinition<Contact>>();
+
+        // Filtre par agence si fourni
+        if (!string.IsNullOrEmpty(agencyId))
+        {
+            if (!ObjectId.TryParse(agencyId, out var agencyObjectId))
+            {
+                filters.Add(filterBuilder.Where(_ => false));
+            }
+            else
+            {
+                filters.Add(filterBuilder.Eq("agencyId", agencyObjectId));
+            }
+        }
+
+        // Filtre par type de contact
+        if (contactType.HasValue)
+        {
+            filters.Add(filterBuilder.AnyEq(c => c.Roles, contactType.Value));
+        }
+
+        // Filtre par prix (budget pour acheteurs, capacité mensuelle pour locataires)
+        if (minPrice.HasValue || maxPrice.HasValue)
+        {
+            var priceFilters = new List<FilterDefinition<Contact>>();
+            
+            // Filtre pour les acheteurs (BuyerProfile.BudgetMax >= minPrice ET BudgetMin <= maxPrice)
+            if (minPrice.HasValue && maxPrice.HasValue)
+            {
+                priceFilters.Add(filterBuilder.And(
+                    filterBuilder.Gte("BuyerProfile.BudgetMax", minPrice.Value),
+                    filterBuilder.Lte("BuyerProfile.BudgetMin", maxPrice.Value)
+                ));
+            }
+            else if (minPrice.HasValue)
+            {
+                priceFilters.Add(filterBuilder.Gte("BuyerProfile.BudgetMax", minPrice.Value));
+            }
+            else if (maxPrice.HasValue)
+            {
+                priceFilters.Add(filterBuilder.Lte("BuyerProfile.BudgetMin", maxPrice.Value));
+            }
+            
+            // Filtre pour les locataires (TenantProfile.MonthlyCapacity dans la plage)
+            if (minPrice.HasValue && maxPrice.HasValue)
+            {
+                priceFilters.Add(filterBuilder.And(
+                    filterBuilder.Gte("TenantProfile.MonthlyCapacity", minPrice.Value),
+                    filterBuilder.Lte("TenantProfile.MonthlyCapacity", maxPrice.Value)
+                ));
+            }
+            else if (minPrice.HasValue)
+            {
+                priceFilters.Add(filterBuilder.Gte("TenantProfile.MonthlyCapacity", minPrice.Value));
+            }
+            else if (maxPrice.HasValue)
+            {
+                priceFilters.Add(filterBuilder.Lte("TenantProfile.MonthlyCapacity", maxPrice.Value));
+            }
+            
+            // Appliquer le filtre OR (soit acheteur, soit locataire)
+            if (priceFilters.Any())
+            {
+                filters.Add(filterBuilder.Or(priceFilters));
+            }
+        }
+
+        // Recherche textuelle
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var regex = new MongoDB.Bson.BsonRegularExpression(search, "i");
+            filters.Add(filterBuilder.Or(
+                filterBuilder.Regex(c => c.ContactCode, regex),
+                filterBuilder.Regex(c => c.FirstName, regex),
+                filterBuilder.Regex(c => c.LastName, regex),
+                filterBuilder.Regex(c => c.Email, regex)
+            ));
+        }
+
+        var filter = filters.Any() 
+            ? filterBuilder.And(filters) 
+            : filterBuilder.Empty;
+        
+        var totalCount = await _contacts.CountDocumentsAsync(filter);
+        
+        var items = await _contacts
+            .Find(filter)
+            .Sort(Builders<Contact>.Sort.Descending(c => c.CreatedAt))
+            .Skip((page - 1) * pageSize)
+            .Limit(pageSize)
+            .ToListAsync();
+
+        return new PagedResult<Contact>
+        {
+            Items = items,
+            TotalCount = (int)totalCount,
+            Page = page,
+            PageSize = pageSize
+        };
+    }
+
+    private static string? NormalizeAgencyId(string? agencyId)
+    {
+        var normalized = agencyId?.Trim();
+        return string.IsNullOrEmpty(normalized) ? null : normalized;
+    }
+
+    private async Task<string> GenerateContactCodeAsync(Contact contact)
+    {
+        if (string.IsNullOrWhiteSpace(contact.AgencyId))
+        {
+            throw new InvalidOperationException("AgencyId est obligatoire pour générer la référence du contact.");
+        }
+
+        var agency = await _agencies.Find(a => a.Id == contact.AgencyId).FirstOrDefaultAsync();
+        if (agency is null)
+        {
+            throw new InvalidOperationException($"Agence introuvable pour AgencyId '{contact.AgencyId}'.");
+        }
+
+        var agencyCode = NormalizeAgencyCode(agency.Code);
+        var currentYear = DateTime.UtcNow.Year;
+        var sequenceName = $"contact:{agencyCode}:{currentYear}";
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var sequenceValue = await _sequenceService.GetNextSequenceAsync(sequenceName);
+            var sequenceCode = sequenceValue.ToString("D4");
+            var contactCode = $"{agencyCode}-CT-{sequenceCode}";
+
+            var alreadyExists = await _contacts.Find(c => c.ContactCode == contactCode).AnyAsync();
+            if (!alreadyExists)
+            {
+                return contactCode;
+            }
+
+            _logger.LogWarning(
+                "ContactCode collision détectée pour {ContactCode}. Tentative {Attempt}/5.",
+                contactCode,
+                attempt + 1);
+        }
+
+        throw new InvalidOperationException("Impossible de générer une référence unique pour ce contact.");
+    }
+
+    private async Task<bool> IsContactCodeAvailableAsync(string? contactCode)
+    {
+        if (string.IsNullOrWhiteSpace(contactCode))
+        {
+            return false;
+        }
+
+        return !await _contacts.Find(c => c.ContactCode == contactCode).AnyAsync();
+    }
+
+    private async Task<string> PeekContactCodeAsync(Contact contact)
+    {
+        if (string.IsNullOrWhiteSpace(contact.AgencyId))
+        {
+            throw new InvalidOperationException("AgencyId est obligatoire pour prévisualiser la référence du contact.");
+        }
+
+        var agency = await _agencies.Find(a => a.Id == contact.AgencyId).FirstOrDefaultAsync();
+        if (agency is null)
+        {
+            throw new InvalidOperationException($"Agence introuvable pour AgencyId '{contact.AgencyId}'.");
+        }
+
+        var agencyCode = NormalizeAgencyCode(agency.Code);
+        var currentYear = DateTime.UtcNow.Year;
+        var sequenceName = $"contact:{agencyCode}:{currentYear}";
+
+        var sequenceDoc = await _sequences
+            .Find(Builders<BsonDocument>.Filter.Eq("_id", sequenceName))
+            .FirstOrDefaultAsync();
+
+        var currentSequence = 0;
+        if (sequenceDoc != null && sequenceDoc.TryGetValue("sequence", out var sequenceValue))
+        {
+            currentSequence = sequenceValue.ToInt32();
+        }
+
+        for (var offset = 1; offset <= 50; offset++)
+        {
+            var sequenceCode = (currentSequence + offset).ToString("D4");
+            var contactCode = $"{agencyCode}-CT-{sequenceCode}";
+
+            var alreadyExists = await _contacts.Find(c => c.ContactCode == contactCode).AnyAsync();
+            if (!alreadyExists)
+            {
+                return contactCode;
+            }
+        }
+
+        throw new InvalidOperationException("Impossible de prévisualiser une référence disponible pour ce contact.");
+    }
+
+    private static string NormalizeAgencyCode(string? agencyCode)
+    {
+        if (string.IsNullOrWhiteSpace(agencyCode))
+        {
+            return "AGN";
+        }
+
+        var normalized = new string(agencyCode
+            .Trim()
+            .ToUpperInvariant()
+            .Where(char.IsLetterOrDigit)
+            .ToArray());
+
+        return string.IsNullOrWhiteSpace(normalized) ? "AGN" : normalized;
+    }
+}

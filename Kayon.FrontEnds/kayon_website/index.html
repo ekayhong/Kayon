@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="facebook-domain-verification" content="1z1e8jozm0otzerz355kh68efzgfwu" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; form-action 'self';" />
+  <title>Kayon — Bientôt disponible</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:     #060810;
+      --surf:   #0d1117;
+      --surf2:  #111827;
+      --border: rgba(255,255,255,.07);
+      --blue:   #3B82F6;
+      --indigo: #6366F1;
+      --muted:  rgba(255,255,255,.4);
+      --text:   rgba(255,255,255,.88);
+    }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* noise overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: .35;
+    }
+
+    /* ambient glows */
+    .glow-1 {
+      position: fixed;
+      width: 700px; height: 700px;
+      top: -200px; left: 50%; transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(99,102,241,.2) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+      animation: float 8s ease-in-out infinite;
+    }
+    .glow-2 {
+      position: fixed;
+      width: 500px; height: 500px;
+      bottom: -150px; right: -100px;
+      background: radial-gradient(circle, rgba(59,130,246,.15) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+      animation: float 11s ease-in-out infinite reverse;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50%       { transform: translateX(-50%) translateY(-30px); }
+    }
+
+    /* layout */
+    .page {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 4rem 2rem 3rem;
+    }
+
+    /* logo */
+    .logo {
+      display: flex; align-items: center; gap: .55rem;
+      text-decoration: none; margin-bottom: 3rem;
+    }
+    .logo img { height: 36px; width: 36px; object-fit: contain; }
+    .logo-text { color: #fff; font-size: 1.4rem; font-weight: 800; letter-spacing: -.3px; }
+    .logo-text span { color: var(--blue); }
+
+    /* badge */
+    .badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(99,102,241,.12);
+      border: 1px solid rgba(99,102,241,.3);
+      color: #a5b4fc; font-size: .72rem; font-weight: 600;
+      letter-spacing: .07em; text-transform: uppercase;
+      padding: .35rem 1rem; border-radius: 50px; margin-bottom: 2rem;
+    }
+    .badge .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #818cf8; animation: blink 1.4s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+    /* heading */
+    h1 {
+      font-size: clamp(3rem, 7vw, 5.5rem);
+      font-weight: 900; line-height: 1.06; letter-spacing: -.04em;
+      color: #fff; margin-bottom: 1.5rem;
+    }
+    h1 .grad {
+      background: linear-gradient(135deg, #60a5fa 0%, #818cf8 50%, #a78bfa 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    /* subtitle */
+    .sub {
+      color: var(--muted); font-size: clamp(.95rem, 2vw, 1.1rem);
+      max-width: 480px; margin: 0 auto 3rem; line-height: 1.7;
+    }
+
+    /* email form */
+    .notify-form {
+      display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center;
+      margin-bottom: 2.5rem;
+    }
+    .notify-form input {
+      padding: .8rem 1.2rem;
+      background: var(--surf2); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 10px; color: var(--text);
+      font-size: .9rem; font-family: inherit; outline: none;
+      width: 280px; transition: border-color .2s, box-shadow .2s;
+    }
+    .notify-form input::placeholder { color: rgba(255,255,255,.25); }
+    .notify-form input:focus {
+      border-color: rgba(59,130,246,.5);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: .45rem;
+      padding: .8rem 1.6rem; background: var(--blue); color: #fff;
+      border-radius: 10px; font-weight: 600; font-size: .9rem;
+      border: none; cursor: pointer; font-family: inherit;
+      box-shadow: 0 0 0 1px rgba(59,130,246,.4), 0 8px 28px rgba(59,130,246,.3);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 1px rgba(59,130,246,.6), 0 12px 36px rgba(59,130,246,.45);
+    }
+    .success-msg {
+      display: none; color: #4ade80; font-size: .85rem; font-weight: 500; margin-bottom: 2rem;
+    }
+
+    /* platforms */
+    .pills { display: flex; justify-content: center; gap: .6rem; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+      color: rgba(255,255,255,.6); font-size: .78rem; font-weight: 500;
+      padding: .35rem .9rem; border-radius: 50px;
+    }
+
+    /* screenshots */
+    .shots-section {
+      position: relative; z-index: 1;
+      padding: 4rem 2rem 6rem; text-align: center;
+    }
+    .shots-label {
+      font-size: .72rem; font-weight: 700; color: var(--blue);
+      letter-spacing: .1em; text-transform: uppercase; margin-bottom: .75rem;
+    }
+    .shots-title {
+      font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800;
+      color: #fff; letter-spacing: -.03em; margin-bottom: 3rem;
+    }
+    .shots-grid {
+      display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap;
+    }
+    .shot-wrap { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+    .shot-frame {
+      width: 190px;
+      background: var(--surf2); border-radius: 30px; padding: 7px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), box-shadow .35s;
+    }
+    .shot-frame:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 32px 80px rgba(0,0,0,.6); }
+    .shot-frame img { width: 100%; border-radius: 24px; display: block; }
+    .shot-caption { font-size: .75rem; color: var(--muted); font-weight: 500; }
+
+    /* footer */
+    .footer {
+      position: relative;
+      text-align: center; color: rgba(255,255,255,.2); font-size: .78rem;
+      padding: 1.5rem; border-top: 1px solid var(--border); z-index: 1;
+    }
+    .footer a { color: var(--blue); text-decoration: none; }
+
+    @media (max-width: 480px) {
+      .countdown { gap: .8rem; }
+      .cd-block { padding: .9rem 1.1rem; min-width: 64px; }
+      .cd-num { font-size: 1.7rem; }
+      .notify-form input { width: 100%; }
+      .btn-primary { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-1"></div>
+  <div class="glow-2"></div>
+
+  <main class="page">
+    <a href="https://www.kayon.fr" class="logo">
+      <img src="/images/logo.png" alt="Kayon">
+      <span class="logo-text">Kay<span>on</span>™</span>
+    </a>
+
+    <div class="badge"><span class="dot"></span> En cours de développement</div>
+
+    <h1>Hub digital des transactions<br><span class="grad">immobilières.</span></h1>
+
+    <p class="sub">
+      Kayon réinvente la gestion immobilière — agences, propriétés, équipes et documents dans une plateforme unifiée. On peaufine les derniers détails.
+    </p>
+
+    <form class="notify-form" id="notifyForm">
+      <input type="email" placeholder="Votre email pour être notifié" required />
+      <button type="submit" class="btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        Me notifier
+      </button>
+    </form>
+    <p class="success-msg" id="successMsg">✓ Merci ! Vous serez parmi les premiers informés.</p>
+
+    <div class="pills">
+      <span class="pill">🌐 Web</span>
+      <span class="pill">🍎 iOS</span>
+      <span class="pill">🤖 Android</span>
+    </div>
+  </main>
+
+  <section class="shots-section">
+    <p class="shots-label">Aperçu</p>
+    <h2 class="shots-title">L'application arrive bientôt</h2>
+    <div class="shots-grid">
+      <div class="shot-wrap">
+        <div class="shot-frame"><img src="/images/screen-dashboard.jpg" alt="Tableau de bord"></div>
+        <span class="shot-caption">Tableau de bord</span>
+      </div>
+      <div class="shot-wrap">
+        <div class="shot-frame"><img src="/images/screen-properties.jpg" alt="Propriétés"></div>
+        <span class="shot-caption">Propriétés</span>
+      </div>
+      <div class="shot-wrap">
+        <div class="shot-frame"><img src="/images/screen-agency.jpg" alt="Agences"></div>
+        <span class="shot-caption">Agences</span>
+      </div>
+      <div class="shot-wrap">
+        <div class="shot-frame"><img src="/images/screen-notifications.jpg" alt="Notifications"></div>
+        <span class="shot-caption">Notifications</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    © 2026 <a href="https://www.kayon.fr">Kayon</a> · <a href="mailto:contact@kayon.fr">contact@kayon.fr</a>
+  </footer>
+
+  <script>
+    // Notify form
+    document.getElementById('notifyForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const email = this.querySelector('input').value.trim();
+      window.location.href = `mailto:contact@kayon.fr?subject=Notification%20lancement%20Kayon&body=Email%20à%20notifier%20:%20${encodeURIComponent(email)}`;
+      this.style.display = 'none';
+      document.getElementById('successMsg').style.display = 'block';
+    });
+  </script>
+</body>
+</html>

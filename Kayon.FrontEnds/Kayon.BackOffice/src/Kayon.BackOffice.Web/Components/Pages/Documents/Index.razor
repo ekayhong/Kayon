@@ -1,0 +1,170 @@
+@page "/documents"
+@attribute [Authorize(Policy = "SuperAdmin")]
+
+<PageTitle>Documents templates — Kayon Back Office</PageTitle>
+
+<MudStack Row AlignItems="AlignItems.Center" Class="mb-6">
+    <MudText Typo="Typo.h4">Documents templates</MudText>
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Upload" OnClick="() => _showUpload = true">
+        Ajouter un template global
+    </MudButton>
+</MudStack>
+
+@if (_showUpload)
+{
+    <MudPaper Elevation="2" Class="pa-6 mb-6">
+        <MudText Typo="Typo.subtitle1" Class="mb-3">Nouveau template global (disponible pour toutes les agences)</MudText>
+        <MudTextField @bind-Value="_name" Label="Nom du document" Variant="Variant.Outlined" FullWidth Class="mb-3" />
+        <MudTextField @bind-Value="_type" Label="Type (ex: poster, contract, mandate)" Variant="Variant.Outlined" FullWidth Class="mb-3" />
+        <MudTextField @bind-Value="_category" Label="Catégorie (ex: Transaction, Location)" Variant="Variant.Outlined" FullWidth Class="mb-3" />
+        <MudTextField @bind-Value="_description" Label="Description (optionnel)" Variant="Variant.Outlined" FullWidth Class="mb-3" />
+        <InputFile OnChange="OnFileSelected" class="mb-3" accept=".html,.htm" />
+        <MudStack Row Justify="Justify.FlexEnd" Spacing="2">
+            <MudButton OnClick="() => _showUpload = false">Annuler</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Upload" Disabled="_uploading">
+                Uploader
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+}
+
+<MudPaper Elevation="1" Class="pa-4 mb-4">
+    <MudStack Row AlignItems="AlignItems.Center" Spacing="3" Wrap="Wrap.Wrap">
+        <MudSelect T="string" Label="Filtrer par agence" Value="_filterAgencyId"
+                   ValueChanged="OnAgencyFilterChanged"
+                   Variant="Variant.Outlined" Style="min-width:260px" Clearable>
+            @foreach (var agency in _agencies)
+            {
+                <MudSelectItem Value="@agency.Id">@agency.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudCheckBox T="bool" @bind-Value="_filterGlobalOnly" Label="Globaux uniquement"
+                     Color="Color.Primary" />
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadAsync">Actualiser</MudButton>
+    </MudStack>
+</MudPaper>
+
+<MudPaper Elevation="2">
+    <MudDataGrid T="DocumentTemplateDto" Items="_documents" Loading="_loading" Hover Striped>
+        <Columns>
+            <PropertyColumn Property="x => x.Name" Title="Nom" />
+            <PropertyColumn Property="x => x.Category" Title="Catégorie" />
+            <TemplateColumn Title="Portée">
+                <CellTemplate>
+                    @if (context.Item.IsGlobal)
+                    {
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small" Icon="@Icons.Material.Filled.Public">Global</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="Color.Info" Size="Size.Small" Icon="@Icons.Material.Filled.Business">Agence</MudChip>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Taille">
+                <CellTemplate>
+                    <MudText>@(context.Item.FileSize / 1024) Ko</MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.CreatedAt" Title="Créé le" Format="dd/MM/yyyy" />
+            <TemplateColumn Title="Actions" Sortable="false">
+                <CellTemplate>
+                    <MudStack Row Spacing="1">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small"
+                                       Color="Color.Default" Href="@context.Item.FileUrl" Target="_blank"
+                                       Title="Visualiser" />
+                        @if (context.Item.IsGlobal)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                           Color="Color.Error" OnClick="() => Delete(context.Item.Id)"
+                                           Title="Supprimer" />
+                        }
+                    </MudStack>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+    </MudDataGrid>
+</MudPaper>
+
+@code {
+    [Inject] private IDocumentTemplateService DocumentService { get; set; } = default!;
+    [Inject] private IAgencyService AgencyService { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    private IEnumerable<DocumentTemplateDto> _documents = [];
+    private List<AgencyDto> _agencies = [];
+    private bool _loading = true;
+    private bool _showUpload;
+    private bool _uploading;
+    private string _name = string.Empty;
+    private string _type = string.Empty;
+    private string _category = string.Empty;
+    private string? _description;
+    private IBrowserFile? _file;
+    private string? _filterAgencyId;
+    private bool _filterGlobalOnly;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var agenciesResult = await AgencyService.GetAllAsync(pageSize: 200);
+        _agencies = agenciesResult.Items.ToList();
+        await LoadAsync();
+    }
+
+    private async Task OnAgencyFilterChanged(string? value)
+    {
+        _filterAgencyId = value;
+        if (!string.IsNullOrEmpty(value))
+            _filterGlobalOnly = false; // agence sélectionnée => désactive "globaux uniquement"
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _documents = await DocumentService.GetAllAsync(
+                agencyId: _filterAgencyId,
+                globalOnly: _filterGlobalOnly ? true : null);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erreur lors du chargement : {ex.Message}", Severity.Error);
+            _documents = [];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs e) => _file = e.File;
+
+    private async Task Upload()
+    {
+        if (_file is null) return;
+        _uploading = true;
+        await using var stream = _file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+        await DocumentService.UploadAsync(new UploadDocumentTemplateDto(_name, _category, _type, _description), stream, _file.Name);
+        Snackbar.Add("Template global ajouté", Severity.Success);
+        _showUpload = false;
+        _name = string.Empty;
+        _type = string.Empty;
+        _category = string.Empty;
+        _description = null;
+        _file = null;
+        _uploading = false;
+        await LoadAsync();
+    }
+
+    private async Task Delete(string id)
+    {
+        await DocumentService.DeleteAsync(id);
+        Snackbar.Add("Template supprimé", Severity.Success);
+        await LoadAsync();
+    }
+}

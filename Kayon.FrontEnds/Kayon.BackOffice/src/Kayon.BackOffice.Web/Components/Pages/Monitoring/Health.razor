@@ -1,0 +1,114 @@
+@page "/monitoring/health"
+@attribute [Authorize(Policy = "SuperAdmin")]
+@implements IDisposable
+
+<PageTitle>Santé des services — Kayon Back Office</PageTitle>
+
+<MudStack Row AlignItems="AlignItems.Center" Class="mb-6">
+    <MudText Typo="Typo.h4">Santé des services</MudText>
+    <MudSpacer />
+    <MudSelect T="int" Value="_refreshInterval" ValueChanged="OnIntervalChanged" Label="Auto-refresh" Style="width:140px" Dense="true" Margin="Margin.Dense">
+        <MudSelectItem Value="0">Désactivé</MudSelectItem>
+        <MudSelectItem Value="10">10 s</MudSelectItem>
+        <MudSelectItem Value="30">30 s</MudSelectItem>
+        <MudSelectItem Value="60">1 min</MudSelectItem>
+    </MudSelect>
+    @if (_refreshInterval > 0)
+    {
+        <MudText Typo="Typo.caption" Color="Color.Secondary">prochain dans @_countdown s</MudText>
+    }
+    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" />
+</MudStack>
+
+
+@if (_globalHealth is not null)
+{
+    <MudGrid>
+        @foreach (var service in _globalHealth.Services)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudPaper Elevation="2" Class="pa-4">
+                    <MudStack Row AlignItems="AlignItems.Center" Spacing="2">
+                        <MudIcon Icon="@(service.Status == "Healthy" ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Error)"
+                                 Color="@(service.Status == "Healthy" ? Color.Success : Color.Error)" />
+                        <MudStack Spacing="0">
+                            <MudText Typo="Typo.subtitle1">@service.ServiceName</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Statut : @service.Status</MudText>
+                            <MudText Typo="Typo.caption">Durée totale : @service.TotalDurationMs ms</MudText>
+                        </MudStack>
+                    </MudStack>
+                    <MudDivider Class="my-2" />
+                    <MudList T="HealthEntryDto" Dense="true">
+                        @foreach (var entry in service.Entries)
+                        {
+                            <MudListItem T="HealthEntryDto" Value="entry">
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <MudIcon Icon="@(entry.Status == "Healthy" ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Error)"
+                                             Color="@(entry.Status == "Healthy" ? Color.Success : Color.Error)" />
+                                    <div>
+                                        <MudText Typo="Typo.body2">@entry.Name</MudText>
+                                        <MudText Typo="Typo.caption">@entry.Description</MudText>
+                                        <MudText Typo="Typo.caption">@entry.Duration.TotalMilliseconds ms</MudText>
+                                    </div>
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                </MudPaper>
+            </MudItem>
+        }
+    </MudGrid>
+}
+else if (_loading)
+{
+    <MudProgressLinear Indeterminate />
+}
+
+@code {
+    [Inject] private IMonitoringService MonitoringService { get; set; } = default!;
+
+    private GlobalHealthStatusDto? _globalHealth;
+    private bool _loading = true;
+    private int _refreshInterval = 30; // secondes, 0 = désactivé
+    private int _countdown;
+    private Timer? _timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        StartTimer();
+    }
+
+    private void StartTimer()
+    {
+        _timer?.Dispose();
+        if (_refreshInterval <= 0) return;
+        _countdown = _refreshInterval;
+        _timer = new Timer(async _ =>
+        {
+            _countdown--;
+            if (_countdown <= 0)
+            {
+                _countdown = _refreshInterval;
+                await LoadAsync();
+            }
+            await InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private void OnIntervalChanged(int value)
+    {
+        _refreshInterval = value;
+        StartTimer();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _globalHealth = await MonitoringService.GetGlobalHealthAsync();
+        _loading = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}
