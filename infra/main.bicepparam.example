@@ -15,7 +15,7 @@ param appName = 'kayon'
 
 // ── Secrets (vraies valeurs dans main.bicepparam) ────────────
 param jwtSecretKey = 'REPLACE_ME'
-param mongoDbConnectionString = 'REPLACE_ME_ATLAS_URL'
+param mongoDbAdminPassword = 'REPLACE_ME_STRONG_PASSWORD'
 param stripeApiKey = 'REPLACE_ME'
 param stripeWebhookSecret = 'REPLACE_ME'
 param firebaseServiceAccountJson = '{}'

@@ -49,11 +49,28 @@ az deployment group create $WHAT_IF \
 if [[ -z "$WHAT_IF" ]]; then
   echo ""
   echo "=== Outputs du déploiement ==="
+  DEPLOYMENT_NAME=$(az deployment group list --resource-group $RESOURCE_GROUP --query '[0].name' -o tsv)
   az deployment group show \
     --resource-group "$RESOURCE_GROUP" \
-    --name "$(az deployment group list --resource-group $RESOURCE_GROUP --query '[0].name' -o tsv)" \
+    --name "$DEPLOYMENT_NAME" \
     --query "properties.outputs" \
     -o table
+
+  echo ""
+  echo "=== Valeurs à copier dans GitHub Secrets ==="
+  OUTPUTS=$(az deployment group show \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$DEPLOYMENT_NAME" \
+    --query "properties.outputs" -o json)
+
+  echo "APPLICATIONINSIGHTS_CONNECTION_STRING :"
+  echo $OUTPUTS | python3 -c "import sys,json; print(json.load(sys.stdin)['appInsightsConnectionString']['value'])" 2>/dev/null || echo "  → az deployment group show ... --query properties.outputs.appInsightsConnectionString.value"
+
+  echo "APP_INSIGHTS_INSTRUMENTATION_KEY :"
+  echo $OUTPUTS | python3 -c "import sys,json; print(json.load(sys.stdin)['appInsightsInstrumentationKey']['value'])" 2>/dev/null || echo "  → az deployment group show ... --query properties.outputs.appInsightsInstrumentationKey.value"
+
+  echo "KAYON_API_URL :"
+  echo $OUTPUTS | python3 -c "import sys,json; print(json.load(sys.stdin)['kayonApiUrl']['value'])" 2>/dev/null
 
   echo ""
   echo "=== Tokens Static Web Apps (à mettre dans GitHub Secrets) ==="

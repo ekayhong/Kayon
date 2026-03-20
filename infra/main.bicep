@@ -21,7 +21,7 @@ param appName string = 'kayon'
 param jwtSecretKey string
 
 @secure()
-param mongoDbConnectionString string
+param mongoDbAdminPassword string
 
 @secure()
 param stripeApiKey string
@@ -46,7 +46,6 @@ param serviceBusConnectionString string = '' // rempli après création SB
 
 // ── Paramètres non-secrets ───────────────────────────────────
 param facebookAppId string = '929879046319728'
-param appInsightsAppId string = ''
 param stripeSuccessUrl string = 'https://kayon.app/stripe/success'
 param stripeCancelUrl string = 'https://kayon.app/stripe/cancel'
 param facebookRedirectUri string = 'https://kayon.app/oauth/facebook/callback'
@@ -58,6 +57,8 @@ var serviceBusName = '${appName}servicebus${env}'
 var logAnalyticsName = '${prefix}-logs'
 var appInsightsName = '${prefix}-insights'
 var storageName = '${replace(appName, '-', '')}storage${env}'
+var cosmosClusterName = '${prefix}-mongo'
+var cosmosAdminUsername = 'kayon-app'
 
 // ── Modules ──────────────────────────────────────────────────
 
@@ -67,6 +68,16 @@ module monitoring 'modules/monitoring.bicep' = {
     location: location
     logAnalyticsName: logAnalyticsName
     appInsightsName: appInsightsName
+  }
+}
+
+module cosmosDb 'modules/cosmosdb.bicep' = {
+  name: 'cosmosdb'
+  params: {
+    location: location
+    clusterName: cosmosClusterName
+    adminUsername: cosmosAdminUsername
+    adminPassword: mongoDbAdminPassword
   }
 }
 
@@ -96,7 +107,7 @@ module containerApps 'modules/container-apps.bicep' = {
     appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
     // secrets
     jwtSecretKey: jwtSecretKey
-    mongoDbConnectionString: mongoDbConnectionString
+    mongoDbConnectionString: cosmosDb.outputs.connectionString
     stripeApiKey: stripeApiKey
     stripeWebhookSecret: stripeWebhookSecret
     firebaseServiceAccountJson: firebaseServiceAccountJson
@@ -131,4 +142,6 @@ output websiteSwaName string = staticWebApps.outputs.websiteName
 output backofficeSwaName string = staticWebApps.outputs.backofficeName
 output mobileWebSwaName string = staticWebApps.outputs.mobileWebName
 output appInsightsConnectionString string = monitoring.outputs.appInsightsConnectionString
+output appInsightsInstrumentationKey string = monitoring.outputs.appInsightsInstrumentationKey
 output serviceBusNamespace string = serviceBus.outputs.namespaceName
+output cosmosDbHost string = cosmosDb.outputs.host
