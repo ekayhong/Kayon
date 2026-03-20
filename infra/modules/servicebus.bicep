@@ -58,4 +58,5 @@ resource sendListenRule 'Microsoft.ServiceBus/namespaces/authorizationRules@2022
 }
 
 output namespaceName string = serviceBusNamespace.name
+@secure()
 output connectionString string = sendListenRule.listKeys().primaryConnectionString

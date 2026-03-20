@@ -63,6 +63,7 @@ resource alertHttpErrors 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 }
 
 output logAnalyticsWorkspaceId string = logAnalytics.properties.customerId
+@secure()
 output logAnalyticsKey string = logAnalytics.listKeys().primarySharedKey
 output appInsightsConnectionString string = appInsights.properties.ConnectionString
 output appInsightsInstrumentationKey string = appInsights.properties.InstrumentationKey

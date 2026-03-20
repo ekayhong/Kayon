@@ -1,12 +1,11 @@
 // ── Azure Static Web Apps (3x Free tier) ─────────────────────
-// - kayon-website  : site vitrine (HTML statique)
+// - kayon-website    : site vitrine (HTML statique)
 // - kayon-backoffice : Blazor WASM
 // - kayon-mobile-web : Flutter Web
+// SWA Free tier — location fixe westeurope
 
-param location string
 param prefix string
 
-// Les SWA Free tier ne supportent que ces régions
 var swaLocation = 'westeurope'
 
 resource websiteSwa 'Microsoft.Web/staticSites@2023-01-01' = {
@@ -20,7 +19,7 @@ resource websiteSwa 'Microsoft.Web/staticSites@2023-01-01' = {
     stagingEnvironmentPolicy: 'Disabled'
     allowConfigFileUpdates: true
     buildProperties: {
-      skipGithubActionWorkflowGeneration: true // on gère nos propres workflows
+      skipGithubActionWorkflowGeneration: true
     }
   }
 }
@@ -58,8 +57,11 @@ resource mobileWebSwa 'Microsoft.Web/staticSites@2023-01-01' = {
 }
 
 output websiteName string = websiteSwa.name
+@secure()
 output websiteDeployToken string = websiteSwa.listSecrets().properties.apiKey
 output backofficeName string = backofficeSwa.name
+@secure()
 output backofficeDeployToken string = backofficeSwa.listSecrets().properties.apiKey
 output mobileWebName string = mobileWebSwa.name
+@secure()
 output mobileWebDeployToken string = mobileWebSwa.listSecrets().properties.apiKey

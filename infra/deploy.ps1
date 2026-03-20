@@ -19,8 +19,10 @@ $ErrorActionPreference = "Stop"
 
 $RESOURCE_GROUP = "rg-kayon-prod"
 $LOCATION       = "westeurope"
-$TEMPLATE       = "infra/main.bicep"
-$PARAMS         = "infra/main.bicepparam"
+$SCRIPT_DIR     = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ROOT_DIR       = Split-Path -Parent $SCRIPT_DIR
+$TEMPLATE       = Join-Path $SCRIPT_DIR "main.bicep"
+$PARAMS         = Join-Path $SCRIPT_DIR "main.bicepparam"
 $TIMESTAMP      = Get-Date -Format "yyyyMMdd-HHmmss"
 $DEPLOYMENT_NAME = "kayon-infra-$TIMESTAMP"
 

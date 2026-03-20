@@ -41,9 +41,6 @@ param facebookAppSecret string
 @secure()
 param altchaHmacKey string
 
-@secure()
-param serviceBusConnectionString string = '' // rempli après création SB
-
 // ── Paramètres non-secrets ───────────────────────────────────
 param facebookAppId string = '929879046319728'
 param stripeSuccessUrl string = 'https://kayon.app/stripe/success'
@@ -127,7 +124,6 @@ module containerApps 'modules/container-apps.bicep' = {
 module staticWebApps 'modules/static-web-apps.bicep' = {
   name: 'static-web-apps'
   params: {
-    location: location
     prefix: prefix
   }
 }
