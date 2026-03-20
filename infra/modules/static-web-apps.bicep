@@ -7,6 +7,9 @@
 param prefix string
 param tags object = {}
 
+// Static Web Apps — régions supportées limitées par Azure :
+// westus2, centralus, eastus2, westeurope, eastasia
+// westeurope est la seule option européenne disponible
 var swaLocation = 'westeurope'
 
 resource websiteSwa 'Microsoft.Web/staticSites@2023-01-01' = {

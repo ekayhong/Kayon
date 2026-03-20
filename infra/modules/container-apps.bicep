@@ -8,7 +8,6 @@ param envName string
 param logAnalyticsWorkspaceId string
 @secure()
 param logAnalyticsKey string
-param logAnalyticsResourceId string   // Pour les Diagnostic Settings
 param appInsightsConnectionString string
 param tags object = {}
 
@@ -38,10 +37,6 @@ param facebookAppId string
 param stripeSuccessUrl string
 param stripeCancelUrl string
 param facebookRedirectUri string
-
-// Image registry — GitHub Container Registry (gratuit)
-param registryServer string = 'ghcr.io'
-param githubOrg string = 'ekayhong'
 
 // ── Container Apps Environment ────────────────────────────────
 resource env 'Microsoft.App/managedEnvironments@2023-05-01' = {
@@ -116,7 +111,7 @@ resource kayonApi 'Microsoft.App/containerApps@2023-05-01' = {
       containers: [
         {
           name: 'kayon-api'
-          image: '${registryServer}/${githubOrg}/kayon-api:latest'
+          image: 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
           resources: {
             cpu: json('0.25')
             memory: '0.5Gi'
@@ -172,34 +167,6 @@ resource kayonApi 'Microsoft.App/containerApps@2023-05-01' = {
   }
 }
 
-// Diagnostic Settings kayon-api → Log Analytics
-resource diagApi 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-kayon-api'
-  scope: kayonApi
-  properties: {
-    workspaceId: logAnalyticsResourceId
-    logs: [
-      {
-        category: 'ContainerAppConsoleLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-      {
-        category: 'ContainerAppSystemLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
-    metrics: [
-      {
-        category: 'AllMetrics'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
-  }
-}
-
 // ── kayon-billing ─────────────────────────────────────────────
 resource kayonBilling 'Microsoft.App/containerApps@2023-05-01' = {
   name: 'kayon-billing'
@@ -232,7 +199,7 @@ resource kayonBilling 'Microsoft.App/containerApps@2023-05-01' = {
       containers: [
         {
           name: 'kayon-billing'
-          image: '${registryServer}/${githubOrg}/kayon-billing:latest'
+          image: 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
           resources: {
             cpu: json('0.25')
             memory: '0.5Gi'
@@ -285,34 +252,6 @@ resource kayonBilling 'Microsoft.App/containerApps@2023-05-01' = {
   }
 }
 
-// Diagnostic Settings kayon-billing → Log Analytics
-resource diagBilling 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-kayon-billing'
-  scope: kayonBilling
-  properties: {
-    workspaceId: logAnalyticsResourceId
-    logs: [
-      {
-        category: 'ContainerAppConsoleLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-      {
-        category: 'ContainerAppSystemLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
-    metrics: [
-      {
-        category: 'AllMetrics'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
-  }
-}
-
 // ── kayon-documents ───────────────────────────────────────────
 resource kayonDocuments 'Microsoft.App/containerApps@2023-05-01' = {
   name: 'kayon-documents'
@@ -343,7 +282,7 @@ resource kayonDocuments 'Microsoft.App/containerApps@2023-05-01' = {
       containers: [
         {
           name: 'kayon-documents'
-          image: '${registryServer}/${githubOrg}/kayon-documents:latest'
+          image: 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
           resources: {
             cpu: json('0.5')   // Playwright a besoin de plus
             memory: '1Gi'
@@ -394,34 +333,6 @@ resource kayonDocuments 'Microsoft.App/containerApps@2023-05-01' = {
   }
 }
 
-// Diagnostic Settings kayon-documents → Log Analytics
-resource diagDocuments 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-kayon-documents'
-  scope: kayonDocuments
-  properties: {
-    workspaceId: logAnalyticsResourceId
-    logs: [
-      {
-        category: 'ContainerAppConsoleLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-      {
-        category: 'ContainerAppSystemLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
-    metrics: [
-      {
-        category: 'AllMetrics'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
-  }
-}
-
 // ── kayon-social ──────────────────────────────────────────────
 resource kayonSocial 'Microsoft.App/containerApps@2023-05-01' = {
   name: 'kayon-social'
@@ -453,7 +364,7 @@ resource kayonSocial 'Microsoft.App/containerApps@2023-05-01' = {
       containers: [
         {
           name: 'kayon-social'
-          image: '${registryServer}/${githubOrg}/kayon-social:latest'
+          image: 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
           resources: {
             cpu: json('0.25')
             memory: '0.5Gi'
@@ -501,34 +412,6 @@ resource kayonSocial 'Microsoft.App/containerApps@2023-05-01' = {
         ]
       }
     }
-  }
-}
-
-// Diagnostic Settings kayon-social → Log Analytics
-resource diagSocial 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
-  name: 'diag-kayon-social'
-  scope: kayonSocial
-  properties: {
-    workspaceId: logAnalyticsResourceId
-    logs: [
-      {
-        category: 'ContainerAppConsoleLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-      {
-        category: 'ContainerAppSystemLogs'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
-    metrics: [
-      {
-        category: 'AllMetrics'
-        enabled: true
-        retentionPolicy: { enabled: false, days: 0 }
-      }
-    ]
   }
 }
 

@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $RESOURCE_GROUP = "rg-kayon-prod"
-$LOCATION       = "westeurope"
+$LOCATION       = "francecentral"
 $SCRIPT_DIR     = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ROOT_DIR       = Split-Path -Parent $SCRIPT_DIR
 $TEMPLATE       = Join-Path $SCRIPT_DIR "main.bicep"

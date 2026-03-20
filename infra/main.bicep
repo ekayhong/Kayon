@@ -150,7 +150,6 @@ module containerApps 'modules/container-apps.bicep' = {
     envName: containerAppEnvName
     logAnalyticsWorkspaceId: monitoring.outputs.logAnalyticsWorkspaceId
     logAnalyticsKey: monitoring.outputs.logAnalyticsKey
-    logAnalyticsResourceId: monitoring.outputs.logAnalyticsResourceId
     appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
     tags: commonTags
     // Managed Identities
