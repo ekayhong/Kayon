@@ -1,298 +1,165 @@
 # Kayon
 
-Kayon is a full-stack real estate management platform with a Flutter mobile app and a .NET + MongoDB backend. It supports agency and property management, user and contact workflows, notifications, and billing integrations.
+Plateforme de gestion immobilière full-stack avec une app mobile Flutter, un back-office Blazor et des APIs .NET + MongoDB.
 
-## Key Features
-- Authentication with JWT and refresh tokens
-- Agency management (multi-step creation, edit, list, detail)
-- Property management (list, filters, detail, media, full forms)
-- User management with roles (admin, agent, assistant)
-- Contact management (backend complete, frontend in progress)
-- Notifications
-  - Real-time via SignalR
-  - Push via Firebase (FCM v1)
-  - In-app list + Android system banner
-- Billing and donations
-  - Stripe plans and subscriptions (donations)
-  - PaymentSheet (mobile) + Checkout (web)
-  - Webhook-driven payment status updates
-  - Notifications on payment events via RabbitMQ
+## Architecture
 
-## Architecture Overview
-- Mobile app: Flutter using clean architecture + feature-first structure
-- Backend APIs:
-  - Kayon.Api: core domain (users, agencies, properties, notifications)
-  - Kayon.Billing.Api: donations, plans, subscriptions, webhooks
-  - Kayon.Documents.Api: document templates and generation
-- Database: MongoDB (shared data model)
-- Realtime: SignalR hub for notifications
-- Push notifications: Firebase Cloud Messaging
-- Event bus: RabbitMQ (billing events)
-
-## Diagrams
-```mermaid
-flowchart LR
-  subgraph Mobile
-    App[Flutter App]
-  end
-  subgraph Backend
-    Api[Kayon.Api]
-    Billing[Kayon.Billing.Api]
-    Documents[Kayon.Documents.Api]
-  end
-  subgraph Data
-    Mongo[MongoDB]
-    KayonDb[(kayon_db)]
-    BillingDb[(kayon_billing_db)]
-    DocumentsDb[(kayon_documents_db)]
-    Mongo --> KayonDb
-    Mongo --> BillingDb
-    Mongo --> DocumentsDb
-  end
-  subgraph Messaging
-    Rabbit[RabbitMQ]
-  end
-  subgraph External
-    Stripe[Stripe]
-    FCM[Firebase Cloud Messaging]
-  end
-
-  App --> Api
-  App --> Billing
-  App --> Documents
-  Api --> KayonDb
-  Billing --> BillingDb
-  Documents --> DocumentsDb
-  Billing --> Stripe
-  Billing --> Rabbit
-  Rabbit --> Api
-  Api --> FCM
-  Api --> App
+```
+Kayon/
+  Kayon.Backend/          # APIs .NET + Docker
+  Kayon.FrontEnds/
+    kayon_mobile/         # App Flutter (iOS, Android, Web)
+    Kayon.BackOffice/     # Back-office Blazor Server
+    kayon_website/        # Site vitrine statique
+  k8s/                    # Manifests Kubernetes
 ```
 
-```mermaid
-sequenceDiagram
-  participant App as Flutter App
-  participant Billing as Kayon.Billing.Api
-  participant Stripe as Stripe
-  participant Rabbit as RabbitMQ
-  participant Api as Kayon.Api
-  participant FCM as FCM
+## Services
 
-  App->>Billing: Create payment/plan
-  Billing->>Stripe: Create session/payment intent
-  Stripe-->>Billing: Webhook event
-  Billing->>Rabbit: Publish billing.donation.*
-  Rabbit->>Api: Consume billing events
-  Api->>FCM: Send push notification
-  Api-->>App: SignalR real-time notification
-  FCM-->>App: Push notification
-```
+| Service | Port | Description |
+|---|---|---|
+| kayon-api | 8080 | API principale (users, agencies, properties, notifications) |
+| kayon-billing | 8081 | Billing (donations, plans, Stripe, webhooks) |
+| mongo-express | 8082 | Interface MongoDB |
+| kayon-documents | 8083 | Templates et génération PDF |
+| kayon-social | 8084 | Réseaux sociaux (Facebook OAuth) |
+| kayon-backoffice | 8086 | Back-office SuperAdmin (Blazor) |
+| rabbitmq | 15672 | RabbitMQ Management UI |
 
-## Tech Stack
-**Frontend**
-- Flutter / Dart
-- Riverpod (state management)
-- go_router (navigation)
-- Dio (HTTP)
-- Firebase Messaging + flutter_local_notifications
-- flutter_stripe
+## Stack Technique
+
+**Mobile / Frontend**
+- Flutter / Dart — Riverpod, go_router, Dio
+- Firebase Messaging (FCM v1)
+- Blazor Server (.NET 9) pour le back-office
 
 **Backend**
-- .NET (target net9.0)
-- MongoDB
-- JWT Bearer authentication
-- AutoMapper
-- FluentValidation
-- BCrypt
-- SignalR
+- .NET 9 — MongoDB, JWT, SignalR, RabbitMQ, Stripe
+- Serilog + Application Insights
+- FluentValidation, AutoMapper, BCrypt
 
 **Infrastructure**
 - Docker + docker-compose
-- RabbitMQ (events) + Management UI
-- Stripe webhooks
+- MongoDB 7.0 (4 bases séparées)
+- RabbitMQ 3.13
 
-## Repository Structure
-```
-Kayon/
-  Kayon.Backend/          # .NET APIs + Docker
-  kayon_mobile/           # Flutter app
-  k8s/                    # Kubernetes manifests
-  PROJECT_ANALYSIS.md     # Full analysis and architecture notes
-  FRONTEND_ARCHITECTURE.md
-  BILLING_INTEGRATION.md
-```
+## Démarrage rapide (Docker)
 
-## Mobile App Structure (kayon_mobile)
-```
-lib/
-  core/                   # Shared services, DI, navigation, theme
-  features/               # Domain features (agency, auth, property, ...)
-  shared/                 # Reusable UI components
-  main.dart
-```
+### Prérequis
+- Docker Desktop
+- Créer `Kayon.Backend/docker-compose.override.yml` à partir de l'exemple ci-dessous
 
-## Backend Structure (Kayon.Backend/Kayon.Api)
-```
-Kayon.Api/
-  Controllers/            # REST endpoints
-  Services/               # Business logic
-  Models/                 # MongoDB models
-  DTOs/                   # API contracts
-  Configurations/         # App configuration
-  Validators/             # FluentValidation rules
-```
+### docker-compose.override.yml (local)
+```yaml
+services:
+  kayon-api:
+    environment:
+      - JwtSettings__SecretKey=VOTRE_CLE_JWT
+      - BackOfficeApiKey=VOTRE_CLE_BACKOFFICE
+      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
+      - Altcha__HmacKey=VOTRE_CLE_ALTCHA_MIN_32_CHARS
 
-## Core Flows
-**Notifications**
-1. Backend emits notification on event
-2. Notification saved in MongoDB
-3. Real-time push via SignalR
-4. Push notification sent via FCM v1
-5. App renders banner + in-app list
+  kayon-billing:
+    environment:
+      - JwtSettings__SecretKey=VOTRE_CLE_JWT
+      - StripeSettings__ApiKey=sk_test_...
+      - StripeSettings__WebhookSecret=whsec_...
+      - NotificationSettings__ApiKey=VOTRE_CLE_BACKOFFICE
+      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
 
-**Billing / Donations**
-1. App calls Billing API to create a donation intent or plan
-2. Stripe processes payment and triggers webhook
-3. Billing API updates donation/subscription status
-4. Billing API publishes `billing.*` event to RabbitMQ
-5. Kayon.Api consumes event and publishes notification
+  kayon-documents:
+    environment:
+      - JwtSettings__SecretKey=VOTRE_CLE_JWT
+      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
 
-## Events (RabbitMQ)
-- Exchange: `billing` (topic)
-- Routing keys:
-  - `billing.donation.succeeded`
-  - `billing.donation.failed`
-- Consumer queue: `billing.notifications`
-- Example payload:
-```json
-{
-  "donationId": "65f2c5a9d2b1f03a9b8f1d21",
-  "userId": "65f2c59fd2b1f03a9b8f1d20",
-  "customerEmail": "user@example.com",
-  "amountMinor": 2500,
-  "currency": "eur",
-  "status": "succeeded",
-  "occurredAtUtc": "2026-02-11T12:34:56Z"
-}
+  kayon-social:
+    environment:
+      - JwtSettings__SecretKey=VOTRE_CLE_JWT
+      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
+      - FacebookApp__AppId=VOTRE_APP_ID
+      - FacebookApp__AppSecret=VOTRE_APP_SECRET
+
+  mongo:
+    environment:
+      - MONGO_INITDB_ROOT_PASSWORD=VOTRE_MDP
+
+  mongo-express:
+    environment:
+      - ME_CONFIG_MONGODB_URL=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
 ```
 
-## Documentation Pointers
-- Frontend architecture: FRONTEND_ARCHITECTURE.md
-- Billing integration: BILLING_INTEGRATION.md
-- Full project analysis: PROJECT_ANALYSIS.md
-- Backend setup: Kayon.Backend/README.md
-- Mobile setup: kayon_mobile/README.md
-
-## Quick Start
-**Backend (Docker)**
-```
-cd Kayon.Backend
-# Windows
-.\start.ps1
-# Linux/macOS
-./start.sh
-```
-
-**Mobile**
-```
-cd kayon_mobile
-flutter pub get
-flutter run
-```
-
-## Notes
-- Firebase configuration is required for push notifications.
-- Stripe keys and webhook secrets are required for billing flows.
-
-## Deployment
-**Local Docker (recommended for dev)**
-```
-cd Kayon.Backend
-docker-compose up -d --build
-```
-
-**Local UIs**
-- RabbitMQ UI: http://localhost:15672 (admin: kayon / kayon)
-- Mongo Express: http://localhost:8082 (kayon / kayon)
-
-**Mobile app**
-```
-cd kayon_mobile
-flutter pub get
-flutter run
-```
-
-**Kubernetes (optional)**
-```
-cd k8s
-# Use the provided manifests and README
-```
-
-## Deployment Checklist
-**Backend configuration**
-- MongoDB connection string and database name in [Kayon.Backend/Kayon.Api/appsettings.json](Kayon.Backend/Kayon.Api/appsettings.json)
-- JWT settings in [Kayon.Backend/Kayon.Api/appsettings.json](Kayon.Backend/Kayon.Api/appsettings.json)
-- Stripe keys and webhook secret in Billing API config (see [BILLING_INTEGRATION.md](BILLING_INTEGRATION.md))
-- Internal API key shared between Billing and API in [Kayon.Backend/Kayon.Api/appsettings.json](Kayon.Backend/Kayon.Api/appsettings.json)
-- Firebase FCM v1 service account JSON stored as a secret or environment variable
-
-**Mobile configuration**
-- Firebase files present (Android, iOS, Web) per [kayon_mobile/README.md](kayon_mobile/README.md)
-- API base URLs set in [kayon_mobile/lib/core/constants/api_constants.dart](kayon_mobile/lib/core/constants/api_constants.dart)
-- Stripe publishable key set in [kayon_mobile/lib/core/constants/api_constants.dart](kayon_mobile/lib/core/constants/api_constants.dart)
-
-**Operational checks**
-- Docker services healthy: API, Billing API, MongoDB
-- Stripe webhook reachable by Billing API
-- Push notifications verified on a real device
-
-## Environment Variables (example)
-Use environment variables to avoid committing secrets. The following names map to the settings files.
-
-**Kayon.Api**
-```
-MongoDbSettings__ConnectionString=mongodb://localhost:27017
-MongoDbSettings__DatabaseName=kayon_db
-JwtSettings__SecretKey=replace_me
-JwtSettings__Issuer=Kayon.Api
-JwtSettings__Audience=Kayon.Mobile
-InternalApiKey=replace_me
-FirebaseSettings__ProjectId=kayon-536a2
-FirebaseSettings__ServiceAccountJson={...service account json...}
-StorageSettings__Provider=Local
-StorageSettings__PublicBaseUrl=http://localhost:8080/uploads
-```
-
-**Kayon.Billing.Api**
-```
-MongoDbSettings__ConnectionString=mongodb://localhost:27017
-MongoDbSettings__DatabaseName=kayon_billing_db
-StripeSettings__ApiKey=sk_test_replace_me
-StripeSettings__WebhookSecret=whsec_replace_me
-StripeSettings__SuccessUrl=http://localhost:8081/stripe/success
-StripeSettings__CancelUrl=http://localhost:8081/stripe/cancel
-NotificationSettings__ApiBaseUrl=http://localhost:8080
-NotificationSettings__ApiKey=replace_me
-NotificationSettings__EndpointPath=/api/notifications/internal/by-email
-NotificationSettings__EndpointPathByUserId=/api/notifications/internal/by-user-id
-```
-
-## Loading Env Vars
-**Windows PowerShell (current session)**
-```powershell
-$env:JwtSettings__SecretKey = "replace_me"
-$env:StripeSettings__ApiKey = "sk_test_replace_me"
-```
-
-**Windows PowerShell (persist user)**
-```powershell
-[Environment]::SetEnvironmentVariable("JwtSettings__SecretKey", "replace_me", "User")
-[Environment]::SetEnvironmentVariable("StripeSettings__ApiKey", "sk_test_replace_me", "User")
-```
-
-**macOS/Linux (current session)**
+### Lancer les services backend
 ```bash
-export JwtSettings__SecretKey="replace_me"
-export StripeSettings__ApiKey="sk_test_replace_me"
+cd Kayon.Backend
+docker compose up -d --build
 ```
+
+### Lancer le back-office
+```bash
+cd Kayon.FrontEnds/Kayon.BackOffice
+# Créer .env.local avec BackOfficeApiKey=VOTRE_CLE
+docker compose --env-file .env.local up -d --build
+```
+
+### Créer le compte SuperAdmin
+```powershell
+# Éditer Kayon.Backend/create-superadmin.js avec vos credentials
+Get-Content create-superadmin.js | docker exec -i kayonbackend-mongo-1 mongosh "mongodb://admin:VOTRE_MDP@localhost:27017/?authSource=admin"
+```
+
+## Bases de données MongoDB
+
+| Base | Service | Collections principales |
+|---|---|---|
+| kayon_db | kayon-api | users, agencies, properties, contacts, notifications |
+| kayon_billing_db | kayon-billing | donations, plans, subscriptions, customers |
+| kayon_documents_db | kayon-documents | document_templates, generated_documents |
+| kayon_social_db | kayon-social | social_connections, social_campaigns |
+
+## Interfaces locales
+
+- Swagger API : http://localhost:8080/swagger
+- Swagger Billing : http://localhost:8081/swagger
+- Swagger Documents : http://localhost:8083/swagger
+- Mongo Express : http://localhost:8082
+- RabbitMQ UI : http://localhost:15672 (kayon / voir .env.local)
+- Back-office : http://localhost:8086
+
+## Variables d'environnement
+
+Toutes les valeurs sensibles passent par `docker-compose.override.yml` (non commité) ou `.env.local`.
+
+Voir `Kayon.Backend/.env.example` pour la liste complète des variables.
+
+## Flux principaux
+
+**Notifications**
+1. Événement métier → `NotificationService`
+2. Sauvegarde MongoDB
+3. SignalR → temps réel
+4. FCM v1 → push mobile
+
+**Billing**
+1. App → Billing API → Stripe
+2. Stripe webhook → `billing.donation.*`
+3. RabbitMQ → Kayon.Api
+4. Notification push + SignalR
+
+## Déploiement Kubernetes (optionnel)
+
+```bash
+cd k8s
+kubectl apply -f namespace.yaml
+kubectl apply -f secrets.yaml   # à créer depuis secrets.yaml.example
+kubectl apply -f .
+```
+
+## Mobile
+
+```bash
+cd Kayon.FrontEnds/kayon_mobile
+flutter pub get
+flutter run
+```
+
+Configurer les URLs API dans `lib/core/constants/api_constants.dart`.
