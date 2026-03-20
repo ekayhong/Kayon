@@ -55,3 +55,6 @@ jobs:
           containerAppName: ${{ env.CONTAINER_APP }}
           resourceGroup: ${{ env.RESOURCE_GROUP }}
           imageToDeploy: ${{ env.IMAGE }}:${{ github.sha }}
+          registryUrl: ghcr.io
+          registryUsername: ${{ github.actor }}
+          registryPassword: ${{ secrets.GHCR_PAT }}
