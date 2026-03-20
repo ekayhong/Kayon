@@ -1,0 +1,30 @@
+// ============================================================
+// TEMPLATE PARAMÈTRES BICEP — COMMITÉ (placeholders)
+// Copier en main.bicepparam et remplir les vraies valeurs
+// main.bicepparam est ignoré par .gitignore
+// ============================================================
+
+using './main.bicep'
+
+param env = 'prod'
+param location = 'westeurope'
+param appName = 'kayon'
+
+// GitHub org pour les images GHCR (ex: mon-org)
+// param githubOrg = 'REPLACE_ME_GITHUB_ORG'  // à définir dans container-apps.bicep
+
+// ── Secrets (vraies valeurs dans main.bicepparam) ────────────
+param jwtSecretKey = 'REPLACE_ME'
+param mongoDbConnectionString = 'REPLACE_ME_ATLAS_URL'
+param stripeApiKey = 'REPLACE_ME'
+param stripeWebhookSecret = 'REPLACE_ME'
+param firebaseServiceAccountJson = '{}'
+param backOfficeApiKey = 'REPLACE_ME'
+param facebookAppSecret = 'REPLACE_ME'
+param altchaHmacKey = 'REPLACE_ME'
+
+// ── Non-secrets ───────────────────────────────────────────────
+param facebookAppId = '929879046319728'
+param stripeSuccessUrl = 'https://kayon.app/stripe/success'
+param stripeCancelUrl = 'https://kayon.app/stripe/cancel'
+param facebookRedirectUri = 'https://kayon.app/oauth/facebook/callback'

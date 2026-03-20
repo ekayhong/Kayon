@@ -127,6 +127,11 @@ docker-compose.override.yml
 k8s/secrets.yaml
 
 # ============================================
+# BICEP PARAMS (contiennent les secrets)
+# ============================================
+infra/main.bicepparam
+
+# ============================================
 # GENERATED FILES
 # ============================================
 uploads/
