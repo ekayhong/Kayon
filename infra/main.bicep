@@ -47,6 +47,12 @@ param stripeSuccessUrl string = 'https://kayon.app/stripe/success'
 param stripeCancelUrl string = 'https://kayon.app/stripe/cancel'
 param facebookRedirectUri string = 'https://kayon.app/oauth/facebook/callback'
 
+@description('Email pour les alertes budget (obligatoire)')
+param alertEmail string
+
+@description('Seuil budget mensuel en USD avant alerte')
+param budgetAlertUsd int = 10
+
 // ── Noms des ressources ──────────────────────────────────────
 var prefix = '${appName}-${env}'
 var containerAppEnvName = '${prefix}-env'
@@ -125,6 +131,14 @@ module staticWebApps 'modules/static-web-apps.bicep' = {
   name: 'static-web-apps'
   params: {
     prefix: prefix
+  }
+}
+
+module budget 'modules/budget.bicep' = {
+  name: 'budget'
+  params: {
+    alertEmail: alertEmail
+    budgetAmountUsd: budgetAlertUsd
   }
 }
 

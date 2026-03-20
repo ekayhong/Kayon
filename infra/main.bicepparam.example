@@ -28,3 +28,5 @@ param facebookAppId = '929879046319728'
 param stripeSuccessUrl = 'https://kayon.app/stripe/success'
 param stripeCancelUrl = 'https://kayon.app/stripe/cancel'
 param facebookRedirectUri = 'https://kayon.app/oauth/facebook/callback'
+param alertEmail = 'REPLACE_ME@email.com'
+param budgetAlertUsd = 10
