@@ -50,11 +50,6 @@ class NotificationRealtimeService {
     await disconnect();
   }
 
-  Stream<AppNotification> get notificationStream =>
-      _notificationController.stream;
-
-  bool get isConnected => _hubConnection?.state == HubConnectionState.connected;
-
   /// Initialize and start the SignalR connection
   Future<void> connect() async {
     if (_hubConnection?.state == HubConnectionState.connected) {
