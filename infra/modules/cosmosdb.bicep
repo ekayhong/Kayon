@@ -61,7 +61,9 @@ resource allowAllDev 'Microsoft.DocumentDB/mongoClusters/firewallRules@2025-09-0
   }
 }
 
-var connectionString = 'mongodb+srv://${adminUsername}:${adminPassword}@${cosmosCluster.properties.connectionString}'
+// cosmosCluster.properties.connectionString retourne uniquement le host (sans préfixe)
+// format : kayon-prod-mongo.mongocluster.cosmos.azure.com
+var connectionString = 'mongodb+srv://${adminUsername}:${adminPassword}@${cosmosCluster.properties.connectionString}/?tls=true&authMechanism=SCRAM-SHA-256&retrywrites=false&maxIdleTimeMS=120000'
 
 output clusterName string = cosmosCluster.name
 output connectionString string = connectionString
