@@ -96,6 +96,9 @@ try
     // Expose les endpoints API (controllers)
     app.MapControllers();
 
+    // Health check endpoint pour les probes Container Apps
+    app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+
     app.MapRazorComponents<App>()
         .AddInteractiveServerRenderMode();
 
