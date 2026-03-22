@@ -48,6 +48,7 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID_API }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          auth-type: IDENTITY
 
       - name: Deploy to Container App
         run: |
