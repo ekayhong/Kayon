@@ -12,10 +12,8 @@
 *.keystore
 
 # Config files with secrets — use env vars in CI/CD
-# appsettings.Development.json et appsettings.Production.json
-# contiennent des placeholders REPLACE_ME, pas de vraies valeurs
+# Les vraies valeurs sont injectées via env vars (Container Apps / Key Vault)
 appsettings.Docker.json
-appsettings.Production.json
 
 # Fichiers .env locaux avec vraies valeurs
 .env.local
