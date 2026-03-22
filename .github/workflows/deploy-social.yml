@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Kayon.Backend/Kayon.SocialService.Api/**'
+      - 'Kayon.Backend/Kayon.Social.Api/**'
       - '.github/workflows/deploy-social.yml'
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: Kayon.Backend
-          file: Kayon.Backend/Kayon.SocialService.Api/Dockerfile
+          file: Kayon.Backend/Kayon.Social.Api/Dockerfile
           push: true
           tags: |
             ${{ env.IMAGE }}:latest
@@ -49,8 +49,8 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy to Container App
-        run: |
-          az containerapp update \
-            --name ${{ env.CONTAINER_APP }} \
-            --resource-group ${{ env.RESOURCE_GROUP }} \
-            --image ${{ env.IMAGE }}:${{ github.sha }}
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          containerAppName: ${{ env.CONTAINER_APP }}
+          resourceGroup: ${{ env.RESOURCE_GROUP }}
+          imageToDeploy: ${{ env.IMAGE }}:${{ github.sha }}

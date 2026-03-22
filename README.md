@@ -1,6 +1,6 @@
 # Kayon
 
-Plateforme de gestion immobilière full-stack avec une app mobile Flutter, un back-office Blazor et des APIs .NET + MongoDB.
+Plateforme de gestion immobilière full-stack avec une app mobile Flutter, un back-office Vue.js 3 et des APIs .NET + MongoDB.
 
 ## Architecture
 
@@ -9,39 +9,44 @@ Kayon/
   Kayon.Backend/          # APIs .NET + Docker
   Kayon.FrontEnds/
     kayon_mobile/         # App Flutter (iOS, Android, Web)
-    Kayon.BackOffice/     # Back-office Blazor Server
+    kayon_backoffice/     # Back-office Vue.js 3 (SPA)
     kayon_website/        # Site vitrine statique
-  k8s/                    # Manifests Kubernetes
+  infra/                  # Infrastructure Azure (Bicep)
+  k8s/                    # Manifests Kubernetes (optionnel)
 ```
+
+> **Note :** L'ancien back-office Blazor Server (`Kayon.FrontEnds/Kayon.BackOffice/`) a été remplacé par une SPA Vue.js 3.
+> Voir [infra/INFRASTRUCTURE.md](infra/INFRASTRUCTURE.md#migration-backoffice--blazor-server--vuejs-3) pour les raisons de ce choix.
 
 ## Services
 
-| Service | Port | Description |
+| Service | Port local | Description |
 |---|---|---|
 | kayon-api | 8080 | API principale (users, agencies, properties, notifications) |
 | kayon-billing | 8081 | Billing (donations, plans, Stripe, webhooks) |
 | mongo-express | 8082 | Interface MongoDB |
 | kayon-documents | 8083 | Templates et génération PDF |
 | kayon-social | 8084 | Réseaux sociaux (Facebook OAuth) |
-| kayon-backoffice | 8086 | Back-office SuperAdmin (Blazor) |
-| rabbitmq | 15672 | RabbitMQ Management UI |
 
 ## Stack Technique
 
-**Mobile / Frontend**
-- Flutter / Dart — Riverpod, go_router, Dio
-- Firebase Messaging (FCM v1)
-- Blazor Server (.NET 9) pour le back-office
+**Frontend**
+- Vue.js 3 + TypeScript + Vite — back-office admin (SPA)
+- Flutter / Dart — app mobile (iOS, Android, Web)
+- Riverpod, go_router, Dio
 
 **Backend**
-- .NET 9 — MongoDB, JWT, SignalR, RabbitMQ, Stripe
+- .NET 9 — MongoDB, JWT, SignalR, Stripe
 - Serilog + Application Insights
 - FluentValidation, AutoMapper, BCrypt
+- Firebase Messaging (FCM v1)
 
 **Infrastructure**
-- Docker + docker-compose
-- MongoDB 7.0 (4 bases séparées)
-- RabbitMQ 3.13
+- Azure Container Apps (4 services backend, scale-to-zero)
+- Azure Static Web Apps Free (backoffice, website, mobile-web)
+- Cosmos DB vCore M0 (MongoDB)
+- Outbox Pattern sur MongoDB (remplace Service Bus — économie ~$10/mois)
+- Docker + docker-compose (développement local)
 
 ## Démarrage rapide (Docker)
 
@@ -94,11 +99,12 @@ cd Kayon.Backend
 docker compose up -d --build
 ```
 
-### Lancer le back-office
+### Lancer le back-office (développement)
 ```bash
-cd Kayon.FrontEnds/Kayon.BackOffice
-# Créer .env.local avec BackOfficeApiKey=VOTRE_CLE
-docker compose --env-file .env.local up -d --build
+cd Kayon.FrontEnds/kayon_backoffice
+npm install
+npm run dev
+# Accessible sur http://localhost:5173
 ```
 
 ### Créer le compte SuperAdmin
@@ -118,12 +124,11 @@ Get-Content create-superadmin.js | docker exec -i kayonbackend-mongo-1 mongosh "
 
 ## Interfaces locales
 
+- Back-office : http://localhost:5173
 - Swagger API : http://localhost:8080/swagger
 - Swagger Billing : http://localhost:8081/swagger
 - Swagger Documents : http://localhost:8083/swagger
 - Mongo Express : http://localhost:8082
-- RabbitMQ UI : http://localhost:15672 (kayon / voir .env.local)
-- Back-office : http://localhost:8086
 
 ## Variables d'environnement
 
@@ -131,104 +136,22 @@ Toutes les valeurs sensibles passent par `docker-compose.override.yml` (non comm
 
 Voir `Kayon.Backend/.env.example` pour la liste complète des variables.
 
-## Flux complet
+## Déploiement Azure
 
-```mermaid
-flowchart TB
-    subgraph Clients
-        Mobile[📱 Flutter App]
-        BackOffice[🖥️ Back-office Blazor]
-    end
+L'infrastructure est entièrement décrite en Bicep dans `infra/`. Voir [infra/INFRASTRUCTURE.md](infra/INFRASTRUCTURE.md) pour le détail complet.
 
-    subgraph Backend
-        API[kayon-api\n:8080]
-        Billing[kayon-billing\n:8081]
-        Documents[kayon-documents\n:8083]
-        Social[kayon-social\n:8084]
-    end
+```powershell
+# Copier et remplir les paramètres
+Copy-Item infra/main.bicepparam.example infra/main.bicepparam
 
-    subgraph Data
-        MongoDB[(MongoDB)]
-        KayonDB[(kayon_db)]
-        BillingDB[(kayon_billing_db)]
-        DocsDB[(kayon_documents_db)]
-        SocialDB[(kayon_social_db)]
-        MongoDB --> KayonDB
-        MongoDB --> BillingDB
-        MongoDB --> DocsDB
-        MongoDB --> SocialDB
-    end
+# Dry-run
+.\infra\deploy.ps1 -WhatIf
 
-    subgraph Messaging
-        RabbitMQ[[RabbitMQ\nexchange: billing]]
-    end
-
-    subgraph External
-        Stripe[💳 Stripe]
-        FCM[🔔 Firebase FCM]
-        Facebook[📘 Facebook OAuth]
-    end
-
-    Mobile -->|JWT| API
-    Mobile -->|JWT| Billing
-    Mobile -->|JWT| Documents
-    Mobile -->|JWT| Social
-    BackOffice -->|JWT + X-BackOffice-Key| API
-
-    API --> KayonDB
-    Billing --> BillingDB
-    Documents --> DocsDB
-    Social --> SocialDB
-
-    Billing -->|PaymentIntent / Checkout| Stripe
-    Stripe -->|Webhook billing.donation.*| Billing
-    Billing -->|Publish event| RabbitMQ
-    RabbitMQ -->|Consume event| API
-
-    API -->|Push notification| FCM
-    FCM -->|Push| Mobile
-    API -->|SignalR temps réel| Mobile
-
-    Social -->|OAuth redirect| Facebook
-    Facebook -->|Access token| Social
+# Déploiement
+.\infra\deploy.ps1
 ```
 
-```mermaid
-sequenceDiagram
-    participant App as 📱 Flutter App
-    participant API as kayon-api
-    participant Billing as kayon-billing
-    participant Stripe as 💳 Stripe
-    participant MQ as RabbitMQ
-    participant FCM as 🔔 Firebase FCM
-
-    Note over App,FCM: Flux Donation
-    App->>Billing: POST /donations/checkout
-    Billing->>Stripe: Create Checkout Session
-    Stripe-->>App: Redirect vers page paiement
-    App->>Stripe: Paiement confirmé
-    Stripe-->>Billing: Webhook billing.donation.succeeded
-    Billing->>MQ: Publish billing.donation.succeeded
-    MQ->>API: Consume event
-    API->>API: Créer notification MongoDB
-    API->>FCM: Send push notification
-    FCM-->>App: Push notification
-    API-->>App: SignalR temps réel
-
-    Note over App,API: Flux Authentification
-    App->>API: POST /auth/login
-    API-->>App: JWT + Refresh Token
-    App->>API: GET /properties (Bearer JWT)
-    API-->>App: Liste propriétés
-
-    Note over App,API: Flux Document
-    App->>API: GET /documents/templates
-    API-->>App: Liste templates
-    App->>API: POST /documents/generate
-    API->>API: Remplacement variables HTML
-    API->>API: Conversion PDF
-    API-->>App: URL du document généré
-```
+Le CI/CD est géré par GitHub Actions (`.github/workflows/`) — chaque push sur `main` déclenche le déploiement du service concerné.
 
 ## Déploiement Kubernetes (optionnel)
 

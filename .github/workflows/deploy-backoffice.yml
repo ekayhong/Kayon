@@ -1,75 +1,50 @@
 name: Deploy kayon-backoffice
 
+# Backoffice Vue.js 3 → Azure Static Web Apps (Free tier)
+# Migré depuis Blazor Server (Container App) — voir infra/INFRASTRUCTURE.md
+
 on:
   push:
     branches: [main]
     paths:
-      - 'Kayon.FrontEnds/Kayon.BackOffice/**'
+      - 'Kayon.FrontEnds/kayon_backoffice/**'
       - '.github/workflows/deploy-backoffice.yml'
   workflow_dispatch:
-
-env:
-  IMAGE: ghcr.io/ekayhong/kayon-backoffice
-  CONTAINER_APP: kayon-backoffice
-  RESOURCE_GROUP: rg-kayon-prod
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
-      id-token: write
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: Kayon.FrontEnds/kayon_backoffice/package-lock.json
 
-      - name: Build and push image
-        uses: docker/build-push-action@v5
+      - name: Install dependencies
+        run: npm ci
+        working-directory: Kayon.FrontEnds/kayon_backoffice
+
+      - name: Build
+        run: npm run build
+        working-directory: Kayon.FrontEnds/kayon_backoffice
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+          VITE_BILLING_API_URL: ${{ secrets.VITE_BILLING_API_URL }}
+          VITE_DOCUMENTS_API_URL: ${{ secrets.VITE_DOCUMENTS_API_URL }}
+          VITE_BACKOFFICE_API_KEY: ${{ secrets.VITE_BACKOFFICE_API_KEY }}
+
+      - name: Deploy to Static Web App
+        uses: Azure/static-web-apps-deploy@v1
         with:
-          context: Kayon.FrontEnds/Kayon.BackOffice
-          file: Kayon.FrontEnds/Kayon.BackOffice/Dockerfile
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
-
-      - name: Azure login (Managed Identity OIDC)
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID_BACKOFFICE }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Deploy to Container App
-        run: |
-          if az containerapp show --name ${{ env.CONTAINER_APP }} --resource-group ${{ env.RESOURCE_GROUP }} &>/dev/null; then
-            az containerapp update \
-              --name ${{ env.CONTAINER_APP }} \
-              --resource-group ${{ env.RESOURCE_GROUP }} \
-              --image ${{ env.IMAGE }}:${{ github.sha }}
-          else
-            ENV_ID=$(az containerapp env show \
-              --name kayon-prod-env \
-              --resource-group ${{ env.RESOURCE_GROUP }} \
-              --query "id" -o tsv)
-            az containerapp create \
-              --name ${{ env.CONTAINER_APP }} \
-              --resource-group ${{ env.RESOURCE_GROUP }} \
-              --environment "$ENV_ID" \
-              --image ${{ env.IMAGE }}:${{ github.sha }} \
-              --target-port 8080 \
-              --ingress external \
-              --cpu 0.25 --memory 0.5Gi \
-              --min-replicas 0 --max-replicas 2 \
-              --registry-server ghcr.io \
-              --registry-username ${{ github.actor }} \
-              --registry-password ${{ secrets.GITHUB_TOKEN }}
-          fi
+          azure_static_web_apps_api_token: ${{ secrets.SWA_TOKEN_BACKOFFICE }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          app_location: Kayon.FrontEnds/kayon_backoffice
+          output_location: dist

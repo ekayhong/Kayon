@@ -9,28 +9,69 @@ GitHub Actions
     │
     └── az deployment group create
             │
-            ├── Managed Identities (4x)                    [tags: project/environment/managedBy]
-            ├── Key Vault Standard                         [tags] [lock: CanNotDelete]
+            ├── Managed Identities (4x — API, Billing, Documents, Social)
+            ├── Key Vault Standard
             │       └── 9 secrets (JWT, Mongo, Stripe, Firebase...)
-            ├── Cosmos DB vCore M0 (MongoDB)               [tags] [lock: CanNotDelete]
+            ├── Cosmos DB vCore M0 (MongoDB)
             │       └── billing_events (Outbox Pattern — remplace Service Bus)
-            │       └── firewall allow-all-dev (staging uniquement)
-            ├── Blob Storage Standard_LRS                  [tags]
+            ├── Blob Storage Standard_LRS
             │       ├── Container : kayon-uploads
             │       └── Container : kayon-documents
-            ├── Container Apps Environment                 [tags]
-            │       ├── kayon-api        (0.25 vCPU / 0.5 Gi) [minReplicas: 1] [DiagSettings]
-            │       ├── kayon-billing    (0.25 vCPU / 0.5 Gi) [minReplicas: 0] [DiagSettings]
-            │       ├── kayon-documents  (0.5  vCPU / 1.0 Gi) [minReplicas: 0] [DiagSettings]
-            │       └── kayon-social     (0.25 vCPU / 0.5 Gi) [minReplicas: 0] [DiagSettings]
-            ├── Static Web Apps Free (3x)                  [tags]
+            ├── Container Apps Environment
+            │       ├── kayon-api        (0.25 vCPU / 0.5 Gi) [minReplicas: 0]
+            │       ├── kayon-billing    (0.25 vCPU / 0.5 Gi) [minReplicas: 0]
+            │       ├── kayon-documents  (0.5  vCPU / 1.0 Gi) [minReplicas: 0]
+            │       └── kayon-social     (0.25 vCPU / 0.5 Gi) [minReplicas: 0]
+            ├── Static Web Apps Free (3x)
             │       ├── kayon-prod-website
-            │       ├── kayon-prod-backoffice
+            │       ├── kayon-prod-backoffice   ← Vue.js 3 (migré depuis Blazor Server)
             │       └── kayon-prod-mobile-web
-            ├── Log Analytics + Application Insights       [tags]
-            ├── Resource Group Lock (CanNotDelete)
+            ├── Log Analytics + Application Insights
             └── Budget Alert ($10/mois)
 ```
+
+---
+
+## Migration Backoffice : Blazor Server → Vue.js 3
+
+### Contexte
+
+Le backoffice d'administration était initialement développé en **Blazor Server** (`Kayon.FrontEnds/Kayon.BackOffice/`).
+
+### Pourquoi la migration ?
+
+**Problème principal : coût et contrainte d'infrastructure**
+
+Blazor Server est une application **stateful** — elle maintient un circuit SignalR permanent entre le navigateur et le serveur. Cela impose :
+
+- `minReplicas: 1` obligatoire sur la Container App (scale-to-zero impossible — coupe les circuits actifs et provoque "Réponse nulle du serveur")
+- Une Container App à `minReplicas: 1` avec 0.25 vCPU / 0.5 Gi tourne **en continu** : ~648 000 vCPU-s/mois, soit **~$7-8/mois** de frais fixes
+- Nécessite une Managed Identity dédiée + accès Key Vault
+
+**Solution : Vue.js 3 sur Static Web App**
+
+Vue.js 3 produit des **fichiers statiques** (HTML/CSS/JS) qui s'hébergent sur Azure Static Web Apps Free tier :
+
+| Critère | Blazor Server (Container App) | Vue.js 3 (Static Web App) |
+|---|---|---|
+| Coût mensuel | ~$7-8/mois (minReplicas: 1) | **$0/mois** |
+| Infrastructure | Container App + Managed Identity + KV | SWA Free tier |
+| Scale-to-zero | ❌ Impossible (stateful) | ✅ N/A (statique) |
+| Cold start | ~5-10s | ✅ Aucun |
+| Déploiement | Docker build + GHCR push | `npm run build` + SWA deploy |
+| Maintenance | .NET runtime, Docker, Bicep identity | npm uniquement |
+
+**Économie : ~$7-8/mois** (soit ~$90/an) en restant 100% dans le free tier.
+
+### Ce qui a changé
+
+- `Kayon.FrontEnds/Kayon.BackOffice/` (Blazor) → **supprimé**
+- `Kayon.FrontEnds/kayon_backoffice/` (Vue.js 3) → **projet actif**
+- `infra/modules/container-apps.bicep` → `kayonBackoffice` Container App supprimée
+- `infra/modules/managed-identity.bicep` → `identityBackoffice` supprimée
+- `infra/modules/keyvault.bicep` → `rbacBackoffice` supprimé
+- `infra/modules/static-web-apps.bicep` → SWA `kayon-prod-backoffice` ajoutée
+- `.github/workflows/deploy-backoffice.yml` → build Vue.js + deploy SWA
 
 ---
 

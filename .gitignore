@@ -29,7 +29,6 @@ credentials.json
 # Le .env commité dans le repo ne contient que des placeholders REPLACE_ME
 # Mettre les vraies valeurs dans Kayon.Backend/.env.local
 Kayon.Backend/.env.local
-Kayon.FrontEnds/Kayon.BackOffice/.env.local
 
 # ============================================
 # IDE & EDITORS

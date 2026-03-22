@@ -117,6 +117,23 @@ services:
     networks:
       - kayon-network
 
+  kayon-backoffice:
+    build:
+      context: ../Kayon.FrontEnds/kayon_backoffice
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8080
+        VITE_BILLING_API_URL: http://localhost:8081
+        VITE_DOCUMENTS_API_URL: http://localhost:8083
+        VITE_BACKOFFICE_API_KEY: ${BackOfficeApiKey}
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    depends_on:
+      - kayon-api
+    networks:
+      - kayon-network
+
   mongo:
     image: mongo:7.0
     ports:

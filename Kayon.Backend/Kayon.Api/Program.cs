@@ -37,6 +37,11 @@ builder.Host.UseSerilog((ctx, cfg) =>
         cfg.WriteTo.ApplicationInsights(aiConn, TelemetryConverter.Traces);
 });
 
+// In-memory log sink (ring buffer 1000 entrées) — exposé via /api/logs
+var inMemoryLogSink = new Kayon.Api.Logging.InMemoryLogSink();
+builder.Services.AddSingleton(inMemoryLogSink);
+builder.Logging.AddProvider(new Kayon.Api.Logging.InMemoryLoggerProvider(inMemoryLogSink));
+
 
 BsonSerializer.RegisterSerializer(new EnumSerializer<ContactType>(BsonType.String));
 
@@ -151,6 +156,7 @@ builder.Services.AddAutoMapper(typeof(Program));
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 // Contrôleurs API
+builder.Services.AddHttpClient();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {

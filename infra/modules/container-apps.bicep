@@ -21,8 +21,8 @@ param documentsIdentityClientId string
 param socialIdentityId string
 param socialIdentityClientId string
 
-param backofficeIdentityId string
-param backofficeIdentityClientId string
+// NOTE: backoffice supprimé des Container Apps — migré vers Static Web App (Vue.js)
+// Voir infra/modules/static-web-apps.bicep
 
 // URIs Key Vault (format : https://<vault>.vault.azure.net/secrets/<name>/<version>)
 param kvSecretUriJwt string
@@ -439,70 +439,9 @@ resource kayonSocial 'Microsoft.App/containerApps@2023-05-01' = {
   }
 }
 
-// ── kayon-backoffice ──────────────────────────────────────────
-resource kayonBackoffice 'Microsoft.App/containerApps@2023-05-01' = {
-  name: 'kayon-backoffice'
-  location: location
-  tags: tags
-  identity: {
-    type: 'UserAssigned'
-    userAssignedIdentities: {
-      '${backofficeIdentityId}': {}
-    }
-  }
-  properties: {
-    managedEnvironmentId: env.id
-    configuration: {
-      activeRevisionsMode: 'Single'
-      registries: ghcrRegistry
-      ingress: {
-        external: true
-        targetPort: 8080
-        transport: 'http'
-      }
-      secrets: concat(ghcrSecret, [
-        { name: 'jwt-secret-key',            keyVaultUrl: kvSecretUriJwt,           identity: backofficeIdentityId }
-        { name: 'mongodb-connection-string', keyVaultUrl: kvSecretUriMongo,         identity: backofficeIdentityId }
-        { name: 'backoffice-api-key',        keyVaultUrl: kvSecretUriBackOfficeKey, identity: backofficeIdentityId }
-      ])
-    }
-    template: {
-      containers: [
-        {
-          name: 'kayon-backoffice'
-          image: 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
-          resources: {
-            cpu: json('0.25')
-            memory: '0.5Gi'
-          }
-          env: concat(commonEnv, [
-            { name: 'AZURE_CLIENT_ID', value: backofficeIdentityClientId }
-          ], commonSecretEnv, [
-            { name: 'MongoDbSettings__DatabaseName', value: 'kayon_db' }
-            { name: 'BackOfficeApiKey',              secretRef: 'backoffice-api-key' }
-          ])
-          // Pas de probes — Blazor Server n'expose pas /health
-          probes: []
-        }
-      ]
-      scale: {
-        minReplicas: 0
-        maxReplicas: 2
-        rules: [
-          {
-            name: 'http-scaling'
-            http: { metadata: { concurrentRequests: '10' } }
-          }
-        ]
-      }
-    }
-  }
-}
-
 // ── Outputs ───────────────────────────────────────────────────
 output envId string = env.id
 output kayonApiUrl string = 'https://${kayonApi.properties.configuration.ingress.fqdn}'
 output kayonBillingUrl string = 'https://${kayonBilling.properties.configuration.ingress.fqdn}'
 output kayonDocumentsUrl string = 'https://${kayonDocuments.properties.configuration.ingress.fqdn}'
 output kayonSocialUrl string = 'https://${kayonSocial.properties.configuration.ingress.fqdn}'
-output kayonBackofficeUrl string = 'https://${kayonBackoffice.properties.configuration.ingress.fqdn}'

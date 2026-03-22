@@ -69,20 +69,10 @@ resource identitySocialFederated 'Microsoft.ManagedIdentity/userAssignedIdentiti
   }
 }
 
-resource identityBackoffice 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
-  name: '${prefix}-id-backoffice'
-  location: location
-  tags: tags
-}
-resource identityBackofficeFederated 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
-  name: 'github-actions'
-  parent: identityBackoffice
-  properties: {
-    issuer: 'https://token.actions.githubusercontent.com'
-    subject: githubRepo
-    audiences: ['api://AzureADTokenExchange']
-  }
-}
+// NOTE: identityBackoffice supprimée — Vue.js SWA n'a pas besoin de Managed Identity
+
+// Les roleAssignments Contributor (CI/CD) sont gérés manuellement via az CLI
+// ou via le portail Azure — pas en Bicep pour éviter les conflits d'idempotence
 
 output apiIdentityId string = identityApi.id
 output apiIdentityClientId string = identityApi.properties.clientId
@@ -100,6 +90,4 @@ output socialIdentityId string = identitySocial.id
 output socialIdentityClientId string = identitySocial.properties.clientId
 output socialIdentityPrincipalId string = identitySocial.properties.principalId
 
-output backofficeIdentityId string = identityBackoffice.id
-output backofficeIdentityClientId string = identityBackoffice.properties.clientId
-output backofficeIdentityPrincipalId string = identityBackoffice.properties.principalId
+// NOTE: backoffice identity supprimée — le backoffice Vue.js est déployé sur SWA (pas de Container App)

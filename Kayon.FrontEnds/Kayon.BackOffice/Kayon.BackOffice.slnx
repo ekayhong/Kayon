@@ -1,7 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Kayon.BackOffice.Application/Kayon.BackOffice.Application.csproj" />
-    <Project Path="src/Kayon.BackOffice.Infrastructure/Kayon.BackOffice.Infrastructure.csproj" />
-    <Project Path="src/Kayon.BackOffice.Web/Kayon.BackOffice.Web.csproj" />
-  </Folder>
-</Solution>

@@ -1,0 +1,162 @@
+using Microsoft.AspNetCore.Mvc;
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+namespace Kayon.Api.Controllers;
+
+[ApiController]
+[Route("api/logs")]
+public class LogsController(
+    IConfiguration configuration,
+    IHttpClientFactory httpClientFactory,
+    ILogger<LogsController> logger) : ControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> GetLogs(
+        [FromQuery] string? source = null,
+        [FromQuery] string? level = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int take = 100)
+    {
+        var appId        = configuration["ApplicationInsights:AppId"];
+        var tenantId     = configuration["ApplicationInsights:TenantId"];
+        var clientId     = configuration["ApplicationInsights:ClientId"];
+        var clientSecret = configuration["ApplicationInsights:ClientSecret"];
+
+        if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(tenantId)
+            || string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret)
+            || appId.StartsWith("REPLACE_ME") || tenantId.StartsWith("REPLACE_ME"))
+        {
+            logger.LogWarning("ApplicationInsights non configuré");
+            return Ok(new { configured = false, logs = Array.Empty<object>() });
+        }
+
+        try
+        {
+            var token = await GetTokenAsync(tenantId, clientId, clientSecret);
+            var query = BuildQuery(source, level, search, Math.Clamp(take, 1, 500));
+            var url   = $"https://api.applicationinsights.io/v1/apps/{appId}/query?query={Uri.EscapeDataString(query)}";
+
+            var client = httpClientFactory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var response = await client.GetAsync(url);
+            var body = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogError("App Insights {Status}: {Body}", (int)response.StatusCode, body);
+                return StatusCode((int)response.StatusCode, new { error = $"App Insights {(int)response.StatusCode}: {body}" });
+            }
+
+            return Ok(new { configured = true, logs = ParseLogs(body) });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Erreur logs App Insights");
+            return StatusCode(500, new { error = ex.Message, detail = ex.InnerException?.Message });
+        }
+    }
+
+    private async Task<string> GetTokenAsync(string tenantId, string clientId, string clientSecret)
+    {
+        var client = httpClientFactory.CreateClient();
+        var resp = await client.PostAsync(
+            $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"]    = "client_credentials",
+                ["client_id"]     = clientId,
+                ["client_secret"] = clientSecret,
+                ["scope"]         = "https://api.applicationinsights.io/.default",
+            }));
+
+        var body = await resp.Content.ReadAsStringAsync();
+        if (!resp.IsSuccessStatusCode)
+            throw new Exception($"Token OAuth2 échoué ({(int)resp.StatusCode}): {body}");
+
+        using var doc = JsonDocument.Parse(body);
+        return doc.RootElement.GetProperty("access_token").GetString()!;
+    }
+
+    private static string BuildQuery(string? source, string? level, string? search, int take)
+    {
+        var filters = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            if (source == "mongodb")
+                filters.Add("(message contains '[MongoDB]' or message contains 'MongoDB')");
+            else
+            {
+                var nsMap = new Dictionary<string, string>
+                {
+                    ["kayon-api"]       = "Kayon.Api",
+                    ["kayon-billing"]   = "Kayon.Billing",
+                    ["kayon-documents"] = "Kayon.Documents",
+                    ["kayon-social"]    = "Kayon.SocialService",
+                };
+                if (nsMap.TryGetValue(source, out var ns))
+                    filters.Add($"customDimensions.SourceContext startswith '{ns}'");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(level))
+            filters.Add($"severityLevel == {SeverityLevel(level)}");
+
+        if (!string.IsNullOrWhiteSpace(search))
+            filters.Add($"message contains '{search.Replace("'", "\\'")}'");
+
+        var where = filters.Count > 0 ? $"| where {string.Join(" and ", filters)}" : "";
+        return $"traces {where} | project timestamp, severityLevel, message, tostring(customDimensions.SourceContext) | order by timestamp desc | take {take}";
+    }
+
+    private static int SeverityLevel(string level) => level switch
+    {
+        "Information" => 1,
+        "Warning"     => 2,
+        "Error"       => 3,
+        "Critical"    => 4,
+        _             => 0,
+    };
+
+    private static string SeverityName(int level) => level switch
+    {
+        0 => "Verbose",
+        1 => "Information",
+        2 => "Warning",
+        3 => "Error",
+        4 => "Critical",
+        _ => "Information",
+    };
+
+    private List<object> ParseLogs(string json)
+    {
+        var result = new List<object>();
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var rows = doc.RootElement.GetProperty("tables")[0].GetProperty("rows");
+            foreach (var row in rows.EnumerateArray())
+            {
+                var cols = row.EnumerateArray().ToList();
+                result.Add(new
+                {
+                    timestamp = cols.Count > 0 && cols[0].ValueKind != JsonValueKind.Null
+                        ? cols[0].GetDateTime() : DateTime.UtcNow,
+                    level = SeverityName(cols.Count > 1 && cols[1].ValueKind != JsonValueKind.Null
+                        ? cols[1].GetInt32() : 1),
+                    message = cols.Count > 2 && cols[2].ValueKind != JsonValueKind.Null
+                        ? cols[2].GetString() ?? "" : "",
+                    source = cols.Count > 3 && cols[3].ValueKind != JsonValueKind.Null
+                        ? cols[3].GetString() ?? "" : "",
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Erreur parsing App Insights response");
+        }
+        return result;
+    }
+}
