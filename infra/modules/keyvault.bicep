@@ -33,6 +33,7 @@ param apiPrincipalId string
 param billingPrincipalId string
 param documentsPrincipalId string
 param socialPrincipalId string
+param backofficePrincipalId string
 
 // Secrets à stocker
 @secure()
@@ -174,6 +175,16 @@ resource rbacSocial 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', kvSecretsUserRoleId)
     principalId: socialPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource rbacBackoffice 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(keyVault.id, backofficePrincipalId, kvSecretsUserRoleId)
+  scope: keyVault
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', kvSecretsUserRoleId)
+    principalId: backofficePrincipalId
     principalType: 'ServicePrincipal'
   }
 }

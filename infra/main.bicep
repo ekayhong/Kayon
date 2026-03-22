@@ -41,6 +41,9 @@ param facebookAppSecret string
 @secure()
 param altchaHmacKey string
 
+@secure()
+param ghcrPat string
+
 // ── Paramètres non-secrets ───────────────────────────────────
 param facebookAppId string = '929879046319728'
 param stripeSuccessUrl string = 'https://kayon.app/stripe/success'
@@ -129,6 +132,7 @@ module keyVault 'modules/keyvault.bicep' = {
     billingPrincipalId: managedIdentity.outputs.billingIdentityPrincipalId
     documentsPrincipalId: managedIdentity.outputs.documentsIdentityPrincipalId
     socialPrincipalId: managedIdentity.outputs.socialIdentityPrincipalId
+    backofficePrincipalId: managedIdentity.outputs.backofficeIdentityPrincipalId
     // Secrets
     jwtSecretKey: jwtSecretKey
     mongoDbConnectionString: cosmosDb.outputs.connectionString
@@ -161,6 +165,8 @@ module containerApps 'modules/container-apps.bicep' = {
     documentsIdentityClientId: managedIdentity.outputs.documentsIdentityClientId
     socialIdentityId: managedIdentity.outputs.socialIdentityId
     socialIdentityClientId: managedIdentity.outputs.socialIdentityClientId
+    backofficeIdentityId: managedIdentity.outputs.backofficeIdentityId
+    backofficeIdentityClientId: managedIdentity.outputs.backofficeIdentityClientId
     // URIs Key Vault
     kvSecretUriJwt: keyVault.outputs.secretUriJwt
     kvSecretUriMongo: keyVault.outputs.secretUriMongo
@@ -176,6 +182,9 @@ module containerApps 'modules/container-apps.bicep' = {
     stripeSuccessUrl: stripeSuccessUrl
     stripeCancelUrl: stripeCancelUrl
     facebookRedirectUri: facebookRedirectUri
+    // GHCR registry
+    ghcrUsername: 'ekayhong'
+    ghcrPat: ghcrPat
   }
 }
 
@@ -202,8 +211,8 @@ output kayonBillingUrl string = containerApps.outputs.kayonBillingUrl
 output kayonDocumentsUrl string = containerApps.outputs.kayonDocumentsUrl
 output kayonSocialUrl string = containerApps.outputs.kayonSocialUrl
 output websiteSwaName string = staticWebApps.outputs.websiteName
-output backofficeSwaName string = staticWebApps.outputs.backofficeName
 output mobileWebSwaName string = staticWebApps.outputs.mobileWebName
+output kayonBackofficeUrl string = containerApps.outputs.kayonBackofficeUrl
 output appInsightsConnectionString string = monitoring.outputs.appInsightsConnectionString
 output appInsightsInstrumentationKey string = monitoring.outputs.appInsightsInstrumentationKey
 output cosmosDbHost string = cosmosDb.outputs.host

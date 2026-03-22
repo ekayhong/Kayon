@@ -24,20 +24,23 @@ public static class ServiceCollectionExtensions
         // Handler JWT — injecté dans le client authentifié
         services.AddScoped<AuthTokenHandler>();
 
+        // Timeout élevé pour absorber le cold start (scale-to-zero)
+        var timeout = TimeSpan.FromSeconds(300);
+
         // Client authentifié (avec JWT)
-        services.AddHttpClient("KayonApi", c => c.BaseAddress = new Uri(apiBaseUrl))
+        services.AddHttpClient("KayonApi", c => { c.BaseAddress = new Uri(apiBaseUrl); c.Timeout = timeout; })
                 .AddHttpMessageHandler<AuthTokenHandler>();
 
         // Client Billing authentifié (avec JWT)
-        services.AddHttpClient("KayonBillingApi", c => c.BaseAddress = new Uri(billingBaseUrl))
+        services.AddHttpClient("KayonBillingApi", c => { c.BaseAddress = new Uri(billingBaseUrl); c.Timeout = timeout; })
                 .AddHttpMessageHandler<AuthTokenHandler>();
 
         // Client Documents authentifié (avec JWT)
-        services.AddHttpClient("KayonDocumentsApi", c => c.BaseAddress = new Uri(documentsBaseUrl))
+        services.AddHttpClient("KayonDocumentsApi", c => { c.BaseAddress = new Uri(documentsBaseUrl); c.Timeout = timeout; })
                 .AddHttpMessageHandler<AuthTokenHandler>();
 
         // Client anonyme (pour le login)
-        services.AddHttpClient("KayonApiAnon", c => c.BaseAddress = new Uri(apiBaseUrl));
+        services.AddHttpClient("KayonApiAnon", c => { c.BaseAddress = new Uri(apiBaseUrl); c.Timeout = timeout; });
 
         // Auth
         services.AddSingleton<AuthStateStore>();

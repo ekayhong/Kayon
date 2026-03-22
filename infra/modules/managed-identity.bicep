@@ -30,6 +30,12 @@ resource identitySocial 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-0
   tags: tags
 }
 
+resource identityBackoffice 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${prefix}-id-backoffice'
+  location: location
+  tags: tags
+}
+
 output apiIdentityId string = identityApi.id
 output apiIdentityClientId string = identityApi.properties.clientId
 output apiIdentityPrincipalId string = identityApi.properties.principalId
@@ -45,3 +51,7 @@ output documentsIdentityPrincipalId string = identityDocuments.properties.princi
 output socialIdentityId string = identitySocial.id
 output socialIdentityClientId string = identitySocial.properties.clientId
 output socialIdentityPrincipalId string = identitySocial.properties.principalId
+
+output backofficeIdentityId string = identityBackoffice.id
+output backofficeIdentityClientId string = identityBackoffice.properties.clientId
+output backofficeIdentityPrincipalId string = identityBackoffice.properties.principalId

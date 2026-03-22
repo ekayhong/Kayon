@@ -21,6 +21,9 @@ param documentsIdentityClientId string
 param socialIdentityId string
 param socialIdentityClientId string
 
+param backofficeIdentityId string
+param backofficeIdentityClientId string
+
 // URIs Key Vault (format : https://<vault>.vault.azure.net/secrets/<name>/<version>)
 param kvSecretUriJwt string
 param kvSecretUriMongo string
@@ -37,6 +40,11 @@ param facebookAppId string
 param stripeSuccessUrl string
 param stripeCancelUrl string
 param facebookRedirectUri string
+
+// GHCR registry credentials (pour puller les images privées)
+param ghcrUsername string
+@secure()
+param ghcrPat string
 
 // ── Container Apps Environment ────────────────────────────────
 resource env 'Microsoft.App/managedEnvironments@2023-05-01' = {
@@ -55,8 +63,7 @@ resource env 'Microsoft.App/managedEnvironments@2023-05-01' = {
 }
 
 // ── Variables communes ────────────────────────────────────────
-var commonEnv = [
-  { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
+var commonEnv = [  { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
   { name: 'ASPNETCORE_URLS', value: 'http://+:8080' }
   { name: 'ApplicationInsights__ConnectionString', value: appInsightsConnectionString }
   { name: 'JwtSettings__Issuer', value: 'Kayon.Api' }
@@ -69,6 +76,19 @@ var commonEnv = [
 var commonSecretEnv = [
   { name: 'JwtSettings__SecretKey', secretRef: 'jwt-secret-key' }
   { name: 'MongoDbSettings__ConnectionString', secretRef: 'mongodb-connection-string' }
+]
+
+// Registry GHCR commun à toutes les Container Apps
+var ghcrRegistry = [
+  {
+    server: 'ghcr.io'
+    username: ghcrUsername
+    passwordSecretRef: 'ghcr-pat'
+  }
+]
+
+var ghcrSecret = [
+  { name: 'ghcr-pat', value: ghcrPat }
 ]
 
 // ── kayon-api ─────────────────────────────────────────────────
@@ -88,6 +108,7 @@ resource kayonApi 'Microsoft.App/containerApps@2023-05-01' = {
     managedEnvironmentId: env.id
     configuration: {
       activeRevisionsMode: 'Single'
+      registries: ghcrRegistry
       ingress: {
         external: true
         targetPort: 8080
@@ -98,14 +119,14 @@ resource kayonApi 'Microsoft.App/containerApps@2023-05-01' = {
           allowedHeaders: ['*']
         }
       }
-      secrets: [
+      secrets: concat(ghcrSecret, [
         { name: 'jwt-secret-key',                keyVaultUrl: kvSecretUriJwt,          identity: apiIdentityId }
         { name: 'mongodb-connection-string',      keyVaultUrl: kvSecretUriMongo,        identity: apiIdentityId }
         { name: 'firebase-service-account-json',  keyVaultUrl: kvSecretUriFirebase,     identity: apiIdentityId }
         { name: 'backoffice-api-key',             keyVaultUrl: kvSecretUriBackOfficeKey,identity: apiIdentityId }
         { name: 'altcha-hmac-key',                keyVaultUrl: kvSecretUriAltcha,       identity: apiIdentityId }
         { name: 'storage-connection-string',      keyVaultUrl: kvSecretUriStorage,      identity: apiIdentityId }
-      ]
+      ])
     }
     template: {
       containers: [
@@ -182,18 +203,19 @@ resource kayonBilling 'Microsoft.App/containerApps@2023-05-01' = {
     managedEnvironmentId: env.id
     configuration: {
       activeRevisionsMode: 'Single'
+      registries: ghcrRegistry
       ingress: {
         external: true
         targetPort: 8080
         transport: 'http'
       }
-      secrets: [
+      secrets: concat(ghcrSecret, [
         { name: 'jwt-secret-key',              keyVaultUrl: kvSecretUriJwt,           identity: billingIdentityId }
         { name: 'mongodb-connection-string',   keyVaultUrl: kvSecretUriMongo,         identity: billingIdentityId }
         { name: 'stripe-api-key',              keyVaultUrl: kvSecretUriStripeKey,     identity: billingIdentityId }
         { name: 'stripe-webhook-secret',       keyVaultUrl: kvSecretUriStripeWebhook, identity: billingIdentityId }
         { name: 'backoffice-api-key',          keyVaultUrl: kvSecretUriBackOfficeKey, identity: billingIdentityId }
-      ]
+      ])
     }
     template: {
       containers: [
@@ -267,16 +289,17 @@ resource kayonDocuments 'Microsoft.App/containerApps@2023-05-01' = {
     managedEnvironmentId: env.id
     configuration: {
       activeRevisionsMode: 'Single'
+      registries: ghcrRegistry
       ingress: {
         external: true
         targetPort: 8080
         transport: 'http'
       }
-      secrets: [
+      secrets: concat(ghcrSecret, [
         { name: 'jwt-secret-key',            keyVaultUrl: kvSecretUriJwt,     identity: documentsIdentityId }
         { name: 'mongodb-connection-string', keyVaultUrl: kvSecretUriMongo,   identity: documentsIdentityId }
         { name: 'storage-connection-string', keyVaultUrl: kvSecretUriStorage, identity: documentsIdentityId }
-      ]
+      ])
     }
     template: {
       containers: [
@@ -348,17 +371,18 @@ resource kayonSocial 'Microsoft.App/containerApps@2023-05-01' = {
     managedEnvironmentId: env.id
     configuration: {
       activeRevisionsMode: 'Single'
+      registries: ghcrRegistry
       ingress: {
         external: true
         targetPort: 8080
         transport: 'http'
       }
-      secrets: [
+      secrets: concat(ghcrSecret, [
         { name: 'jwt-secret-key',            keyVaultUrl: kvSecretUriJwt,            identity: socialIdentityId }
         { name: 'mongodb-connection-string', keyVaultUrl: kvSecretUriMongo,          identity: socialIdentityId }
         { name: 'facebook-app-secret',       keyVaultUrl: kvSecretUriFacebookSecret, identity: socialIdentityId }
         { name: 'backoffice-api-key',        keyVaultUrl: kvSecretUriBackOfficeKey,  identity: socialIdentityId }
-      ]
+      ])
     }
     template: {
       containers: [
@@ -415,9 +439,89 @@ resource kayonSocial 'Microsoft.App/containerApps@2023-05-01' = {
   }
 }
 
+// ── kayon-backoffice ──────────────────────────────────────────
+resource kayonBackoffice 'Microsoft.App/containerApps@2023-05-01' = {
+  name: 'kayon-backoffice'
+  location: location
+  tags: tags
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${backofficeIdentityId}': {}
+    }
+  }
+  properties: {
+    managedEnvironmentId: env.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      registries: ghcrRegistry
+      ingress: {
+        external: true
+        targetPort: 8080
+        transport: 'http'
+      }
+      secrets: concat(ghcrSecret, [
+        { name: 'jwt-secret-key',            keyVaultUrl: kvSecretUriJwt,           identity: backofficeIdentityId }
+        { name: 'mongodb-connection-string', keyVaultUrl: kvSecretUriMongo,         identity: backofficeIdentityId }
+        { name: 'backoffice-api-key',        keyVaultUrl: kvSecretUriBackOfficeKey, identity: backofficeIdentityId }
+      ])
+    }
+    template: {
+      containers: [
+        {
+          name: 'kayon-backoffice'
+          image: 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+          env: concat(commonEnv, [
+            { name: 'AZURE_CLIENT_ID', value: backofficeIdentityClientId }
+          ], commonSecretEnv, [
+            { name: 'MongoDbSettings__DatabaseName', value: 'kayon_db' }
+            { name: 'BackOfficeApiKey',              secretRef: 'backoffice-api-key' }
+          ])
+          probes: [
+            {
+              type: 'Startup'
+              httpGet: { path: '/health', port: 8080 }
+              initialDelaySeconds: 5
+              periodSeconds: 5
+              failureThreshold: 12
+            }
+            {
+              type: 'Readiness'
+              httpGet: { path: '/health', port: 8080 }
+              periodSeconds: 10
+              failureThreshold: 3
+            }
+            {
+              type: 'Liveness'
+              httpGet: { path: '/health', port: 8080 }
+              initialDelaySeconds: 30
+              periodSeconds: 30
+            }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: 0
+        maxReplicas: 2
+        rules: [
+          {
+            name: 'http-scaling'
+            http: { metadata: { concurrentRequests: '10' } }
+          }
+        ]
+      }
+    }
+  }
+}
+
 // ── Outputs ───────────────────────────────────────────────────
 output envId string = env.id
 output kayonApiUrl string = 'https://${kayonApi.properties.configuration.ingress.fqdn}'
 output kayonBillingUrl string = 'https://${kayonBilling.properties.configuration.ingress.fqdn}'
 output kayonDocumentsUrl string = 'https://${kayonDocuments.properties.configuration.ingress.fqdn}'
 output kayonSocialUrl string = 'https://${kayonSocial.properties.configuration.ingress.fqdn}'
+output kayonBackofficeUrl string = 'https://${kayonBackoffice.properties.configuration.ingress.fqdn}'
