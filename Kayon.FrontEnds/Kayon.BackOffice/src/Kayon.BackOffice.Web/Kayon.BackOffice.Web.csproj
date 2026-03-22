@@ -9,6 +9,8 @@
     <PackageReference Include="Blazored.LocalStorage" Version="*" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="*" />
     <PackageReference Include="Azure.Identity" Version="*" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="*" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="*" />
     <PackageReference Include="MudBlazor" Version="*" />
   </ItemGroup>
 

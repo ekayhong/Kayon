@@ -481,27 +481,8 @@ resource kayonBackoffice 'Microsoft.App/containerApps@2023-05-01' = {
             { name: 'MongoDbSettings__DatabaseName', value: 'kayon_db' }
             { name: 'BackOfficeApiKey',              secretRef: 'backoffice-api-key' }
           ])
-          probes: [
-            {
-              type: 'Startup'
-              httpGet: { path: '/health', port: 8080 }
-              initialDelaySeconds: 5
-              periodSeconds: 5
-              failureThreshold: 12
-            }
-            {
-              type: 'Readiness'
-              httpGet: { path: '/health', port: 8080 }
-              periodSeconds: 10
-              failureThreshold: 3
-            }
-            {
-              type: 'Liveness'
-              httpGet: { path: '/health', port: 8080 }
-              initialDelaySeconds: 30
-              periodSeconds: 30
-            }
-          ]
+          // Pas de probes — Blazor Server n'expose pas /health
+          probes: []
         }
       ]
       scale: {

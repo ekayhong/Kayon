@@ -57,9 +57,26 @@ try
     // Ajoute le support des controllers API
     builder.Services.AddControllers();
 
-    // Persister les clés DataProtection pour éviter l'erreur antiforgery au redémarrage
-    builder.Services.AddDataProtection()
-        .PersistKeysToFileSystem(new System.IO.DirectoryInfo("/app/dataprotection-keys"));
+    // Persister les clés DataProtection dans Azure Blob Storage
+    // Évite l'invalidation des cookies à chaque redémarrage du container
+    var storageConn = builder.Configuration["StorageSettings__AzureConnectionString"]
+                   ?? builder.Configuration["StorageSettings:AzureConnectionString"];
+
+    if (!string.IsNullOrWhiteSpace(storageConn))
+    {
+        var blobClient = new Azure.Storage.Blobs.BlobContainerClient(storageConn, "dataprotection");
+        blobClient.CreateIfNotExists();
+        builder.Services.AddDataProtection()
+            .PersistKeysToAzureBlobStorage(blobClient.GetBlobClient("keys.xml"))
+            .SetApplicationName("kayon-backoffice");
+    }
+    else
+    {
+        // Fallback local (dev uniquement)
+        builder.Services.AddDataProtection()
+            .PersistKeysToFileSystem(new System.IO.DirectoryInfo("/app/dataprotection-keys"))
+            .SetApplicationName("kayon-backoffice");
+    }
 
     var app = builder.Build();
 
