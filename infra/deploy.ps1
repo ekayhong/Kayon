@@ -77,8 +77,6 @@ if ($WhatIf) {
     Write-Host "`n=== Tokens Static Web Apps (a copier dans GitHub Secrets) ===" -ForegroundColor Yellow
     Write-Host "AZURE_STATIC_WEB_APPS_TOKEN_WEBSITE :"
     az staticwebapp secrets list --name "kayon-prod-website" --resource-group $RESOURCE_GROUP --query "properties.apiKey" -o tsv 2>$null
-    Write-Host "AZURE_STATIC_WEB_APPS_TOKEN_BACKOFFICE :"
-    az staticwebapp secrets list --name "kayon-prod-backoffice" --resource-group $RESOURCE_GROUP --query "properties.apiKey" -o tsv 2>$null
     Write-Host "AZURE_STATIC_WEB_APPS_TOKEN_MOBILE :"
     az staticwebapp secrets list --name "kayon-prod-mobile-web" --resource-group $RESOURCE_GROUP --query "properties.apiKey" -o tsv 2>$null
 }
