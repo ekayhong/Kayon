@@ -196,6 +196,55 @@ module staticWebApps 'modules/static-web-apps.bicep' = {
   }
 }
 
+// ── Contributor sur le RG pour les managed identities (CI/CD) ─
+// Permet aux workflows GitHub Actions de déployer via az containerapp update
+var contributorRoleId = 'b24988ac-6180-42a0-ab88-20f7382dd24c'
+
+resource rbacApiContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, managedIdentity.outputs.apiIdentityPrincipalId, contributorRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', contributorRoleId)
+    principalId: managedIdentity.outputs.apiIdentityPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource rbacBillingContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, managedIdentity.outputs.billingIdentityPrincipalId, contributorRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', contributorRoleId)
+    principalId: managedIdentity.outputs.billingIdentityPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource rbacDocumentsContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, managedIdentity.outputs.documentsIdentityPrincipalId, contributorRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', contributorRoleId)
+    principalId: managedIdentity.outputs.documentsIdentityPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource rbacSocialContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, managedIdentity.outputs.socialIdentityPrincipalId, contributorRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', contributorRoleId)
+    principalId: managedIdentity.outputs.socialIdentityPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource rbacBackofficeContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, managedIdentity.outputs.backofficeIdentityPrincipalId, contributorRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', contributorRoleId)
+    principalId: managedIdentity.outputs.backofficeIdentityPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 module budget 'modules/budget.bicep' = {
   name: 'budget'
   params: {
