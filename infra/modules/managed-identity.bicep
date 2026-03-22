@@ -5,11 +5,23 @@ param location string
 param prefix string
 param tags object = {}
 
+// Repo GitHub pour les federated credentials OIDC
+var githubRepo = 'repo:ekayhong/Kayon:ref:refs/heads/main'
+
 // Une identité par Container App
 resource identityApi 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${prefix}-id-api'
   location: location
   tags: tags
+}
+resource identityApiFederated 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  name: 'github-actions'
+  parent: identityApi
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: githubRepo
+    audiences: ['api://AzureADTokenExchange']
+  }
 }
 
 resource identityBilling 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
@@ -17,11 +29,29 @@ resource identityBilling 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-
   location: location
   tags: tags
 }
+resource identityBillingFederated 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  name: 'github-actions'
+  parent: identityBilling
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: githubRepo
+    audiences: ['api://AzureADTokenExchange']
+  }
+}
 
 resource identityDocuments 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${prefix}-id-documents'
   location: location
   tags: tags
+}
+resource identityDocumentsFederated 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  name: 'github-actions'
+  parent: identityDocuments
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: githubRepo
+    audiences: ['api://AzureADTokenExchange']
+  }
 }
 
 resource identitySocial 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
@@ -29,11 +59,29 @@ resource identitySocial 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-0
   location: location
   tags: tags
 }
+resource identitySocialFederated 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  name: 'github-actions'
+  parent: identitySocial
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: githubRepo
+    audiences: ['api://AzureADTokenExchange']
+  }
+}
 
 resource identityBackoffice 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${prefix}-id-backoffice'
   location: location
   tags: tags
+}
+resource identityBackofficeFederated 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  name: 'github-actions'
+  parent: identityBackoffice
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: githubRepo
+    audiences: ['api://AzureADTokenExchange']
+  }
 }
 
 output apiIdentityId string = identityApi.id
