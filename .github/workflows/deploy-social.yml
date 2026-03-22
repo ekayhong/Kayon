@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Kayon.Backend/Kayon.Social.Api/**'
+      - 'Kayon.Backend/Kayon.SocialService.Api/**'
       - '.github/workflows/deploy-social.yml'
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: Kayon.Backend
-          file: Kayon.Backend/Kayon.Social.Api/Dockerfile
+          file: Kayon.Backend/Kayon.SocialService.Api/Dockerfile
           push: true
           tags: |
             ${{ env.IMAGE }}:latest
