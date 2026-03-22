@@ -56,10 +56,14 @@ jobs:
               --resource-group ${{ env.RESOURCE_GROUP }} \
               --image ${{ env.IMAGE }}:${{ github.sha }}
           else
+            ENV_ID=$(az containerapp env show \
+              --name kayon-prod-env \
+              --resource-group ${{ env.RESOURCE_GROUP }} \
+              --query "id" -o tsv)
             az containerapp create \
               --name ${{ env.CONTAINER_APP }} \
               --resource-group ${{ env.RESOURCE_GROUP }} \
-              --environment kayon-prod-env \
+              --environment "$ENV_ID" \
               --image ${{ env.IMAGE }}:${{ github.sha }} \
               --target-port 8080 \
               --ingress external \
