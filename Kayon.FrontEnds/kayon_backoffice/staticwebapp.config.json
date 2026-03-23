@@ -1,9 +1,23 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/assets/*", "/*.{js,css,ico,png,svg,json}"]
+    "exclude": ["/assets/*.{js,css,json,ico,png,svg,jpg,jpeg,woff,woff2,ttf}"]
   },
   "mimeTypes": {
-    ".json": "application/json"
-  }
+    ".js": "application/javascript",
+    ".ts": "application/javascript",
+    ".mjs": "application/javascript",
+    ".css": "text/css"
+  },
+  "routes": [
+    {
+      "route": "/assets/*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/*",
+      "serve": "/index.html",
+      "statusCode": 200
+    }
+  ]
 }
