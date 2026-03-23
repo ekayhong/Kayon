@@ -44,5 +44,5 @@ jobs:
           azure_static_web_apps_api_token: ${{ secrets.SWA_TOKEN_BACKOFFICE }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: upload
-          app_location: Kayon.FrontEnds/kayon_backoffice
-          output_location: dist
+          app_location: Kayon.FrontEnds/kayon_backoffice/dist
+          skip_app_build: true
