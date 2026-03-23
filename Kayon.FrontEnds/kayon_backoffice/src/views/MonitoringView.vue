@@ -56,14 +56,9 @@ async function checkService(svc: ServiceHealth) {
     const { data } = await svc.client.get(svc.url)
     svc.totalDurationMs = Date.now() - t0
     svc.status = data.status ?? 'Healthy'
-    svc.entries = data.entries
-      ? Object.entries(data.entries).map(([k, v]: [string, any]) => ({
-          name: k,
-          status: v.status,
-          description: v.description,
-          duration: v.duration,
-        }))
-      : []
+    svc.entries = Array.isArray(data.entries)
+      ? data.entries.map((e: any) => ({ name: e.name, status: e.status, description: e.description, duration: e.duration }))
+      : Object.entries(data.entries ?? {}).map(([k, v]: [string, any]) => ({ name: k, status: v.status, description: v.description, duration: v.duration }))
     // Extraire MongoDB depuis les entries de l'API principale
     if (svc.name === 'Kayon API') {
       const mongo = svc.entries.find(e => e.name.toLowerCase().includes('mongo'))
