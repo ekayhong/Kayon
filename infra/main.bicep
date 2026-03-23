@@ -20,6 +20,8 @@ param appName string = 'kayon'
 @secure()
 param jwtSecretKey string
 
+param mongoDbAdminUsername string = 'kayonapp'
+
 @secure()
 param mongoDbAdminPassword string
 
@@ -63,7 +65,6 @@ var logAnalyticsName = '${prefix}-logs'
 var appInsightsName = '${prefix}-insights'
 var storageName = '${replace(appName, '-', '')}storage${env}'
 var cosmosClusterName = '${prefix}-mongo'
-var cosmosAdminUsername = 'kayonapp'
 var keyVaultName = '${appName}-kv-${env}'
 
 // ── Tags communs — appliqués à toutes les ressources ─────────
@@ -91,7 +92,7 @@ module cosmosDb 'modules/cosmosdb.bicep' = {
   params: {
     location: location
     clusterName: cosmosClusterName
-    adminUsername: cosmosAdminUsername
+    adminUsername: mongoDbAdminUsername
     adminPassword: mongoDbAdminPassword
     env: env
     tags: commonTags
