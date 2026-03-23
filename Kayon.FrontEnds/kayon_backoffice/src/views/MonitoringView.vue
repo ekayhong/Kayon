@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import apiClient from '@/api/client'
+import apiClient, { billingClient, documentsClient } from '@/api/client'
 
 interface HealthEntry {
   name: string
@@ -12,6 +12,7 @@ interface HealthEntry {
 interface ServiceHealth {
   name: string
   url: string
+  client: typeof apiClient
   status: 'Healthy' | 'Degraded' | 'Unhealthy' | 'Unreachable' | 'Loading'
   totalDurationMs: number
   entries: HealthEntry[]
@@ -19,9 +20,9 @@ interface ServiceHealth {
 }
 
 const services = ref<ServiceHealth[]>([
-  { name: 'Kayon API',      url: '/api/health', status: 'Loading', totalDurationMs: 0, entries: [] },
-  { name: 'Billing API',    url: '/api/health/billing', status: 'Loading', totalDurationMs: 0, entries: [] },
-  { name: 'Documents API',  url: '/api/health/documents', status: 'Loading', totalDurationMs: 0, entries: [] },
+  { name: 'Kayon API',     url: '/health', client: apiClient,       status: 'Loading', totalDurationMs: 0, entries: [] },
+  { name: 'Billing API',   url: '/health', client: billingClient,   status: 'Loading', totalDurationMs: 0, entries: [] },
+  { name: 'Documents API', url: '/health', client: documentsClient, status: 'Loading', totalDurationMs: 0, entries: [] },
 ])
 
 // MongoDB est récupéré depuis les entries de l'API principale via /health direct
@@ -52,7 +53,7 @@ async function checkService(svc: ServiceHealth) {
   svc.status = 'Loading'
   const t0 = Date.now()
   try {
-    const { data } = await apiClient.get(svc.url)
+    const { data } = await svc.client.get(svc.url)
     svc.totalDurationMs = Date.now() - t0
     svc.status = data.status ?? 'Healthy'
     svc.entries = data.entries
