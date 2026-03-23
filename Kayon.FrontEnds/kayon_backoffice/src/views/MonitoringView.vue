@@ -53,7 +53,7 @@ async function checkService(svc: ServiceHealth) {
   svc.status = 'Loading'
   const t0 = Date.now()
   try {
-    const { data } = await svc.client.get(svc.url)
+    const { data } = await svc.client.get(svc.url, { headers: { Authorization: undefined } })
     svc.totalDurationMs = Date.now() - t0
     svc.status = data.status ?? 'Healthy'
     svc.entries = Array.isArray(data.entries)
@@ -68,6 +68,7 @@ async function checkService(svc: ServiceHealth) {
     svc.totalDurationMs = Date.now() - t0
     svc.status = 'Unreachable'
     svc.error = e.message
+    console.error(`[Health] ${svc.name}`, e)
   }
 }
 

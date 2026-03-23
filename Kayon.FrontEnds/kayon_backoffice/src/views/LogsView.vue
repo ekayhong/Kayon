@@ -14,6 +14,7 @@ const logs = ref<LogEntry[]>([])
 const loading = ref(false)
 const error = ref('')
 const configured = ref(true)
+const inMemory = ref(false)
 const lastRefresh = ref<Date | null>(null)
 
 const sourceFilter = ref('')
@@ -70,6 +71,7 @@ async function load() {
       },
     })
     configured.value = data.configured ?? true
+    inMemory.value = data.inMemory ?? false
     logs.value = data.logs ?? []
     lastRefresh.value = new Date()
   } catch (e: any) {
@@ -116,7 +118,12 @@ onUnmounted(() => { if (autoRefreshTimer) clearInterval(autoRefreshTimer) })
       </div>
     </div>
 
-    <!-- App Insights non configuré -->
+    <!-- Mode in-memory -->
+    <div v-if="inMemory" class="alert alert-warning">
+      ⚠ Application Insights non configuré — affichage des logs in-memory (1000 derniers)
+    </div>
+
+    <!-- App Insights non configuré sans fallback -->
     <div v-if="!configured" class="alert alert-error">
       ⚠ Application Insights non configuré — renseignez <code>ApplicationInsights:AppId</code>,
       <code>TenantId</code>, <code>ClientId</code> et <code>ClientSecret</code> dans les appsettings.

@@ -9,6 +9,7 @@ namespace Kayon.Api.Controllers;
 public class LogsController(
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory,
+    Kayon.Api.Logging.InMemoryLogSink inMemoryLogSink,
     ILogger<LogsController> logger) : ControllerBase
 {
     [HttpGet]
@@ -23,12 +24,25 @@ public class LogsController(
         var clientId     = configuration["ApplicationInsights:ClientId"];
         var clientSecret = configuration["ApplicationInsights:ClientSecret"];
 
-        if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(tenantId)
-            || string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret)
-            || appId.StartsWith("REPLACE_ME") || tenantId.StartsWith("REPLACE_ME"))
+        var appInsightsConfigured =
+            !string.IsNullOrWhiteSpace(appId) && !string.IsNullOrWhiteSpace(tenantId)
+            && !string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret)
+            && !appId.StartsWith("REPLACE_ME") && !tenantId.StartsWith("REPLACE_ME");
+
+        if (!appInsightsConfigured)
         {
-            logger.LogWarning("ApplicationInsights non configuré");
-            return Ok(new { configured = false, logs = Array.Empty<object>() });
+            var entries = inMemoryLogSink.GetLast(Math.Clamp(take, 1, 500));
+            var filtered = entries
+                .Where(e => string.IsNullOrEmpty(level) || e.Level.Equals(level, StringComparison.OrdinalIgnoreCase))
+                .Where(e => string.IsNullOrEmpty(search) || e.Message.Contains(search, StringComparison.OrdinalIgnoreCase))
+                .Select(e => new
+                {
+                    timestamp = e.Timestamp,
+                    level     = e.Level,
+                    message   = e.Message,
+                    source    = e.Category ?? "",
+                });
+            return Ok(new { configured = false, inMemory = true, logs = filtered });
         }
 
         try
