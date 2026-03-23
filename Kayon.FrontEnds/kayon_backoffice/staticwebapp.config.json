@@ -1,17 +1,16 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/assets/*.{js,css,json,ico,png,svg,jpg,jpeg,woff,woff2,ttf}"]
+    "exclude": ["/dist/assets/*.{js,css,mjs,json,ico,png,svg,woff2}"]
   },
   "mimeTypes": {
     ".js": "application/javascript",
-    ".ts": "application/javascript",
     ".mjs": "application/javascript",
     ".css": "text/css"
   },
   "routes": [
     {
-      "route": "/assets/*",
+      "route": "/dist/assets/*",
       "allowedRoles": ["anonymous"]
     },
     {
