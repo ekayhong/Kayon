@@ -8,6 +8,11 @@ on:
       - '.github/workflows/deploy-documents.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
 env:
   IMAGE: ghcr.io/ekayhong/kayon-documents
   CONTAINER_APP: kayon-documents
@@ -16,10 +21,6 @@ env:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
 
     steps:
       - uses: actions/checkout@v4
