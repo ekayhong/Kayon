@@ -215,4 +215,5 @@ output kayonBackofficeSwaName string = staticWebApps.outputs.backofficeName
 output appInsightsConnectionString string = monitoring.outputs.appInsightsConnectionString
 output appInsightsInstrumentationKey string = monitoring.outputs.appInsightsInstrumentationKey
 output cosmosDbHost string = cosmosDb.outputs.host
+output mongoDbConnectionString string = cosmosDb.outputs.connectionString
 output keyVaultUri string = keyVault.outputs.keyVaultUri

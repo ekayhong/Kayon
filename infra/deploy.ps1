@@ -73,6 +73,8 @@ if ($WhatIf) {
     Write-Host "  $($outputs.kayonDocumentsUrl.value)"
     Write-Host "KAYON_SOCIAL_URL :"
     Write-Host "  $($outputs.kayonSocialUrl.value)"
+    Write-Host "MONGODB_CONNECTION_STRING :"
+    Write-Host "  $($outputs.mongoDbConnectionString.value)"
 
     Write-Host "`n=== Tokens Static Web Apps (a copier dans GitHub Secrets) ===" -ForegroundColor Yellow
     Write-Host "AZURE_STATIC_WEB_APPS_TOKEN_WEBSITE :"
