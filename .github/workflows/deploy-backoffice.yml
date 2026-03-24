@@ -37,10 +37,6 @@ jobs:
           VITE_BILLING_API_URL: ${{ secrets.VITE_BILLING_API_URL }}
           VITE_DOCUMENTS_API_URL: ${{ secrets.VITE_DOCUMENTS_API_URL }}
           VITE_BACKOFFICE_API_KEY: ${{ secrets.VITE_BACKOFFICE_API_KEY }}
-          VITE_APPINSIGHTS_APPID: ${{ secrets.APPLICATIONINSIGHTS_APPID }}
-          VITE_APPINSIGHTS_CLIENTID: ${{ secrets.APPLICATIONINSIGHTS_CLIENTID }}
-          VITE_APPINSIGHTS_CLIENTSECRET: ${{ secrets.APPLICATIONINSIGHTS_CLIENTSECRET }}
-          VITE_APPINSIGHTS_TENANTID: ${{ secrets.APPLICATIONINSIGHTS_TENANTID }}
 
       - name: Deploy to Static Web App
         uses: Azure/static-web-apps-deploy@v1
