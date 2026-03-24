@@ -1,7 +1,7 @@
-// Point d'entrée de l'application .NET
-// Configuration des services, middleware et base de données MongoDB
-
+using Azure.Monitor.Query;
+using Azure.Identity;
 using MongoDB.Driver;
+
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
@@ -20,6 +20,7 @@ using Kayon.Api.Localization;
 using FluentValidation;
 using Kayon.Api.Models;
 using Serilog;
+
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
