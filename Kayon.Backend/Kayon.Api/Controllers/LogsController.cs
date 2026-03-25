@@ -26,10 +26,14 @@ public class LogsController(
         var clientId     = configuration["ApplicationInsights:ClientId"];
         var clientSecret = configuration["ApplicationInsights:ClientSecret"];
 
-        var appInsightsConfigured =
-            !string.IsNullOrWhiteSpace(appId) && !string.IsNullOrWhiteSpace(tenantId)
-            && !string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret)
-            && !appId.StartsWith("REPLACE_ME") && !tenantId.StartsWith("REPLACE_ME");
+        // En Managed Identity (Azure), seul appId est requis. En local, il faut tout.
+        var appInsightsConfigured = !string.IsNullOrWhiteSpace(appId) && !appId.StartsWith("REPLACE_ME");
+
+        logger.LogInformation("[LogsController] AppInsights config: AppId={AppId}, TenantId={TenantId}, ClientId={ClientId}, ClientSecret set={ClientSecretSet}",
+            appId,
+            string.IsNullOrWhiteSpace(tenantId) ? "<empty>" : "<set>",
+            string.IsNullOrWhiteSpace(clientId) ? "<empty>" : "<set>",
+            !string.IsNullOrWhiteSpace(clientSecret));
 
         if (!appInsightsConfigured)
         {
