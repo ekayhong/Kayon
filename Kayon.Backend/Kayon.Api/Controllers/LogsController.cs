@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Azure.Identity;
+using Azure.Core;
 
 namespace Kayon.Api.Controllers;
 
@@ -74,23 +76,35 @@ public class LogsController(
 
     private async Task<string> GetTokenAsync(string tenantId, string clientId, string clientSecret)
     {
-        var client = httpClientFactory.CreateClient();
-        var resp = await client.PostAsync(
-            $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["grant_type"]    = "client_credentials",
-                ["client_id"]     = clientId,
-                ["client_secret"] = clientSecret,
-                ["scope"]         = "https://api.applicationinsights.io/.default",
-            }));
+        // Si clientId et clientSecret sont présents, mode classique (local/dev)
+        if (!string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret))
+        {
+            var client = httpClientFactory.CreateClient();
+            var resp = await client.PostAsync(
+                $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["grant_type"]    = "client_credentials",
+                    ["client_id"]     = clientId,
+                    ["client_secret"] = clientSecret,
+                    ["scope"]         = "https://api.applicationinsights.io/.default",
+                }));
 
-        var body = await resp.Content.ReadAsStringAsync();
-        if (!resp.IsSuccessStatusCode)
-            throw new Exception($"Token OAuth2 échoué ({(int)resp.StatusCode}): {body}");
+            var body = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+                throw new Exception($"Token OAuth2 échoué ({(int)resp.StatusCode}): {body}");
 
-        using var doc = JsonDocument.Parse(body);
-        return doc.RootElement.GetProperty("access_token").GetString()!;
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.GetProperty("access_token").GetString()!;
+        }
+        else
+        {
+            // Mode Managed Identity (Azure)
+            var credential = new DefaultAzureCredential();
+            var token = await credential.GetTokenAsync(
+                new TokenRequestContext(new[] { "https://api.applicationinsights.io/.default" }));
+            return token.Token;
+        }
     }
 
     private static string BuildQuery(string? source, string? level, string? search, int take)
