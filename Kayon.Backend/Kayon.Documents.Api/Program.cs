@@ -14,19 +14,25 @@ using Kayon.Documents.Api.UseCases;
 using FluentValidation;
 using Serilog;
 
-Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
 
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Host.UseSerilog((ctx, cfg) =>
+Console.WriteLine("=== DEMARRAGE Kayon.Documents.Api ===");
+try
 {
-    cfg.ReadFrom.Configuration(ctx.Configuration)
-       .WriteTo.Console();
+    Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
 
-    var aiConn = ctx.Configuration["ApplicationInsights:ConnectionString"];
-    if (!string.IsNullOrWhiteSpace(aiConn))
-        cfg.WriteTo.ApplicationInsights(aiConn, TelemetryConverter.Traces);
-});
+    var builder = WebApplication.CreateBuilder(args);
+
+    builder.Host.UseSerilog((ctx, cfg) =>
+    {
+        cfg.ReadFrom.Configuration(ctx.Configuration)
+           .WriteTo.Console();
+
+        var aiConn = ctx.Configuration["ApplicationInsights:ConnectionString"];
+        if (!string.IsNullOrWhiteSpace(aiConn))
+            cfg.WriteTo.ApplicationInsights(aiConn, TelemetryConverter.Traces);
+    });
+
+    Console.WriteLine("[LOG] Configuration chargée, début configuration des services...");
 
 #region Configuration des services
 
@@ -38,8 +44,14 @@ builder.Services.Configure<MongoDbSettings>(
 builder.Services.Configure<StorageSettings>(
     builder.Configuration.GetSection("StorageSettings"));
 
+
 var storageSettings = builder.Configuration.GetSection("StorageSettings").Get<StorageSettings>()
     ?? new StorageSettings();
+Console.WriteLine($"[LOG] StorageSettings.Provider: {storageSettings.Provider}");
+Console.WriteLine($"[LOG] MongoDbSettings.ConnectionString: {builder.Configuration["MongoDbSettings:ConnectionString"]}");
+Console.WriteLine($"[LOG] MongoDbSettings.DatabaseName: {builder.Configuration["MongoDbSettings:DatabaseName"]}");
+Console.WriteLine($"[LOG] JwtSettings.Issuer: {builder.Configuration["JwtSettings:Issuer"]}");
+Console.WriteLine($"[LOG] JwtSettings.Audience: {builder.Configuration["JwtSettings:Audience"]}");
 
 // Configuration JWT
 builder.Services.Configure<JwtSettings>(
@@ -224,13 +236,26 @@ builder.Services.AddSwaggerGen(c =>
 
 #endregion
 
+
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+Console.WriteLine("[LOG] Application buildée, démarrage du seeder...");
+try
 {
-    var defaultTemplateSeeder = scope.ServiceProvider.GetRequiredService<IDefaultGlobalTemplateSeeder>();
-    await defaultTemplateSeeder.EnsureSeededAsync();
+    using (var scope = app.Services.CreateScope())
+    {
+        var defaultTemplateSeeder = scope.ServiceProvider.GetRequiredService<IDefaultGlobalTemplateSeeder>();
+        Console.WriteLine("[LOG] Seeder résolu, lancement EnsureSeededAsync...");
+        await defaultTemplateSeeder.EnsureSeededAsync();
+        Console.WriteLine("[LOG] Seeder exécuté sans exception.");
+    }
 }
+catch (Exception ex)
+{
+    Console.WriteLine($"[ERROR] Exception lors du seeder: {ex.Message}\n{ex.StackTrace}");
+    throw;
+}
+Console.WriteLine("[LOG] Pipeline de requêtes en cours de configuration...");
 
 #region Configuration du pipeline de requêtes
 
@@ -296,8 +321,15 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 
 #endregion
 
-Console.WriteLine(" Kayon Documents API démarrée");
+
+Console.WriteLine("[LOG] Pipeline configuré, lancement de l'application...");
 app.Run();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[FATAL] Exception globale: {ex.Message}\n{ex.StackTrace}");
+    throw;
+}
 
 
 
