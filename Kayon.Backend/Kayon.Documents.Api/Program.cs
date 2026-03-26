@@ -45,13 +45,21 @@ builder.Services.Configure<StorageSettings>(
     builder.Configuration.GetSection("StorageSettings"));
 
 
+
 var storageSettings = builder.Configuration.GetSection("StorageSettings").Get<StorageSettings>()
     ?? new StorageSettings();
+// LOGS détaillés pour toutes les variables critiques
 Console.WriteLine($"[LOG] StorageSettings.Provider: {storageSettings.Provider}");
+Console.WriteLine($"[LOG] StorageSettings.LocalRootPath: {storageSettings.LocalRootPath}");
+Console.WriteLine($"[LOG] StorageSettings.PublicBaseUrl: {storageSettings.PublicBaseUrl}");
+Console.WriteLine($"[LOG] StorageSettings.AzureBlobConnectionString: {(string.IsNullOrWhiteSpace(storageSettings.AzureBlobConnectionString) ? "NULL/EMPTY" : "***")}");
+Console.WriteLine($"[LOG] StorageSettings.AzureContainer: {storageSettings.AzureContainer}");
 Console.WriteLine($"[LOG] MongoDbSettings.ConnectionString: {builder.Configuration["MongoDbSettings:ConnectionString"]}");
 Console.WriteLine($"[LOG] MongoDbSettings.DatabaseName: {builder.Configuration["MongoDbSettings:DatabaseName"]}");
+Console.WriteLine($"[LOG] JwtSettings.SecretKey: {(string.IsNullOrWhiteSpace(builder.Configuration["JwtSettings:SecretKey"]) ? "NULL/EMPTY" : "***")}");
 Console.WriteLine($"[LOG] JwtSettings.Issuer: {builder.Configuration["JwtSettings:Issuer"]}");
 Console.WriteLine($"[LOG] JwtSettings.Audience: {builder.Configuration["JwtSettings:Audience"]}");
+Console.WriteLine($"[LOG] SuperAdminApiKey: {(string.IsNullOrWhiteSpace(builder.Configuration["SuperAdminApiKey"]) ? "NULL/EMPTY" : "***")}");
 
 // Configuration JWT
 builder.Services.Configure<JwtSettings>(
