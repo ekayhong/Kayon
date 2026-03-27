@@ -315,7 +315,7 @@ resource kayonDocuments 'Microsoft.App/containerApps@2023-05-01' = {
           ], commonSecretEnv, [
             { name: 'MongoDbSettings__DatabaseName',          value: 'kayon_documents_db' }
             { name: 'StorageSettings__Provider',              value: 'AzureBlob' }
-            { name: 'StorageSettings__AzureConnectionString', secretRef: 'storage-connection-string' }
+            { name: 'StorageSettings__AzureBlobConnectionString', secretRef: 'storage-connection-string' }
             { name: 'StorageSettings__AzureContainer',        value: 'kayon-documents' }
             { name: 'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT',  value: 'true' }
           ])
