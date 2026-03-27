@@ -27,7 +27,7 @@ public class AzureBlobFileStorage : IFileStorage
         }
 
         _container = new BlobContainerClient(_settings.AzureConnectionString, _settings.AzureContainer);
-        _container.CreateIfNotExistsAsync(PublicAccessType.Blob).GetAwaiter().GetResult();
+        _container.CreateIfNotExistsAsync(PublicAccessType.None).GetAwaiter().GetResult();
     }
 
     public Task<string> SaveAsync(
