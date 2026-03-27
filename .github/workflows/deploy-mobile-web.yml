@@ -48,3 +48,4 @@ jobs:
           action: upload
           app_location: Kayon.FrontEnds/kayon_mobile/build/web
           output_location: ''
+          skip_app_build: true
