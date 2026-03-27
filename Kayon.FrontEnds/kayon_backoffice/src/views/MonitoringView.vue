@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import apiClient, { billingClient, documentsClient } from '@/api/client'
+import apiClient, { billingClient, documentsClient, socialServiceClient } from '@/api/client'
 
 interface HealthEntry {
   name: string
@@ -23,6 +23,7 @@ const services = ref<ServiceHealth[]>([
   { name: 'Kayon API',     url: '/health', client: apiClient,       status: 'Loading', totalDurationMs: 0, entries: [] },
   { name: 'Billing API',   url: '/health', client: billingClient,   status: 'Loading', totalDurationMs: 0, entries: [] },
   { name: 'Documents API', url: '/health', client: documentsClient, status: 'Loading', totalDurationMs: 0, entries: [] },
+  { name: 'Social API',    url: '/health', client: socialServiceClient, status: 'Loading', totalDurationMs: 0, entries: [] },
 ])
 
 // MongoDB est récupéré depuis les entries de l'API principale via /health direct

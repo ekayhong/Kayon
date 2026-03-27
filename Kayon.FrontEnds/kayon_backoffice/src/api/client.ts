@@ -43,4 +43,7 @@ export const billingClient = createClient(import.meta.env.VITE_BILLING_API_URL a
 // Kayon.Documents.Api
 export const documentsClient = createClient(import.meta.env.VITE_DOCUMENTS_API_URL as string)
 
+// Kayon.SocialService.Api
+export const socialServiceClient = createClient(import.meta.env.VITE_SOCIALSERVICE_API_URL as string)
+
 export default apiClient
