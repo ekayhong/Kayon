@@ -3,12 +3,18 @@ import type { Agency, PagedResult } from '@/types'
 
 export const agenciesService = {
   async getAll(page = 1, pageSize = 100): Promise<PagedResult<Agency>> {
-    const { data } = await apiClient.get<PagedResult<Agency> | Agency[]>('/api/agencies', {
+    const { data } = await apiClient.get<PagedResult<Agency> | Agency[] | null | undefined>('/api/agencies', {
       params: { page, pageSize },
     })
-    // Le backend retourne Agency[] directement quand page=1&pageSize=20 sans search
+    if (!data) {
+      return { items: [], totalCount: 0, page: 1, pageSize: 0 }
+    }
     if (Array.isArray(data)) {
       return { items: data, totalCount: data.length, page: 1, pageSize: data.length }
+    }
+    // Si data n'a pas la bonne forme, fallback sécurisé
+    if (!Array.isArray(data.items)) {
+      return { items: [], totalCount: 0, page: 1, pageSize: 0 }
     }
     return data
   },
