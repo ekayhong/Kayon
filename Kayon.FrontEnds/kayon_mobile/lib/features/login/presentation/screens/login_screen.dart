@@ -7,6 +7,7 @@ import '../../../../core/services/altcha_service.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../settings/presentation/screens/policy_viewer_screen.dart';
 import 'forgot_password_screen.dart';
+import '../../../user/presentation/screens/register_screen.dart';
 import '../providers/auth_notifier.dart';
 import '../../data/models/auth_state.dart';
 
@@ -312,6 +313,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                  ),
+                  const SizedBox(height: 10),
+                  // Register link
+                  Center(
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        const Text(
+                          'Pas encore de compte ? ',
+                          style: TextStyle(fontSize: 14),
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const RegisterScreen(),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            'Inscrivez-vous',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
                   // Terms and Privacy text

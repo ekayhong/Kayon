@@ -32,7 +32,11 @@ jobs:
         working-directory: Kayon.FrontEnds/kayon_mobile
 
       - name: Build Flutter Web
-        run: flutter build web --release --base-href /
+        run: flutter build web --release --base-href / \
+          --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
+          --dart-define=BILLING_BASE_URL=${{ secrets.BILLING_BASE_URL }} \
+          --dart-define=DOCUMENTS_BASE_URL=${{ secrets.DOCUMENTS_BASE_URL }} \
+          --dart-define=SOCIAL_BASE_URL=${{ secrets.SOCIAL_BASE_URL }}
         working-directory: Kayon.FrontEnds/kayon_mobile
 
       - name: Deploy to Static Web App
