@@ -1,21 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../login/presentation/providers/auth_providers.dart';
+import '../../../../shared/widgets/civility_dropdown_field.dart';
+import '../../../../shared/widgets/email_text_form_field.dart';
+import '../../../../shared/widgets/phone_input_field.dart';
 
-class RegisterScreen extends StatefulWidget {
+class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
+  String? _selectedCivility;
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -24,15 +37,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
-    // TODO: Appeler le provider d'inscription ou l'API
-    await Future.delayed(const Duration(seconds: 2));
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    final signupUseCase = ref.read(signupUseCaseProvider);
+    final result = await signupUseCase(
+      civility: _selectedCivility ?? '',
+      firstName: _firstNameController.text.trim(),
+      lastName: _lastNameController.text.trim(),
+      email: _emailController.text.trim(),
+      phoneNumber: _phoneController.text.trim(),
+      password: _passwordController.text,
+      address: null,
+    );
     setState(() => _isLoading = false);
-    if (mounted) {
+    if (!mounted) return;
+    if (result.isSuccess) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Inscription réussie !')));
       Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _errorMessage = result.errorMessage ?? "Erreur lors de l'inscription";
+      });
     }
   }
 
@@ -50,18 +79,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  CivilityDropdownField(
+                    value: _selectedCivility,
+                    onChanged: (v) => setState(() => _selectedCivility = v),
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Civilité requise' : null,
+                  ),
+                  const SizedBox(height: 14),
                   TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
+                    controller: _firstNameController,
                     decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
+                      labelText: 'Prénom',
+                      prefixIcon: Icon(Icons.person_outline),
                     ),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'Email requis';
-                      if (!v.contains('@')) return 'Email invalide';
-                      return null;
-                    },
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Prénom requis' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _lastNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Nom requis' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  PhoneInputField(
+                    controller: _phoneController,
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Téléphone requis' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  const SizedBox(height: 14),
+                  EmailTextFormField(
+                    controller: _emailController,
+                    hintText: 'exemple@domaine.com',
+                    helperText:
+                        'Utilisez une adresse valide pour recevoir les notifications.',
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -91,6 +147,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 24),
+                  if (_errorMessage != null) ...[
+                    Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: Colors.red,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   ElevatedButton(
                     onPressed: _isLoading ? null : _submit,
                     child: _isLoading

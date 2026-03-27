@@ -304,14 +304,17 @@ class DioService {
             _logger.w('⚠️ [Social API] No token available');
             await TokenService.expireSession('Session expirée.');
             _redirectToLogin();
-            return handler.reject(DioException(
-              requestOptions: options,
-              type: DioExceptionType.badResponse,
-              response: Response(
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.badResponse,
+                response: Response(
                   requestOptions: options,
                   statusCode: 401,
-                  data: {'message': 'No token'}),
-            ));
+                  data: {'message': 'No token'},
+                ),
+              ),
+            );
           }
           return handler.next(options);
         },
@@ -349,7 +352,9 @@ class DioService {
     final normalized = path.startsWith('/') ? path : '/$path';
     return normalized == ApiConstants.loginEndpoint ||
         normalized == ApiConstants.registerEndpoint ||
-        normalized == ApiConstants.refreshTokenEndpoint;
+        normalized == ApiConstants.refreshTokenEndpoint ||
+        normalized ==
+            ApiConstants.usersEndpoint; // Autorise POST /users sans token
   }
 
   Future<String?> _getOrRefreshToken() async {

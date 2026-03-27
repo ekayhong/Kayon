@@ -184,6 +184,10 @@ class AuthRepositoryImpl implements AuthRepository {
     String? address,
   }) async {
     try {
+      debugPrint('[SIGNUP] Appel API ${ApiConstants.usersEndpoint}');
+      debugPrint(
+        '[SIGNUP] Payload: civility=$civility, firstName=$firstName, lastName=$lastName, email=$email, phoneNumber=$phoneNumber, password=***, address=$address',
+      );
       final response = await dioService.client.post(
         ApiConstants.usersEndpoint,
         data: {
@@ -196,6 +200,8 @@ class AuthRepositoryImpl implements AuthRepository {
           'address': address,
         },
       );
+      debugPrint('[SIGNUP] Status: \\${response.statusCode}');
+      debugPrint('[SIGNUP] Response: \\${response.data}');
 
       if (response.statusCode == 201) {
         // Cas 1 : structure classique (data.user)
@@ -219,6 +225,12 @@ class AuthRepositoryImpl implements AuthRepository {
       final errorMessage = response.data['message'] ?? 'Signup failed';
       return AuthResult.failure(errorMessage);
     } catch (e) {
+      if (e is DioError) {
+        debugPrint(
+          '[SIGNUP][ERROR] DioError: status=${e.response?.statusCode}',
+        );
+        debugPrint('[SIGNUP][ERROR] Response data: ${e.response?.data}');
+      }
       final error = ErrorHandler.handleError(e);
       return AuthResult.failure(error.message);
     }
