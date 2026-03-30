@@ -1,0 +1,39 @@
+name: Deploy Kayon Functions Isolated
+
+description: Déploiement CI/CD Azure Functions (plan Consumption, .NET Isolated)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Kayon.Functions.Isolated/**'
+      - '.github/workflows/deploy-functions.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj
+
+      - name: Build
+        run: dotnet build Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj --configuration Release --no-restore
+
+      - name: Publish
+        run: dotnet publish Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj --configuration Release --output ./publish --no-build
+
+      - name: 'Deploy to Azure Functions'
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ secrets.AZURE_FUNCTIONAPP_NAME }}
+          package: ./publish
+          publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}

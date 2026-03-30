@@ -32,6 +32,7 @@ class SignupUseCase {
     required String phoneNumber,
     required String password,
     String? address,
+    String? altchaPayload,
   }) {
     return repository.signup(
       civility: civility,
@@ -41,6 +42,7 @@ class SignupUseCase {
       phoneNumber: phoneNumber,
       password: password,
       address: address,
+      altchaPayload: altchaPayload,
     );
   }
 }

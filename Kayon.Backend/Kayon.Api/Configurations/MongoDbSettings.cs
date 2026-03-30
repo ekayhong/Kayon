@@ -31,6 +31,10 @@ public class MongoDbSettings
     public class Collections
     {
         /// <summary>
+        /// Collection temporaire des inscriptions en attente de confirmation email
+        /// </summary>
+        public const string PendingUsers = "pendingUsers";
+        /// <summary>
         /// Collection des utilisateurs (Users)
         /// Stocke : administrateurs, commerciaux, secrétaires
         /// </summary>

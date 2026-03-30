@@ -11,5 +11,10 @@ namespace Kayon.Api.Models
         public required string Email { get; set; }
         public required string Phone { get; set; }
         public required string Password { get; set; }
+
+        /// <summary>
+        /// Payload du challenge ALTCHA (anti-bot)
+        /// </summary>
+        public string? AltchaPayload { get; set; }
     }
 }

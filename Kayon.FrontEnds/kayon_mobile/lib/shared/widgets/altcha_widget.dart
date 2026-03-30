@@ -216,15 +216,15 @@ class _AltchaWidgetState extends State<AltchaWidget> {
   String _getStatusText() {
     switch (_state) {
       case AltchaState.idle:
-        return 'Initialisation...';
+        return 'Préparation de la vérification...';
       case AltchaState.loading:
-        return 'Chargement du challenge...';
+        return 'Vérification de sécurité en cours...';
       case AltchaState.solving:
-        return 'Résolution du challenge de sécurité...';
+        return 'Analyse anti-robot...';
       case AltchaState.solved:
-        return 'Vérification de sécurité réussie';
+        return 'Vérification réussie !';
       case AltchaState.error:
-        return 'Erreur de vérification';
+        return 'Erreur de vérification. Veuillez réessayer.';
     }
   }
 }

@@ -130,6 +130,9 @@ builder.Services.AddScoped<IImageOptimizationService, ImageOptimizationService>(
 builder.Services.AddScoped<IDemembrementBaremeProvider, DemembrementBaremeProvider>();
 builder.Services.AddScoped<IDemembrementCalculator, DemembrementCalculator>();
 
+// Service d'envoi d'email SMTP (doit être enregistré avant toute création de scope)
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+
 builder.Services.AddHostedService<BillingEventsConsumer>();
 
 builder.Services.AddSingleton<IFileStorage>(serviceProvider =>
@@ -381,6 +384,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 #endregion
+
+// Service d'envoi d'email SMTP
 
 Console.WriteLine("🚀 API Kayon démarrée");
 app.Run();

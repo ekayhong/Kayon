@@ -20,17 +20,27 @@ namespace Kayon.Api.Controllers
         private readonly Kayon.Api.Configurations.JwtSettings _jwtSettings;
         private readonly IFileStorage _fileStorage;
         private readonly ILogger<UsersController> _logger;
+        private readonly IEmailService _emailService;
+        private readonly IAltchaService _altchaService;
+        private static readonly Dictionary<string, (string userId, DateTime expiresAt)> _emailConfirmationTokens = new();
+        private readonly int _tokenExpirationMinutes;
 
         public UsersController(
             IUserService userService,
             Microsoft.Extensions.Options.IOptions<Kayon.Api.Configurations.JwtSettings> jwtSettings,
             IFileStorage fileStorage,
-            ILogger<UsersController> logger)
+            ILogger<UsersController> logger,
+            IEmailService emailService,
+            IAltchaService altchaService,
+            Microsoft.Extensions.Configuration.IConfiguration config)
         {
             _userService = userService;
             _jwtSettings = jwtSettings.Value;
             _fileStorage = fileStorage;
             _logger = logger;
+            _emailService = emailService;
+            _altchaService = altchaService;
+            _tokenExpirationMinutes = config.GetSection("EmailConfirmation").GetValue<int>("TokenExpirationMinutes", 10);
         }
 
         [HttpGet]
@@ -80,57 +90,119 @@ namespace Kayon.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<object>> Post([FromBody] RegisterUserDto dto)
         {
+            // Validation du challenge ALTCHA (anti-bot)
+            if (string.IsNullOrWhiteSpace(dto.AltchaPayload))
+            {
+                return BadRequest(new { message = "Validation ALTCHA requise", errors = new[] { "Le challenge de sécurité n'est pas résolu" } });
+            }
+
+            var isAltchaValid = await _altchaService.ValidatePayloadAsync(dto.AltchaPayload);
+            if (!isAltchaValid)
+            {
+                _logger?.LogWarning("Challenge ALTCHA invalide pour {Email}", dto.Email);
+                return BadRequest(new { message = "Validation ALTCHA échouée", errors = new[] { "Le challenge de sécurité n'est pas valide" } });
+            }
             try
             {
-                var user = new User
+                // Stocker la demande dans PendingUser
+                var pendingUser = new PendingUser
                 {
-                    Civility = dto.Civility != null && Enum.TryParse<Civility>(dto.Civility, out var civility) ? civility : Civility.Mr,
+                    Civility = dto.Civility,
                     FirstName = dto.FirstName,
                     LastName = dto.LastName,
-                    Email = dto.Email,
-                    PhoneNumber = dto.Phone,
+                    Email = dto.Email.ToLowerInvariant(),
+                    Phone = dto.Phone,
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
+                    Address = null,
+                    AltchaPayload = dto.AltchaPayload!
                 };
-                var created = await ((UserService)_userService).CreateUserAsync(user, dto.Password);
+                var createdPending = await ((UserService)_userService).CreatePendingUserAsync(pendingUser);
 
-                // Générer les tokens comme dans AuthController
-                var accessToken = GenerateAccessToken(created);
-                var refreshToken = GenerateRefreshToken();
-                // Stocker le refreshToken (optionnel, selon ta logique)
-                await ((UserService)_userService).SetRefreshTokenAsync(created.Id, refreshToken, DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationInDays));
-
-                // Mapper User -> UserDto (copie de la méthode privée d'AuthController)
-                var userDto = new Kayon.Api.DTOs.UserDto
+                // Générer un token de confirmation email
+                var confirmationToken = Guid.NewGuid().ToString("N");
+                var expiresAt = DateTime.UtcNow.AddMinutes(_tokenExpirationMinutes);
+                lock (_emailConfirmationTokens)
                 {
-                    Id = created.Id,
-                    Email = created.Email,
-                    FirstName = created.FirstName,
-                    LastName = created.LastName,
-                    Role = created.Role.ToString(),
-                    ProfileImageUrl = created.ProfileImageUrl,
-                    Phone = created.PhoneNumber,
-                    IsActive = created.IsActive,
-                    CreatedAt = created.CreatedAt,
-                    LastLogin = created.LastLoginAt,
-                    ThemeMode = created.ThemeMode.ToString(),
-                    FullName = created.FullName,
-                    RoleDisplayName = created.RoleDisplayName
-                };
+                    _emailConfirmationTokens[confirmationToken] = (createdPending.Id, expiresAt);
+                }
+
+                // Générer le lien de confirmation
+                var confirmationLink = $"https://kayon.fr/confirm-email?token={confirmationToken}";
+                var htmlBody = $"<p>Bienvenue !<br>Merci de confirmer votre adresse email en cliquant sur le lien suivant :<br><a href=\"{confirmationLink}\">Confirmer mon email</a><br>Ce lien est valable {_tokenExpirationMinutes} minutes.</p>";
+
+                bool emailSent = true;
+                string message = "Si l'adresse existe, vous recevrez un email pour activer votre compte.";
+                try
+                {
+                    _logger?.LogInformation("Tentative d'envoi de l'email de confirmation à {Email} (pendingUserId={PendingUserId})", createdPending.Email, createdPending.Id);
+                    await _emailService.SendEmailAsync(createdPending.Email, "Confirmez votre inscription", htmlBody);
+                }
+                catch (Exception ex)
+                {
+                    emailSent = false;
+                    message = "Votre demande a été enregistrée, mais l'email de confirmation n'a pas pu être envoyé. Merci de contacter le support ou de réessayer plus tard.";
+                    _logger?.LogError(ex, "Erreur lors de l'envoi de l'email de confirmation pour l'inscription en attente {Email}", createdPending.Email);
+                }
 
                 var response = new
                 {
                     data = new
                     {
-                        user = userDto,
-                        accessToken,
-                        refreshToken
+                        message,
+                        emailSent
                     }
                 };
-                return CreatedAtAction(nameof(GetById), new { id = created.Id }, response);
+                return Ok(response);
             }
             catch (InvalidOperationException ex)
             {
                 return Conflict(new { message = ex.Message });
             }
+        }
+
+        /// <summary>
+        /// Confirme l'adresse email d'un utilisateur via le token reçu par email
+        /// </summary>
+        [HttpGet("confirm-email")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ConfirmEmail([FromQuery] string token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+                return BadRequest(new { message = "Token manquant." });
+
+            (string pendingUserId, DateTime expiresAt) tuple;
+            lock (_emailConfirmationTokens)
+            {
+                if (!_emailConfirmationTokens.TryGetValue(token, out tuple))
+                    return BadRequest(new { message = "Token invalide ou expiré." });
+                if (DateTime.UtcNow > tuple.expiresAt)
+                {
+                    _emailConfirmationTokens.Remove(token);
+                    return BadRequest(new { message = "Token expiré." });
+                }
+                _emailConfirmationTokens.Remove(token);
+            }
+
+            // Récupérer la demande d'inscription en attente
+            var pendingUser = await ((UserService)_userService).GetPendingUserByIdAsync(tuple.pendingUserId);
+            if (pendingUser == null)
+                return NotFound(new { message = "Demande d'inscription introuvable ou déjà confirmée." });
+
+            // Créer le User réel
+            var user = new User
+            {
+                Civility = pendingUser.Civility != null && Enum.TryParse<Civility>(pendingUser.Civility, out var civility) ? civility : Civility.Mr,
+                FirstName = pendingUser.FirstName,
+                LastName = pendingUser.LastName,
+                Email = pendingUser.Email,
+                PhoneNumber = pendingUser.Phone,
+                IsActive = true,
+                PasswordHash = pendingUser.PasswordHash
+            };
+            var created = await ((UserService)_userService).CreateAsync(user);
+            await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
+
+            return Ok(new { message = "Votre compte a été activé avec succès !" });
         }
 
         // Copie des méthodes privées de génération de token depuis AuthController

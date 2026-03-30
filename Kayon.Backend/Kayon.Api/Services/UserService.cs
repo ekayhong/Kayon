@@ -16,6 +16,7 @@ public class UserService : BaseMongoService<User>, IUserService
 {
     private readonly IMongoDatabase _database;
     private readonly IMongoCollection<UserAgency> _userAgencies;
+    private readonly IMongoCollection<PendingUser> _pendingUsers;
 
     /// <summary>
     /// Constructeur du service utilisateur
@@ -26,6 +27,7 @@ public class UserService : BaseMongoService<User>, IUserService
     {
         _database = database;
         _userAgencies = database.GetCollection<UserAgency>(MongoDbSettings.Collections.UserAgencies);
+        _pendingUsers = database.GetCollection<PendingUser>(MongoDbSettings.Collections.PendingUsers);
     }
 
     // Implémentations explicites pour matcher IUserService
@@ -372,4 +374,34 @@ public class UserService : BaseMongoService<User>, IUserService
     }
 
     #endregion
+
+    public async Task<PendingUser> CreatePendingUserAsync(PendingUser pendingUser)
+    {
+        // Vérifier qu'il n'y a pas déjà une demande en attente pour cet email
+        var filter = Builders<PendingUser>.Filter.Eq(u => u.Email, pendingUser.Email.ToLowerInvariant());
+        var existing = await _pendingUsers.Find(filter).FirstOrDefaultAsync();
+        if (existing != null)
+            throw new InvalidOperationException("Une inscription en attente existe déjà pour cet email");
+
+        pendingUser.Email = pendingUser.Email.ToLowerInvariant();
+        pendingUser.CreatedAt = DateTime.UtcNow;
+        await _pendingUsers.InsertOneAsync(pendingUser);
+        return pendingUser;
+    }
+
+    public async Task<PendingUser?> GetPendingUserByIdAsync(string id)
+    {
+        return await _pendingUsers.Find(u => u.Id == id).FirstOrDefaultAsync();
+    }
+
+    public async Task<PendingUser?> GetPendingUserByEmailAsync(string email)
+    {
+        return await _pendingUsers.Find(u => u.Email == email.ToLowerInvariant()).FirstOrDefaultAsync();
+    }
+
+    public async Task<bool> DeletePendingUserAsync(string id)
+    {
+        var result = await _pendingUsers.DeleteOneAsync(u => u.Id == id);
+        return result.DeletedCount > 0;
+    }
 }

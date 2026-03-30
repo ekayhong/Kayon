@@ -11,17 +11,50 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
+abstract class AuthRepository {
+  Future<AuthResult> login(
+    String email,
+    String password, {
+    String? altchaPayload,
+  });
+
+  Future<AuthResult> signup({
+    required String civility,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phoneNumber,
+    required String password,
+    String? address,
+    String? altchaPayload,
+  });
+
+  Future<AuthResult> logout();
+  Future<User?> getCurrentUser();
+  Future<ForgotPasswordStartResult> startForgotPassword({
+    required String email,
+    required String recoveryCode,
+    required String altchaPayload,
+  });
+  Future<GenericActionResult> resetForgotPassword({
+    required String resetToken,
+    required String newPassword,
+  });
+  Future<PasswordRecoverySetupResult> setupPasswordRecovery();
+}
+
 class AuthResult {
   final bool isSuccess;
   final User? user;
   final String? accessToken;
   final String? errorMessage;
+  final Map<String, dynamic>? extra;
 
-  AuthResult.success(this.user, this.accessToken)
+  AuthResult.success(this.user, this.accessToken, {this.extra})
     : isSuccess = true,
       errorMessage = null;
 
-  AuthResult.failure(this.errorMessage)
+  AuthResult.failure(this.errorMessage, {this.extra})
     : isSuccess = false,
       user = null,
       accessToken = null;
@@ -76,35 +109,6 @@ class PasswordRecoverySetupResult {
       secret = null,
       otpauthUri = null,
       recoveryCodes = null;
-}
-
-abstract class AuthRepository {
-  Future<AuthResult> login(
-    String email,
-    String password, {
-    String? altchaPayload,
-  });
-  Future<AuthResult> signup({
-    required String civility,
-    required String firstName,
-    required String lastName,
-    required String email,
-    required String phoneNumber,
-    required String password,
-    String? address,
-  });
-  Future<void> logout();
-  Future<User?> getCurrentUser();
-  Future<ForgotPasswordStartResult> startForgotPassword({
-    required String email,
-    required String recoveryCode,
-    required String altchaPayload,
-  });
-  Future<GenericActionResult> resetForgotPassword({
-    required String resetToken,
-    required String newPassword,
-  });
-  Future<PasswordRecoverySetupResult> setupPasswordRecovery();
 }
 
 class AuthRepositoryImpl implements AuthRepository {
@@ -182,6 +186,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String phoneNumber,
     required String password,
     String? address,
+    String? altchaPayload,
   }) async {
     try {
       debugPrint('[SIGNUP] Appel API ${ApiConstants.usersEndpoint}');
@@ -198,6 +203,7 @@ class AuthRepositoryImpl implements AuthRepository {
           'phone': phoneNumber,
           'password': password,
           'address': address,
+          if (altchaPayload != null) 'altchaPayload': altchaPayload,
         },
       );
       debugPrint('[SIGNUP] Status: \\${response.statusCode}');

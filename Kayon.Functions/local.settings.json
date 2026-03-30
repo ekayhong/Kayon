@@ -1,0 +1,10 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet",
+    "MongoDb__ConnectionString": "<TA_CHAINE_CONNEXION_MONGODB>",
+    "MongoDb__DatabaseName": "kayon",
+    "PendingUser__MaxAgeHours": "24"
+  }
+}

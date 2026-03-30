@@ -203,6 +203,19 @@ module budget 'modules/budget.bicep' = {
   }
 }
 
+module functionApp 'modules/function-app.bicep' = {
+  name: 'function-app'
+  params: {
+    name: '${prefix}-purge-func'
+    location: location
+    storageAccountName: storageName
+    appInsightsName: appInsightsName
+    mongoDbConnectionString: cosmosDb.outputs.connectionString
+    mongoDbDatabaseName: 'kayon' // adapte si besoin
+    pendingUserMaxAgeHours: 24
+  }
+}
+
 // ── Outputs ──────────────────────────────────────────────────
 output containerAppEnvId string = containerApps.outputs.envId
 output kayonApiUrl string = containerApps.outputs.kayonApiUrl

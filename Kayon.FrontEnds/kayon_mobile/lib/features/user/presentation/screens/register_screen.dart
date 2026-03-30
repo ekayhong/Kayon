@@ -4,6 +4,9 @@ import '../../../login/presentation/providers/auth_providers.dart';
 import '../../../../shared/widgets/civility_dropdown_field.dart';
 import '../../../../shared/widgets/email_text_form_field.dart';
 import '../../../../shared/widgets/phone_input_field.dart';
+import '../../../../shared/widgets/altcha_widget.dart';
+import '../../../../core/services/altcha_service.dart';
+import 'package:dio/dio.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -24,6 +27,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _isLoading = false;
   String? _errorMessage;
 
+  String? _altchaPayload;
+  int _altchaWidgetVersion = 0;
+  late final AltchaService _altchaService;
+
+  @override
+  void initState() {
+    super.initState();
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+        sendTimeout: const Duration(seconds: 10),
+      ),
+    );
+    _altchaService = AltchaService(
+      dio: dio,
+      baseUrl: 'http://10.0.0.222:8080', // Aligné sur l'environnement dev/local
+    );
+  }
+
   @override
   void dispose() {
     _firstNameController.dispose();
@@ -41,6 +64,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
+    if (_altchaPayload == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Veuillez compléter la validation de sécurité (captcha)',
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
     final signupUseCase = ref.read(signupUseCaseProvider);
     final result = await signupUseCase(
       civility: _selectedCivility ?? '',
@@ -50,14 +84,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       phoneNumber: _phoneController.text.trim(),
       password: _passwordController.text,
       address: null,
+      altchaPayload: _altchaPayload,
     );
     setState(() => _isLoading = false);
     if (!mounted) return;
     if (result.isSuccess) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Inscription réussie !')));
-      Navigator.of(context).pop();
+      final emailSent = result.extra?['emailSent'] ?? true;
+      if (emailSent == false) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Attention : l'email de confirmation n'a pas pu être envoyé. Merci de contacter le support ou de réessayer plus tard.",
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        Navigator.of(context).pop();
+      } else {
+        final email = _emailController.text.trim();
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('Inscription réussie'),
+            content: Text(
+              "Un email a été envoyé à $email. Veuillez vérifier votre boîte mail et cliquer sur le lien de confirmation pour activer votre compte.",
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop(); // Ferme la boîte de dialogue
+                  Navigator.of(context).pop(); // Retour à l'écran précédent
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
     } else {
       setState(() {
         _errorMessage = result.errorMessage ?? "Erreur lors de l'inscription";
@@ -158,6 +222,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
+                  // ALTCHA Widget
+                  AltchaWidget(
+                    key: ValueKey(_altchaWidgetVersion),
+                    altchaService: _altchaService,
+                    onPayloadChanged: (payload) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          setState(() {
+                            _altchaPayload = payload;
+                          });
+                        }
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _isLoading ? null : _submit,
                     child: _isLoading

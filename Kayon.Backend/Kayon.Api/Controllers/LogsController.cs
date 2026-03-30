@@ -53,6 +53,13 @@ public class LogsController(
 
         try
         {
+            if (string.IsNullOrWhiteSpace(tenantId))
+                return StatusCode(500, new { error = "ApplicationInsights:TenantId n'est pas configuré" });
+            if (string.IsNullOrWhiteSpace(clientId))
+                return StatusCode(500, new { error = "ApplicationInsights:ClientId n'est pas configuré" });
+            if (string.IsNullOrWhiteSpace(clientSecret))
+                return StatusCode(500, new { error = "ApplicationInsights:ClientSecret n'est pas configuré" });
+
             var token = await GetTokenAsync(tenantId, clientId, clientSecret);
             var query = BuildQuery(source, level, search, Math.Clamp(take, 1, 500));
             var url   = $"https://api.applicationinsights.io/v1/apps/{appId}/query?query={Uri.EscapeDataString(query)}";
@@ -80,7 +87,9 @@ public class LogsController(
 
     private async Task<string> GetTokenAsync(string tenantId, string clientId, string clientSecret)
     {
-        // Si clientId et clientSecret sont présents, mode classique (local/dev)
+        // Vérification explicite de la nullabilité
+        if (string.IsNullOrWhiteSpace(tenantId))
+            throw new ArgumentNullException(nameof(tenantId), "tenantId ne doit pas être null ou vide");
         if (!string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret))
         {
             var client = httpClientFactory.CreateClient();
@@ -89,8 +98,8 @@ public class LogsController(
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["grant_type"]    = "client_credentials",
-                    ["client_id"]     = clientId,
-                    ["client_secret"] = clientSecret,
+                    ["client_id"]     = clientId!,
+                    ["client_secret"] = clientSecret!,
                     ["scope"]         = "https://api.applicationinsights.io/.default",
                 }));
 
