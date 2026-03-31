@@ -48,10 +48,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
 
-    _altchaService = AltchaService(
-      dio: dio,
-      baseUrl: ApiConstants.baseUrl.replaceFirst('/api', ''),
-    );
+    _altchaService = AltchaService(dio: dio, baseUrl: ApiConstants.baseUrl);
 
     _authSubscription = ref.listenManual<AuthState>(authNotifierProvider, (
       previous,

@@ -44,7 +44,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
     _altchaService = AltchaService(
       dio: dio,
-      baseUrl: ApiConstants.altchaBaseUrl,
+      baseUrl: ApiConstants.baseUrl, // Utilisez l'URL de base de votre API
     );
   }
 

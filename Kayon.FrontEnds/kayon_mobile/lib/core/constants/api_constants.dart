@@ -6,10 +6,6 @@ class ApiConstants {
   // static const String baseUrl = 'http://10.0.0.222:5000/api';
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.0.222:8080/api',
-  );
-  static const String altchaBaseUrl = String.fromEnvironment(
-    'ALTCHA_BASE_URL',
     defaultValue: 'http://10.0.0.222:8080',
   );
   static const String billingBaseUrl = String.fromEnvironment(
