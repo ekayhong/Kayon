@@ -59,6 +59,6 @@ jobs:
             --set-env-vars \
               ApplicationInsights__ConnectionString=${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }} \
               ApplicationInsights__AppId=${{ secrets.APPLICATIONINSIGHTS_APPID }} \
-              ApplicationInsights__TenantId=${{ secrets.APPLICATIONINSIGHTS_TENANTID }} \
+              ApplicationInsights__TenantId=${{ secrets.AZURE_TENANT_ID }} \
               ApplicationInsights__ClientId=${{ secrets.APPLICATIONINSIGHTS_CLIENTID }} \
               ApplicationInsights__ClientSecret=${{ secrets.APPLICATIONINSIGHTS_CLIENTSECRET }}
