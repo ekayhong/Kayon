@@ -1,3 +1,43 @@
+---
+
+## 💸 Coût des services Azure & perspectives d'amélioration
+
+### Coût actuel (mars 2026)
+
+| Service Azure                | Offre utilisée         | Coût mensuel | Détail |
+|-----------------------------|-----------------------|--------------|--------|
+| Container Apps (API, Billing, Documents, Social) | Free Tier (scale-to-zero) | 0 € | 180 000 vCPU-s/mois gratuits, cold start possible |
+| Static Web Apps (Web, Backoffice, Mobile)         | Free Tier                | 0 € | Limité à 3 apps gratuites |
+| Cosmos DB vCore (MongoDB)                        | M0 (Free)                | 0 € | 1 base gratuite, 1 vCore, 32 Go |
+| Key Vault Standard                               | Payant                  | ~0,10 € | 10-20 secrets, <1000 lectures/mois |
+| Blob Storage Standard_LRS                        | Free/Payant              | ~0,01 € | <1 Go/mois |
+| Log Analytics + App Insights                     | Free Tier                | 0 € | 5 Go logs/mois gratuits |
+| Azure Functions (Purge)                          | Free Tier                | 0 € | 1 million exécutions/mois |
+| Budget Alert                                     | Gratuit                  | 0 € | Alertes coût |
+
+**Total mensuel typique : ~0,10 à 0,20 €**
+
+> **Remarque :** Le projet reste dans le free tier Azure pour 99% des usages. Seul Key Vault (sécurité) génère un coût symbolique.
+
+### Avec vos dons, Kayon peut…
+
+- **Améliorer la performance** :
+  - Passer les Container Apps en S1 (scale-out, cold start quasi-nul) → +7 €/mois/service
+  - Ajouter un CDN Azure Front Door pour accélérer le web → +35 €/mois
+- **Sécurité avancée** :
+  - Key Vault Premium (HSM, audit) → +0,30 €/mois
+  - Sauvegardes automatiques Cosmos DB → +4 €/mois/base
+- **Scalabilité & fiabilité** :
+  - Cosmos DB S1 (production, 1000 RU/s) → +25 €/mois/base
+  - Blob Storage Hot (10 Go) → +0,20 €/mois
+- **Monitoring avancé** :
+  - Application Insights Standard (30 Go logs) → +20 €/mois
+
+**Exemple d’infra “pro” (~4 microservices, 4 bases, monitoring, CDN) : ~120 €/mois**
+
+> **Chaque don permet d’améliorer la rapidité, la sécurité et la fiabilité de Kayon pour tous. Merci !**
+
+---
 # Kayon
 
 Plateforme de gestion immobilière full-stack avec une app mobile Flutter, un back-office Vue.js 3 et des APIs .NET + MongoDB.
