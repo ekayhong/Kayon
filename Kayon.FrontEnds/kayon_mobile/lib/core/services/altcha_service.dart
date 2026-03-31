@@ -121,9 +121,9 @@ class AltchaService {
   /// Récupère un challenge depuis le backend
   Future<AltchaChallenge> getChallenge() async {
     try {
-      debugPrint('📡 Fetching challenge from: $baseUrl/api/altcha/challenge');
+      debugPrint('📡 Fetching challenge from: $baseUrl/altcha/challenge');
       final response = await _dio.get(
-        '$baseUrl/api/altcha/challenge',
+        '$baseUrl/altcha/challenge',
         options: Options(
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 10),
