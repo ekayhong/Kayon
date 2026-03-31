@@ -18,7 +18,7 @@ namespace Kayon.Functions
             _logger = loggerFactory.CreateLogger<PurgePendingUsersFunction>();
             var mongoConn = Environment.GetEnvironmentVariable("MongoDb__ConnectionString");
             var dbName = Environment.GetEnvironmentVariable("MongoDb__DatabaseName");
-            _maxAgeHours = int.TryParse(Environment.GetEnvironmentVariable("PendingUser__MaxAgeHours"), out var h) ? h : 24;
+            _maxAgeHours = int.TryParse(Environment.GetEnvironmentVariable("PendingUser__MaxAgeHours"), out var h) ? h : 1;
             var client = new MongoClient(mongoConn);
             var db = client.GetDatabase(dbName);
             _pendingUsers = db.GetCollection<PendingUser>("pendingUsers");

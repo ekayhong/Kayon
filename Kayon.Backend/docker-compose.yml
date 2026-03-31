@@ -184,7 +184,7 @@ services:
       - FUNCTIONS_WORKER_RUNTIME=dotnet-isolated
       - MongoDb__ConnectionString=mongodb://admin:${MONGO_ROOT_PASSWORD}@mongo:27017/?authSource=admin
       - MongoDb__DatabaseName=kayon_db
-      - PendingUser__MaxAgeHours=24
+      - PendingUser__MaxAgeHours=1
     depends_on:
       - mongo
     networks:

@@ -2,6 +2,10 @@
 import 'dart:math';
 import 'app_localizations.dart';
 
+/// Message about registration token validity
+String get registrationTokenInfo =>
+    "The confirmation link sent by email is valid for 1 hour. After that, you will need to restart the registration process.";
+
 // ignore_for_file: type=lint
 
 /// The translations for English (`en`).
