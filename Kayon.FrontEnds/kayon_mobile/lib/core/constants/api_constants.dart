@@ -4,10 +4,26 @@ library;
 class ApiConstants {
   // Docker API URL - change to your Docker host IP if needed
   // static const String baseUrl = 'http://10.0.0.222:5000/api';
-  static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.0.222:8080/api');
-  static const String billingBaseUrl = String.fromEnvironment('BILLING_BASE_URL', defaultValue: 'http://10.0.0.222:8081');
-  static const String documentsBaseUrl = String.fromEnvironment('DOCUMENTS_BASE_URL', defaultValue: 'http://10.0.0.222:8083/api');
-  static const String socialBaseUrl = String.fromEnvironment('SOCIAL_BASE_URL', defaultValue: 'http://10.0.0.222:8084/api');
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.0.222:8080/api',
+  );
+  static const String altchaBaseUrl = String.fromEnvironment(
+    'ALTCHA_BASE_URL',
+    defaultValue: 'http://10.0.0.222:8080',
+  );
+  static const String billingBaseUrl = String.fromEnvironment(
+    'BILLING_BASE_URL',
+    defaultValue: 'http://10.0.0.222:8081',
+  );
+  static const String documentsBaseUrl = String.fromEnvironment(
+    'DOCUMENTS_BASE_URL',
+    defaultValue: 'http://10.0.0.222:8083/api',
+  );
+  static const String socialBaseUrl = String.fromEnvironment(
+    'SOCIAL_BASE_URL',
+    defaultValue: 'http://10.0.0.222:8084/api',
+  );
 
   // Auth endpoints
   static const String loginEndpoint = '/auth/login';
@@ -36,10 +52,12 @@ class ApiConstants {
   static const String documentTemplatesEndpoint = '/documents/templates';
   static const String documentGenerateEndpoint = '/documents/generate';
 
-  static const String notificationsHubUrl = String.fromEnvironment('NOTIFICATIONS_HUB_URL', defaultValue: 'http://10.0.0.222:8080/hubs/notifications');
+  static const String notificationsHubUrl = String.fromEnvironment(
+    'NOTIFICATIONS_HUB_URL',
+    defaultValue: 'http://10.0.0.222:8080/hubs/notifications',
+  );
 
-  static const String fcmWebVapidKey =
-      'REPLACE_ME_FIREBASE_VAPID_KEY';
+  static const String fcmWebVapidKey = 'REPLACE_ME_FIREBASE_VAPID_KEY';
 
   // Billing endpoints
   static const String plansEndpoint = '/billing/plans';
@@ -61,10 +79,14 @@ class ApiConstants {
 
   // Social — Facebook config endpoints
   static const String socialFacebookConfigEndpoint = '/social/facebook/config';
-  static const String socialFacebookOAuthUrlEndpoint = '/social/facebook/oauth/url';
-  static const String socialFacebookOAuthExchangeEndpoint = '/social/facebook/oauth/exchange';
-  static const String socialFacebookTestPublishEndpoint = '/social/facebook/test-publish';
-  static const String socialFacebookPermissionsEndpoint = '/social/facebook/check-permissions';
+  static const String socialFacebookOAuthUrlEndpoint =
+      '/social/facebook/oauth/url';
+  static const String socialFacebookOAuthExchangeEndpoint =
+      '/social/facebook/oauth/exchange';
+  static const String socialFacebookTestPublishEndpoint =
+      '/social/facebook/test-publish';
+  static const String socialFacebookPermissionsEndpoint =
+      '/social/facebook/check-permissions';
 
   // Stripe
   static const String stripePublishableKey =

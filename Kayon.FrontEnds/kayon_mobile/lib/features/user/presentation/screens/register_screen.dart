@@ -6,6 +6,7 @@ import '../../../../shared/widgets/email_text_form_field.dart';
 import '../../../../shared/widgets/phone_input_field.dart';
 import '../../../../shared/widgets/altcha_widget.dart';
 import '../../../../core/services/altcha_service.dart';
+import '../../../../core/constants/api_constants.dart';
 import 'package:dio/dio.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -43,7 +44,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
     _altchaService = AltchaService(
       dio: dio,
-      baseUrl: 'http://10.0.0.222:8080', // Aligné sur l'environnement dev/local
+      baseUrl: ApiConstants.altchaBaseUrl,
     );
   }
 
