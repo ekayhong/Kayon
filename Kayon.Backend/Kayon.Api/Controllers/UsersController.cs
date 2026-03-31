@@ -24,6 +24,7 @@ namespace Kayon.Api.Controllers
         private readonly IAltchaService _altchaService;
         private static readonly Dictionary<string, (string userId, DateTime expiresAt)> _emailConfirmationTokens = new();
         private readonly int _tokenExpirationMinutes;
+        private readonly string _frontendBaseUrl;
 
         public UsersController(
             IUserService userService,
@@ -41,6 +42,10 @@ namespace Kayon.Api.Controllers
             _emailService = emailService;
             _altchaService = altchaService;
             _tokenExpirationMinutes = config.GetSection("EmailConfirmation").GetValue<int>("TokenExpirationMinutes", 10);
+            var envFrontend = Environment.GetEnvironmentVariable("AZURE_STATIC_WEB_APPS_TOKEN_MOBILE");
+            _frontendBaseUrl = !string.IsNullOrWhiteSpace(envFrontend)
+                ? envFrontend
+                : config.GetValue<string>("FrontendBaseUrl") ?? "https://www.kayon.fr";
         }
 
         [HttpGet]
@@ -127,7 +132,7 @@ namespace Kayon.Api.Controllers
                 }
 
                 // Générer le lien de confirmation
-                var confirmationLink = $"https://kayon.fr/confirm-email?token={confirmationToken}";
+                var confirmationLink = $"{_frontendBaseUrl.TrimEnd('/')}/confirm-email?token={confirmationToken}";
                 var htmlBody = $"<p>Bienvenue !<br>Merci de confirmer votre adresse email en cliquant sur le lien suivant :<br><a href=\"{confirmationLink}\">Confirmer mon email</a><br>Ce lien est valable {_tokenExpirationMinutes} minutes.</p>";
 
                 bool emailSent = true;
@@ -167,42 +172,63 @@ namespace Kayon.Api.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> ConfirmEmail([FromQuery] string token)
         {
+            _logger?.LogInformation("[CONFIRM EMAIL] Début confirmation avec token: {Token}", token);
             if (string.IsNullOrWhiteSpace(token))
+            {
+                _logger?.LogWarning("[CONFIRM EMAIL] Token manquant");
                 return BadRequest(new { message = "Token manquant." });
+            }
 
             (string pendingUserId, DateTime expiresAt) tuple;
             lock (_emailConfirmationTokens)
             {
                 if (!_emailConfirmationTokens.TryGetValue(token, out tuple))
+                {
+                    _logger?.LogWarning("[CONFIRM EMAIL] Token invalide ou expiré: {Token}", token);
                     return BadRequest(new { message = "Token invalide ou expiré." });
+                }
                 if (DateTime.UtcNow > tuple.expiresAt)
                 {
                     _emailConfirmationTokens.Remove(token);
+                    _logger?.LogWarning("[CONFIRM EMAIL] Token expiré: {Token}", token);
                     return BadRequest(new { message = "Token expiré." });
                 }
+                _logger?.LogInformation("[CONFIRM EMAIL] Token valide, suppression du token: {Token}", token);
                 _emailConfirmationTokens.Remove(token);
             }
 
-            // Récupérer la demande d'inscription en attente
+            _logger?.LogInformation("[CONFIRM EMAIL] Recherche du PendingUser avec id: {PendingUserId}", tuple.pendingUserId);
             var pendingUser = await ((UserService)_userService).GetPendingUserByIdAsync(tuple.pendingUserId);
             if (pendingUser == null)
-                return NotFound(new { message = "Demande d'inscription introuvable ou déjà confirmée." });
-
-            // Créer le User réel
-            var user = new User
             {
-                Civility = pendingUser.Civility != null && Enum.TryParse<Civility>(pendingUser.Civility, out var civility) ? civility : Civility.Mr,
-                FirstName = pendingUser.FirstName,
-                LastName = pendingUser.LastName,
-                Email = pendingUser.Email,
-                PhoneNumber = pendingUser.Phone,
-                IsActive = true,
-                PasswordHash = pendingUser.PasswordHash
-            };
-            var created = await ((UserService)_userService).CreateAsync(user);
-            await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
+                _logger?.LogWarning("[CONFIRM EMAIL] PendingUser introuvable ou déjà confirmé: {PendingUserId}", tuple.pendingUserId);
+                return NotFound(new { message = "Demande d'inscription introuvable ou déjà confirmée." });
+            }
 
-            return Ok(new { message = "Votre compte a été activé avec succès !" });
+            try
+            {
+                _logger?.LogInformation("[CONFIRM EMAIL] Création du User réel pour email: {Email}", pendingUser.Email);
+                var user = new User
+                {
+                    Civility = pendingUser.Civility != null && Enum.TryParse<Civility>(pendingUser.Civility, out var civility) ? civility : Civility.Mr,
+                    FirstName = pendingUser.FirstName,
+                    LastName = pendingUser.LastName,
+                    Email = pendingUser.Email,
+                    PhoneNumber = pendingUser.Phone,
+                    IsActive = true,
+                    PasswordHash = pendingUser.PasswordHash
+                };
+                var created = await ((UserService)_userService).CreateAsync(user);
+                _logger?.LogInformation("[CONFIRM EMAIL] User créé avec succès: {UserId}", created.Id);
+                await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
+                _logger?.LogInformation("[CONFIRM EMAIL] PendingUser supprimé: {PendingUserId}", pendingUser.Id);
+                return Ok(new { message = "Votre compte a été activé avec succès !" });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "[CONFIRM EMAIL] Erreur lors de la création du User pour PendingUserId: {PendingUserId}", pendingUser.Id);
+                return StatusCode(500, new { message = "Erreur lors de l'activation du compte. Merci de contacter le support." });
+            }
         }
 
         // Copie des méthodes privées de génération de token depuis AuthController
