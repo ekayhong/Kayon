@@ -19,6 +19,7 @@ import '../features/social_media/presentation/screens/social_multidiffusion_scre
 import '../features/social_media/presentation/screens/social_post_editor_screen.dart';
 import '../core/ui/auth_guard.dart';
 import '../features/notification/presentation/services/notification_realtime_service.dart';
+import '../features/user/presentation/screens/email_confirmation_handler.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -54,76 +55,81 @@ class _KayonAppState extends ConsumerState<KayonApp> {
       onPointerDown: (_) =>
           NotificationRealtimeService.instance.resetInactivityTimer(),
       child: MaterialApp(
-      navigatorKey: navigatorKey,
-      locale: _locale,
-      debugShowCheckedModeBanner: false,
-      onGenerateTitle: (context) =>
-          AppLocalizations.of(context)?.appTitle ?? 'Kayon Immobilier',
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: themeMode,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const SplashScreen(),
-      routes: {
-        '/login': (context) => const LoginScreen(),
-        '/forgot-password': (context) => const ForgotPasswordScreen(),
-        '/dashboard': (context) => const DashboardScreen(),
-        '/transactions': (context) => const TransactionsScreen(),
-        '/settings': (context) =>
-            SettingsScreen(sidebarRight: false, onSidebarRightChanged: (_) {}),
-        '/profile': (context) => const ProfileScreen(),
-        '/properties': (context) => const PropertyListScreen(),
-        '/properties-sale': (context) => const SalePropertiesScreen(),
-        '/properties-rental': (context) => const RentalPropertiesScreen(),
-        '/property-form': (context) => const PropertyFormScreen(),
-        '/social/calendar': (context) => const SocialCalendarScreen(),
-      },
-      onGenerateRoute: (settings) {
-        if (settings.name == '/property-detail') {
-          final propertyId = settings.arguments is String
-              ? settings.arguments as String
-              : '';
-          return MaterialPageRoute(
-            builder: (context) => AuthGuardWidget(
-              child: PropertyDetailScreen(propertyId: propertyId),
-            ),
-            settings: settings,
-          );
-        }
-        if (settings.name == '/social/multidiffusion') {
-          final args = settings.arguments as Map<String, dynamic>?;
-          final propertyId = args?['propertyId'] as String? ?? 'demo-property';
-          final propertyReference = args?['propertyReference'] as String?;
-          return MaterialPageRoute(
-            builder: (context) => AuthGuardWidget(
-              child: SocialMultidiffusionScreen(
-                propertyId: propertyId,
-                propertyReference: propertyReference,
+        navigatorKey: navigatorKey,
+        locale: _locale,
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (context) =>
+            AppLocalizations.of(context)?.appTitle ?? 'Kayon Immobilier',
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: themeMode,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const SplashScreen(),
+        routes: {
+          '/login': (context) => const LoginScreen(),
+          '/forgot-password': (context) => const ForgotPasswordScreen(),
+          '/dashboard': (context) => const DashboardScreen(),
+          '/transactions': (context) => const TransactionsScreen(),
+          '/settings': (context) => SettingsScreen(
+            sidebarRight: false,
+            onSidebarRightChanged: (_) {},
+          ),
+          '/profile': (context) => const ProfileScreen(),
+          '/properties': (context) => const PropertyListScreen(),
+          '/properties-sale': (context) => const SalePropertiesScreen(),
+          '/properties-rental': (context) => const RentalPropertiesScreen(),
+          '/property-form': (context) => const PropertyFormScreen(),
+          '/social/calendar': (context) => const SocialCalendarScreen(),
+          '/confirm-email': (context) => const EmailConfirmationHandler(),
+        },
+        onGenerateRoute: (settings) {
+          if (settings.name == '/property-detail') {
+            final propertyId = settings.arguments is String
+                ? settings.arguments as String
+                : '';
+            return MaterialPageRoute(
+              builder: (context) => AuthGuardWidget(
+                child: PropertyDetailScreen(propertyId: propertyId),
               ),
-            ),
-            settings: settings,
-          );
-        }
-        if (settings.name == '/social/editor') {
-          final args = settings.arguments as Map<String, dynamic>?;
-          final propertyId = args?['propertyId'] as String? ?? 'demo-property';
-          return MaterialPageRoute(
-            builder: (context) => AuthGuardWidget(
-              child: SocialPostEditorScreen(propertyId: propertyId),
-            ),
-            settings: settings,
-          );
-        }
-        if (settings.name == Navigator.defaultRouteName) {
-          return MaterialPageRoute(
-            builder: (context) => const SplashScreen(),
-            settings: settings,
-          );
-        }
-        return null;
-      },
-    ),
+              settings: settings,
+            );
+          }
+          if (settings.name == '/social/multidiffusion') {
+            final args = settings.arguments as Map<String, dynamic>?;
+            final propertyId =
+                args?['propertyId'] as String? ?? 'demo-property';
+            final propertyReference = args?['propertyReference'] as String?;
+            return MaterialPageRoute(
+              builder: (context) => AuthGuardWidget(
+                child: SocialMultidiffusionScreen(
+                  propertyId: propertyId,
+                  propertyReference: propertyReference,
+                ),
+              ),
+              settings: settings,
+            );
+          }
+          if (settings.name == '/social/editor') {
+            final args = settings.arguments as Map<String, dynamic>?;
+            final propertyId =
+                args?['propertyId'] as String? ?? 'demo-property';
+            return MaterialPageRoute(
+              builder: (context) => AuthGuardWidget(
+                child: SocialPostEditorScreen(propertyId: propertyId),
+              ),
+              settings: settings,
+            );
+          }
+          if (settings.name == Navigator.defaultRouteName) {
+            return MaterialPageRoute(
+              builder: (context) => const SplashScreen(),
+              settings: settings,
+            );
+          }
+          return null;
+        },
+      ),
     );
   }
 }
