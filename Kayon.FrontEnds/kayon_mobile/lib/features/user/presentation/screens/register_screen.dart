@@ -144,6 +144,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Logo Kayon (identique à login)
+                  Center(
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 80,
+                      height: 80,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
                   CivilityDropdownField(
                     value: _selectedCivility,
                     onChanged: (v) => setState(() => _selectedCivility = v),
