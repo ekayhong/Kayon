@@ -26,14 +26,17 @@ public class LogsController(
         var clientId     = configuration["ApplicationInsights:ClientId"];
         var clientSecret = configuration["ApplicationInsights:ClientSecret"];
 
-        // En Managed Identity (Azure), seul appId est requis. En local, il faut tout.
+        // App Insights doit être configuré (AppId obligatoire)
         var appInsightsConfigured = !string.IsNullOrWhiteSpace(appId) && !appId.StartsWith("REPLACE_ME");
 
-        logger.LogInformation("[LogsController] AppInsights config: AppId={AppId}, TenantId={TenantId}, ClientId={ClientId}, ClientSecret set={ClientSecretSet}",
+        // Log du mode d'authentification
+        var useManagedIdentity = string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret);
+        logger.LogInformation("[LogsController] AppInsights config: AppId={AppId}, TenantId={TenantId}, ClientId={ClientId}, ClientSecret set={ClientSecretSet}, Mode={Mode}",
             appId,
             string.IsNullOrWhiteSpace(tenantId) ? "<empty>" : "<set>",
             string.IsNullOrWhiteSpace(clientId) ? "<empty>" : "<set>",
-            !string.IsNullOrWhiteSpace(clientSecret));
+            !string.IsNullOrWhiteSpace(clientSecret),
+            useManagedIdentity ? "ManagedIdentity" : "ClientSecret");
 
         if (!appInsightsConfigured)
         {
@@ -55,28 +58,49 @@ public class LogsController(
         {
             if (string.IsNullOrWhiteSpace(tenantId))
                 return StatusCode(500, new { error = "ApplicationInsights:TenantId n'est pas configuré" });
-            if (string.IsNullOrWhiteSpace(clientId))
-                return StatusCode(500, new { error = "ApplicationInsights:ClientId n'est pas configuré" });
-            if (string.IsNullOrWhiteSpace(clientSecret))
-                return StatusCode(500, new { error = "ApplicationInsights:ClientSecret n'est pas configuré" });
 
-            var token = await GetTokenAsync(tenantId, clientId, clientSecret);
-            var query = BuildQuery(source, level, search, Math.Clamp(take, 1, 500));
-            var url   = $"https://api.applicationinsights.io/v1/apps/{appId}/query?query={Uri.EscapeDataString(query)}";
-
-            var client = httpClientFactory.CreateClient();
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-            var response = await client.GetAsync(url);
-            var body = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
+            // Si ClientId/ClientSecret sont présents, on les utilise (mode legacy/local). Sinon, Managed Identity Azure
+            if (!useManagedIdentity)
             {
-                logger.LogError("App Insights {Status}: {Body}", (int)response.StatusCode, body);
-                return StatusCode((int)response.StatusCode, new { error = $"App Insights {(int)response.StatusCode}: {body}" });
-            }
+                var token = await GetTokenAsync(tenantId, clientId, clientSecret);
+                var query = BuildQuery(source, level, search, Math.Clamp(take, 1, 500));
+                var url   = $"https://api.applicationinsights.io/v1/apps/{appId}/query?query={Uri.EscapeDataString(query)}";
 
-            return Ok(new { configured = true, logs = ParseLogs(body) });
+                var client = httpClientFactory.CreateClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                var response = await client.GetAsync(url);
+                var body = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    logger.LogError("App Insights {Status}: {Body}", (int)response.StatusCode, body);
+                    return StatusCode((int)response.StatusCode, new { error = $"App Insights {(int)response.StatusCode}: {body}" });
+                }
+
+                return Ok(new { configured = true, logs = ParseLogs(body) });
+            }
+            else
+            {
+                // Mode Managed Identity Azure
+                var token = await GetTokenAsync(tenantId, null, null);
+                var query = BuildQuery(source, level, search, Math.Clamp(take, 1, 500));
+                var url   = $"https://api.applicationinsights.io/v1/apps/{appId}/query?query={Uri.EscapeDataString(query)}";
+
+                var client = httpClientFactory.CreateClient();
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                var response = await client.GetAsync(url);
+                var body = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    logger.LogError("App Insights {Status}: {Body}", (int)response.StatusCode, body);
+                    return StatusCode((int)response.StatusCode, new { error = $"App Insights {(int)response.StatusCode}: {body}" });
+                }
+
+                return Ok(new { configured = true, logs = ParseLogs(body) });
+            }
         }
         catch (Exception ex)
         {
