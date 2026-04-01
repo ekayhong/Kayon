@@ -279,7 +279,7 @@
       <div class="button-group">
         <a href="/" class="button button-primary">Retour à l'accueil</a>
         <a
-          href="https://app.kayon.fr/login"
+          href="" id="login-button-success"
           class="button button-secondary"
           >Se connecter</a
         >
@@ -298,7 +298,7 @@
       <div class="button-group">
         <a href="/" class="button button-primary">Retour à l'accueil</a>
         <a
-          href="https://app.kayon.fr/login"
+          href="" id="login-button-error"
           class="button button-secondary"
           >Se connecter</a
         >
@@ -312,6 +312,11 @@
       window.location.hostname === 'localhost'
         ? 'http://localhost:7071'
         : 'https://api.kayon.fr';
+
+    const MOBILE_APP_URL =
+      window.location.hostname === 'localhost'
+        ? 'http://localhost:8085'
+        : 'https://victorious-ground-0ac51e403.4.azurestaticapps.net';
 
     const MOBILE_APP_DEEP_LINK = 'kayon://confirm-email';
 
@@ -397,6 +402,19 @@
 
       showState('error');
     }
+
+    // Set mobile app login URLs based on environment
+    function initializeLoginLinks() {
+      const loginUrl = `${MOBILE_APP_URL}/login`;
+      const successButton = document.getElementById('login-button-success');
+      const errorButton = document.getElementById('login-button-error');
+      
+      if (successButton) successButton.href = loginUrl;
+      if (errorButton) errorButton.href = loginUrl;
+    }
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', initializeLoginLinks);
 
     // Main flow
     function init() {
