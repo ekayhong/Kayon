@@ -48,10 +48,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       ),
     );
 
-    _altchaService = AltchaService(
-      dio: dio,
-      baseUrl: ApiConstants.baseUrl.replaceFirst('/api', ''),
-    );
+    _altchaService = AltchaService(dio: dio, baseUrl: ApiConstants.baseUrl);
 
     _prefillEmail();
   }
