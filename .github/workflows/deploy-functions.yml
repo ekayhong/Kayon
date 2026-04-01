@@ -52,14 +52,38 @@ jobs:
       - name: Resolve Function App resource group
         id: resolve_rg
         run: |
-          RG=$(az functionapp list --query "[?name=='${{ secrets.AZURE_FUNCTIONAPP_NAME }}'].resourceGroup | [0]" -o tsv)
-          if [ -z "$RG" ]; then
-            echo "Function App '${{ secrets.AZURE_FUNCTIONAPP_NAME }}' introuvable dans cette subscription." >&2
-            exit 1
+          echo "Subscription active:"
+          az account show --query "{name:name,id:id,tenantId:tenantId}" -o table
+
+          APP_NAME='${{ secrets.AZURE_FUNCTIONAPP_NAME }}'
+          RG_HINT='${{ secrets.AZURE_FUNCTIONAPP_RESOURCE_GROUP }}'
+
+          if [ -n "$RG_HINT" ]; then
+            echo "Tentative avec RG explicite: $RG_HINT"
+            if az functionapp show --name "$APP_NAME" --resource-group "$RG_HINT" --query name -o tsv >/dev/null 2>&1; then
+              echo "resource_group=$RG_HINT" >> "$GITHUB_OUTPUT"
+              echo "configure_enabled=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Warning: Function App introuvable dans le RG explicite '$RG_HINT'."
           fi
+
+          RG=$(az resource list \
+            --resource-type "Microsoft.Web/sites" \
+            --query "[?name=='$APP_NAME' && contains(kind, 'functionapp')].resourceGroup | [0]" \
+            -o tsv)
+
+          if [ -z "$RG" ]; then
+            echo "Warning: Function App '$APP_NAME' introuvable dans cette subscription. Étape de config App Insights ignorée."
+            echo "configure_enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           echo "resource_group=$RG" >> "$GITHUB_OUTPUT"
+          echo "configure_enabled=true" >> "$GITHUB_OUTPUT"
 
       - name: Configure Function App settings
+        if: ${{ steps.resolve_rg.outputs.configure_enabled == 'true' }}
         run: |
           if [ -z "${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}" ]; then
             echo "Secret APPLICATIONINSIGHTS_CONNECTION_STRING absent. Étape ignorée."
