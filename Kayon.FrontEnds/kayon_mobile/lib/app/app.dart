@@ -82,6 +82,7 @@ class _KayonAppState extends ConsumerState<KayonApp> {
           '/property-form': (context) => const PropertyFormScreen(),
           '/social/calendar': (context) => const SocialCalendarScreen(),
           '/confirm-email': (context) => const EmailConfirmationHandler(),
+          '/confirm-email.html': (context) => const EmailConfirmationHandler(),
         },
         onGenerateRoute: (settings) {
           if (settings.name == '/property-detail') {

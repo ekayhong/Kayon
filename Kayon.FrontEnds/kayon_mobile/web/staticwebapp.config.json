@@ -1,0 +1,18 @@
+{
+  "routes": [
+    {
+      "route": "/confirm-email",
+      "rewrite": "/index.html"
+    }
+  ],
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/assets/*", "/icons/*", "/*.{js,css,ico,png,svg,json,wasm,woff,woff2,ttf,otf,jpg,jpeg,webp}"]
+  },
+  "responseOverrides": {
+    "404": {
+      "rewrite": "/index.html",
+      "statusCode": 200
+    }
+  }
+}

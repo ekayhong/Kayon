@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 // Platform-specific WebView implementations (not available on web)
 import '_webview_init_stub.dart'
     if (dart.library.io) '_webview_init_native.dart'
@@ -14,6 +15,10 @@ import 'app/app.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (kIsWeb) {
+    usePathUrlStrategy();
+  }
 
   // Explicit WebView platform registration (native only — not available on web)
   if (!kIsWeb) {
