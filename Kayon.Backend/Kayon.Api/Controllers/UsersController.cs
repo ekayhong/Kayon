@@ -132,7 +132,7 @@ namespace Kayon.Api.Controllers
                 }
 
                 // Générer le lien de confirmation
-                var confirmationLink = $"{_frontendBaseUrl.TrimEnd('/')}/confirm-email?token={confirmationToken}";
+                var confirmationLink = $"{_frontendBaseUrl.TrimEnd('/')}/confirm-email.html?token={confirmationToken}";
                 var htmlBody = $"<p>Bienvenue !<br>Merci de confirmer votre adresse email en cliquant sur le lien suivant :<br><a href=\"{confirmationLink}\">Confirmer mon email</a><br>Ce lien est valable {_tokenExpirationMinutes} minutes.</p>";
 
                 bool emailSent = true;

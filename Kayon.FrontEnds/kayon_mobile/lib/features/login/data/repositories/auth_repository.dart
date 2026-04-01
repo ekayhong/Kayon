@@ -228,6 +228,27 @@ class AuthRepositoryImpl implements AuthRepository {
         }
       }
 
+      if (response.statusCode == 200) {
+        // Cas 2 : inscription en attente de confirmation email.
+        // Format API attendu: { data: { message: string, emailSent: bool } }
+        final data = response.data['data'] ?? response.data;
+        final message = (data is Map<String, dynamic>)
+            ? (data['message'] as String?)
+            : null;
+        final emailSent = (data is Map<String, dynamic>)
+            ? (data['emailSent'] as bool?)
+            : null;
+
+        return AuthResult.success(
+          null,
+          null,
+          extra: {
+            if (message != null) 'message': message,
+            'emailSent': emailSent ?? true,
+          },
+        );
+      }
+
       final errorMessage = response.data['message'] ?? 'Signup failed';
       return AuthResult.failure(errorMessage);
     } catch (e) {

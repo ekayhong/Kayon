@@ -55,8 +55,8 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
     });
     try {
       final dio = Dio();
-      final res = await dio.post(
-        '${ApiConstants.baseUrl}/api/auth/confirm-email',
+      final res = await dio.get(
+        '${ApiConstants.baseUrl}/api/users/confirm-email',
         queryParameters: {'token': token},
       );
       if (res.statusCode == 200) {

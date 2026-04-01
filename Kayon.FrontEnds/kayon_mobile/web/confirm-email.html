@@ -78,7 +78,7 @@
       const apiBase = window.KAYON_CONFIG?.API_BASE_URL || '';
       const loginUrl = window.KAYON_CONFIG?.LOGIN_URL || '/login.html';
       try {
-        const response = await fetch(apiBase + '/api/auth/confirm-email?token=' + encodeURIComponent(token));
+        const response = await fetch(apiBase + '/api/users/confirm-email?token=' + encodeURIComponent(token));
         const data = await response.json();
         loader.style.display = 'none';
         if (response.ok) {
