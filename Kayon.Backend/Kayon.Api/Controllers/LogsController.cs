@@ -237,7 +237,7 @@ public class LogsController(
     /// </summary>
     [HttpPost("trigger-purge")]
     [Authorize]
-    public async Task<IActionResult> TriggerPurge([FromQuery] int maxAgeHours = 24)
+    public async Task<IActionResult> TriggerPurge([FromQuery] int maxAgeHours = 24, [FromQuery] bool dryRun = false)
     {
         try
         {
@@ -245,7 +245,8 @@ public class LogsController(
                 return BadRequest(new { success = false, error = "maxAgeHours doit être > 0" });
 
             var pendingUsersCollection = mongoDatabase.GetCollection<BsonDocument>("pendingUsers");
-            var threshold = DateTime.UtcNow.AddHours(-maxAgeHours);
+            var utcNow = DateTime.UtcNow;
+            var threshold = utcNow.AddHours(-maxAgeHours);
 
             // Compatibilite: certains documents peuvent utiliser CreatedAt ou createdAt.
             var filter = Builders<BsonDocument>.Filter.Or(
@@ -254,20 +255,40 @@ public class LogsController(
 
             var totalPendingBefore = await pendingUsersCollection.CountDocumentsAsync(Builders<BsonDocument>.Filter.Empty);
             var eligibleBefore = await pendingUsersCollection.CountDocumentsAsync(filter);
-            var result = await pendingUsersCollection.DeleteManyAsync(filter);
+
+            // Log de diagnostic
+            logger.LogInformation(
+                "[TriggerPurge] Diagnostic: utcNow={UtcNow}, maxAgeHours={MaxAgeHours}, threshold={Threshold}, totalPending={Total}, eligible={Eligible}, dryRun={DryRun}",
+                utcNow.ToString("yyyy-MM-dd HH:mm:ss.fff"),
+                maxAgeHours,
+                threshold.ToString("yyyy-MM-dd HH:mm:ss.fff"),
+                totalPendingBefore,
+                eligibleBefore,
+                dryRun);
+
+            long deletedCount = 0;
+            if (!dryRun)
+            {
+                var result = await pendingUsersCollection.DeleteManyAsync(filter);
+                deletedCount = result.DeletedCount;
+            }
             
-            logger.LogInformation("Purge manuel déclenché: {DeletedCount} utilisateurs en attente supprimés (créés avant {Threshold:yyyy-MM-dd HH:mm})", 
-                result.DeletedCount, threshold);
+            logger.LogInformation("Purge manuel déclenché: {DeletedCount} utilisateurs en attente supprimés, {Total} total, {Eligible} éligibles, seuil={Threshold:yyyy-MM-dd HH:mm:ss}, dryRun={DryRun}", 
+                deletedCount, totalPendingBefore, eligibleBefore, threshold, dryRun);
             
             return Ok(new 
             { 
                 success = true,
-                message = $"{result.DeletedCount} utilisateurs en attente supprimés",
-                deletedCount = result.DeletedCount,
+                message = dryRun 
+                    ? $"[DRY RUN] {eligibleBefore} utilisateurs éligibles à la suppression (pas de suppression réelle)"
+                    : $"{deletedCount} utilisateurs en attente supprimés",
+                deletedCount = deletedCount,
                 totalPendingBefore,
                 eligibleBefore,
-                threshold = threshold.ToString("yyyy-MM-dd HH:mm:ss"),
+                utcNow = utcNow.ToString("yyyy-MM-dd HH:mm:ss.fff"),
+                threshold = threshold.ToString("yyyy-MM-dd HH:mm:ss.fff"),
                 maxAgeHours = maxAgeHours,
+                dryRun = dryRun,
                 collection = "pendingUsers"
             });
         }

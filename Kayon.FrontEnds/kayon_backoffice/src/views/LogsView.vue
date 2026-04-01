@@ -18,6 +18,8 @@ const inMemory = ref(false)
 const lastRefresh = ref<Date | null>(null)
 const purgeLoading = ref(false)
 const purgeMessage = ref('')
+const purgeDryRun = ref(false)
+const purgeData = ref<any>(null)
 
 const sourceFilter = ref('')
 const levelFilter = ref('')
@@ -98,16 +100,23 @@ onMounted(() => {
 onUnmounted(() => { if (autoRefreshTimer) clearInterval(autoRefreshTimer) })
 
 async function triggerPurge() {
-  const confirmed = window.confirm('Êtes-vous sûr de vouloir déclencher le purge des utilisateurs en attente expiré ?')
+  const msg = purgeDryRun.value 
+    ? 'Cela va compter les utilisateurs à supprimer (sans rien supprimer).' 
+    : 'Êtes-vous sûr de vouloir supprimer les utilisateurs en attente expirés ?'
+  const confirmed = window.confirm(msg)
   if (!confirmed) return
 
   purgeLoading.value = true
   purgeMessage.value = ''
+  purgeData.value = null
   try {
-    const { data } = await apiClient.post('/api/logs/trigger-purge')
-    purgeMessage.value = `✓ ${data.message} (seuil: ${data.threshold})`
-    // Rafraîchir les logs après 1 seconde
-    setTimeout(() => load(), 1000)
+    const { data } = await apiClient.post('/api/logs/trigger-purge', null, {
+      params: { dryRun: purgeDryRun.value }
+    })
+    purgeData.value = data
+    purgeMessage.value = `✓ ${data.message}`
+    // Rafraîchir les logs après 1 seconde sauf si dry-run
+    if (!purgeDryRun.value) setTimeout(() => load(), 1000)
   } catch (e: any) {
     const msg = e.response?.data?.error ?? e.message ?? 'Erreur inconnue'
     purgeMessage.value = `✗ Erreur: ${msg}`
@@ -140,12 +149,27 @@ async function triggerPurge() {
         <button class="btn btn-accent" @click="triggerPurge" :disabled="purgeLoading" title="Déclencher le purge des utilisateurs en attente expiré">
           {{ purgeLoading ? '...' : '🗑️ Purge' }}
         </button>
+        <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-2);">
+          <input type="checkbox" v-model="purgeDryRun" />
+          Dry-run
+        </label>
       </div>
     </div>
 
     <!-- Message de purge -->
     <div v-if="purgeMessage" class="alert" :class="purgeMessage.startsWith('✓') ? 'alert-success' : 'alert-error'">
       {{ purgeMessage }}
+    </div>
+
+    <!-- Diagnostic de purge -->
+    <div v-if="purgeData" class="alert alert-info" style="font-size: 0.85rem;">
+      <div><strong>Diagnostic purge:</strong></div>
+      <div>• UTC maintenant: {{ purgeData.utcNow }}</div>
+      <div>• Seuil (< à): {{ purgeData.threshold }}</div>
+      <div>• Total en attente: {{ purgeData.totalPendingBefore }}</div>
+      <div>• Éligibles à suppression: {{ purgeData.eligibleBefore }}</div>
+      <div>• Supprimés: {{ purgeData.deletedCount }}</div>
+      <div v-if="purgeData.dryRun" style="color: var(--text-accent);">⚠ Mode sec (dry-run)</div>
     </div>
 
     <!-- Mode in-memory -->
