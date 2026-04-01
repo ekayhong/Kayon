@@ -16,6 +16,8 @@ const error = ref('')
 const configured = ref(true)
 const inMemory = ref(false)
 const lastRefresh = ref<Date | null>(null)
+const purgeLoading = ref(false)
+const purgeMessage = ref('')
 
 const sourceFilter = ref('')
 const levelFilter = ref('')
@@ -94,6 +96,25 @@ onMounted(() => {
 })
 
 onUnmounted(() => { if (autoRefreshTimer) clearInterval(autoRefreshTimer) })
+
+async function triggerPurge() {
+  const confirmed = window.confirm('Êtes-vous sûr de vouloir déclencher le purge des utilisateurs en attente expiré ?')
+  if (!confirmed) return
+
+  purgeLoading.value = true
+  purgeMessage.value = ''
+  try {
+    const { data } = await apiClient.post('/api/logs/trigger-purge')
+    purgeMessage.value = `✓ ${data.message} (seuil: ${data.threshold})`
+    // Rafraîchir les logs après 1 seconde
+    setTimeout(() => load(), 1000)
+  } catch (e: any) {
+    const msg = e.response?.data?.error ?? e.message ?? 'Erreur inconnue'
+    purgeMessage.value = `✗ Erreur: ${msg}`
+  } finally {
+    purgeLoading.value = false
+  }
+}
 </script>
 
 <template>
@@ -116,7 +137,15 @@ onUnmounted(() => { if (autoRefreshTimer) clearInterval(autoRefreshTimer) })
         <button class="btn btn-secondary" @click="load" :disabled="loading">
           {{ loading ? '...' : '↻' }}
         </button>
+        <button class="btn btn-accent" @click="triggerPurge" :disabled="purgeLoading" title="Déclencher le purge des utilisateurs en attente expiré">
+          {{ purgeLoading ? '...' : '🗑️ Purge' }}
+        </button>
       </div>
+    </div>
+
+    <!-- Message de purge -->
+    <div v-if="purgeMessage" class="alert" :class="purgeMessage.startsWith('✓') ? 'alert-success' : 'alert-error'">
+      {{ purgeMessage }}
     </div>
 
     <!-- Mode in-memory -->

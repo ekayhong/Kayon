@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Azure.Identity;
 using Azure.Core;
+using MongoDB.Driver;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Kayon.Api.Controllers;
 
@@ -12,7 +14,8 @@ public class LogsController(
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory,
     Kayon.Api.Logging.InMemoryLogSink inMemoryLogSink,
-    ILogger<LogsController> logger) : ControllerBase
+    ILogger<LogsController> logger,
+    IMongoDatabase mongoDatabase) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetLogs(
@@ -225,5 +228,41 @@ public class LogsController(
             logger.LogError(ex, "Erreur parsing App Insights response");
         }
         return result;
+    }
+
+    /// <summary>
+    /// Déclenche manuellement le purge des utilisateurs en attente expiré.
+    /// Accessible uniquement aux administrateurs.
+    /// </summary>
+    [HttpPost("trigger-purge")]
+    [Authorize]
+    public async Task<IActionResult> TriggerPurge([FromQuery] int maxAgeHours = 24)
+    {
+        try
+        {
+            var pendingUsersCollection = mongoDatabase.GetCollection<MongoDB.Bson.BsonDocument>("pendingUsers");
+            var threshold = DateTime.UtcNow.AddHours(-maxAgeHours);
+            
+            // Filtre : CreatedAt < seuil
+            var filter = Builders<MongoDB.Bson.BsonDocument>.Filter.Lt("CreatedAt", threshold);
+            var result = await pendingUsersCollection.DeleteManyAsync(filter);
+            
+            logger.LogInformation("Purge manuel déclenché: {DeletedCount} utilisateurs en attente supprimés (créés avant {Threshold:yyyy-MM-dd HH:mm})", 
+                result.DeletedCount, threshold);
+            
+            return Ok(new 
+            { 
+                success = true,
+                message = $"{result.DeletedCount} utilisateurs en attente supprimés",
+                deletedCount = result.DeletedCount,
+                threshold = threshold.ToString("yyyy-MM-dd HH:mm:ss"),
+                maxAgeHours = maxAgeHours
+            });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Erreur lors du déclenchement manuel du purge");
+            return StatusCode(500, new { success = false, error = ex.Message });
+        }
     }
 }
