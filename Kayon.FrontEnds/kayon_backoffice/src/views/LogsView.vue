@@ -20,6 +20,7 @@ const purgeLoading = ref(false)
 const purgeMessage = ref('')
 const purgeDryRun = ref(false)
 const purgeData = ref<any>(null)
+const purgeMaxAgeHours = ref(24)
 
 const sourceFilter = ref('')
 const levelFilter = ref('')
@@ -110,8 +111,9 @@ async function triggerPurge() {
   purgeMessage.value = ''
   purgeData.value = null
   try {
+    const maxAgeHours = Math.max(1, Number(purgeMaxAgeHours.value) || 24)
     const { data } = await apiClient.post('/api/logs/trigger-purge', null, {
-      params: { dryRun: purgeDryRun.value }
+      params: { dryRun: purgeDryRun.value, maxAgeHours }
     })
     purgeData.value = data
     purgeMessage.value = `✓ ${data.message}`
@@ -150,6 +152,22 @@ async function triggerPurge() {
           {{ purgeLoading ? '...' : '🗑️ Purge' }}
         </button>
         <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-2);">
+          MaxAge(h)
+          <input
+            v-model.number="purgeMaxAgeHours"
+            type="number"
+            min="1"
+            step="1"
+            class="form-input"
+            style="width: 84px; padding: 0.35rem 0.45rem;"
+          />
+        </label>
+        <div style="display:flex; align-items:center; gap:0.3rem;">
+          <button class="btn btn-sm btn-secondary" @click="purgeMaxAgeHours = 1">1h</button>
+          <button class="btn btn-sm btn-secondary" @click="purgeMaxAgeHours = 6">6h</button>
+          <button class="btn btn-sm btn-secondary" @click="purgeMaxAgeHours = 24">24h</button>
+        </div>
+        <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-2);">
           <input type="checkbox" v-model="purgeDryRun" />
           Dry-run
         </label>
@@ -166,6 +184,7 @@ async function triggerPurge() {
       <div><strong>Diagnostic purge:</strong></div>
       <div>• UTC maintenant: {{ purgeData.utcNow }}</div>
       <div>• Seuil (< à): {{ purgeData.threshold }}</div>
+      <div>• maxAgeHours: {{ purgeData.maxAgeHours }}</div>
       <div>• Total en attente: {{ purgeData.totalPendingBefore }}</div>
       <div>• Éligibles à suppression: {{ purgeData.eligibleBefore }}</div>
       <div>• Supprimés: {{ purgeData.deletedCount }}</div>
