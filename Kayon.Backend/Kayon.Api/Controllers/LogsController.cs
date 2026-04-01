@@ -152,6 +152,8 @@ public class LogsController(
         {
             if (source == "mongodb")
                 filters.Add("(message contains '[MongoDB]' or message contains 'MongoDB')");
+            else if (source == "kayon-functions-purge")
+                filters.Add("(customDimensions.SourceContext contains 'Function.PurgePendingUsersFunction' or customDimensions.SourceContext startswith 'Kayon.Functions.Isolated' or message contains 'PurgePendingUsersFunction')");
             else
             {
                 var nsMap = new Dictionary<string, string>

@@ -31,6 +31,7 @@ const sourceOptions = [
   { value: 'kayon-billing', label: 'Billing API' },
   { value: 'kayon-documents', label: 'Documents API' },
   { value: 'kayon-social', label: 'Social API' },
+  { value: 'kayon-functions-purge', label: 'Functions Purge' },
   { value: 'mongodb', label: 'MongoDB' },
 ]
 
