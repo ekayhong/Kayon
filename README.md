@@ -295,7 +295,7 @@ Configurer les URLs API dans `lib/core/constants/api_constants.dart`.
 
 Kayon gère la confirmation d'email de façon moderne et multiplateforme :
 
-- **Web** : page de confirmation responsive (`kayon_website/confirm-email.html`)
+- **Mobile web** : route de confirmation Flutter (`kayon_mobile` sur `/confirm-email`)
 - **Mobile** : deep link Android/iOS ouvrant l'app directement sur la confirmation
 - **Backend** : endpoint sécurisé, durée configurable (1h), feedback UX clair
 
@@ -316,7 +316,7 @@ Kayon gère la confirmation d'email de façon moderne et multiplateforme :
 
 ### 2. Web — Page de confirmation moderne
 
-- Fichier : `Kayon.FrontEnds/kayon_website/confirm-email.html`
+- Fichier : `Kayon.FrontEnds/kayon_mobile/lib/features/user/presentation/screens/email_confirmation_handler.dart`
 - UX : loader, feedback succès/erreur, bouton retour connexion
 - Appel API : POST `/api/auth/confirm-email?token=...` (fallback GET possible)
 - Deep link : tente d’ouvrir l’app mobile si installée (`kayon://confirm-email?...`)
@@ -368,7 +368,7 @@ applinks:kayon.fr
 
 **Pour toute question ou contribution : voir les fichiers :**
 - `Kayon.Backend/Kayon.Api/Controllers/UsersController.cs` (logique token)
-- `Kayon.FrontEnds/kayon_website/confirm-email.html` (web)
+- `Kayon.FrontEnds/kayon_mobile/lib/features/user/presentation/screens/email_confirmation_handler.dart` (mobile web)
 - `Kayon.FrontEnds/kayon_mobile/lib/features/user/presentation/screens/email_confirmation_handler.dart` (Flutter)
 - `LIENS_UNIVERSAUX_DEEP_LINKS.md` (deep links Android/iOS)
 

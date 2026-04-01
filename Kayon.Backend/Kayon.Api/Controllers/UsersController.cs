@@ -42,10 +42,7 @@ namespace Kayon.Api.Controllers
             _emailService = emailService;
             _altchaService = altchaService;
             _tokenExpirationMinutes = config.GetSection("EmailConfirmation").GetValue<int>("TokenExpirationMinutes", 10);
-            var envFrontend = Environment.GetEnvironmentVariable("AZURE_STATIC_WEB_APPS_TOKEN_MOBILE");
-            _frontendBaseUrl = !string.IsNullOrWhiteSpace(envFrontend)
-                ? envFrontend
-                : config.GetValue<string>("FrontendBaseUrl") ?? "https://www.kayon.fr";
+            _frontendBaseUrl = config.GetValue<string>("FrontendBaseUrl") ?? "http://localhost:8085";
         }
 
         [HttpGet]
@@ -132,7 +129,7 @@ namespace Kayon.Api.Controllers
                 }
 
                 // Générer le lien de confirmation
-                var confirmationLink = $"{_frontendBaseUrl.TrimEnd('/')}/confirm-email.html?token={confirmationToken}";
+                var confirmationLink = $"{_frontendBaseUrl.TrimEnd('/')}/confirm-email?token={confirmationToken}";
                 var htmlBody = $"<p>Bienvenue !<br>Merci de confirmer votre adresse email en cliquant sur le lien suivant :<br><a href=\"{confirmationLink}\">Confirmer mon email</a><br>Ce lien est valable {_tokenExpirationMinutes} minutes.</p>";
 
                 bool emailSent = true;
