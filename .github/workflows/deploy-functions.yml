@@ -49,10 +49,25 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Resolve Function App resource group
+        id: resolve_rg
+        run: |
+          RG=$(az functionapp list --query "[?name=='${{ secrets.AZURE_FUNCTIONAPP_NAME }}'].resourceGroup | [0]" -o tsv)
+          if [ -z "$RG" ]; then
+            echo "Function App '${{ secrets.AZURE_FUNCTIONAPP_NAME }}' introuvable dans cette subscription." >&2
+            exit 1
+          fi
+          echo "resource_group=$RG" >> "$GITHUB_OUTPUT"
+
       - name: Configure Function App settings
         run: |
+          if [ -z "${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}" ]; then
+            echo "Secret APPLICATIONINSIGHTS_CONNECTION_STRING absent. Étape ignorée."
+            exit 0
+          fi
+
           az functionapp config appsettings set \
             --name ${{ secrets.AZURE_FUNCTIONAPP_NAME }} \
-            --resource-group rg-kayon-prod \
+            --resource-group ${{ steps.resolve_rg.outputs.resource_group }} \
             --settings \
               APPLICATIONINSIGHTS_CONNECTION_STRING='${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}'
