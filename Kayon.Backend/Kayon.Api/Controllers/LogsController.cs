@@ -4,6 +4,7 @@ using System.Text.Json;
 using Azure.Identity;
 using Azure.Core;
 using MongoDB.Driver;
+using MongoDB.Bson;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Kayon.Api.Controllers;
@@ -112,7 +113,7 @@ public class LogsController(
         }
     }
 
-    private async Task<string> GetTokenAsync(string tenantId, string clientId, string clientSecret)
+    private async Task<string> GetTokenAsync(string tenantId, string? clientId, string? clientSecret)
     {
         // Vérification explicite de la nullabilité
         if (string.IsNullOrWhiteSpace(tenantId))
@@ -240,11 +241,19 @@ public class LogsController(
     {
         try
         {
-            var pendingUsersCollection = mongoDatabase.GetCollection<MongoDB.Bson.BsonDocument>("pendingUsers");
+            if (maxAgeHours <= 0)
+                return BadRequest(new { success = false, error = "maxAgeHours doit être > 0" });
+
+            var pendingUsersCollection = mongoDatabase.GetCollection<BsonDocument>("pendingUsers");
             var threshold = DateTime.UtcNow.AddHours(-maxAgeHours);
-            
-            // Filtre : CreatedAt < seuil
-            var filter = Builders<MongoDB.Bson.BsonDocument>.Filter.Lt("CreatedAt", threshold);
+
+            // Compatibilite: certains documents peuvent utiliser CreatedAt ou createdAt.
+            var filter = Builders<BsonDocument>.Filter.Or(
+                Builders<BsonDocument>.Filter.Lt("CreatedAt", threshold),
+                Builders<BsonDocument>.Filter.Lt("createdAt", threshold));
+
+            var totalPendingBefore = await pendingUsersCollection.CountDocumentsAsync(Builders<BsonDocument>.Filter.Empty);
+            var eligibleBefore = await pendingUsersCollection.CountDocumentsAsync(filter);
             var result = await pendingUsersCollection.DeleteManyAsync(filter);
             
             logger.LogInformation("Purge manuel déclenché: {DeletedCount} utilisateurs en attente supprimés (créés avant {Threshold:yyyy-MM-dd HH:mm})", 
@@ -255,8 +264,11 @@ public class LogsController(
                 success = true,
                 message = $"{result.DeletedCount} utilisateurs en attente supprimés",
                 deletedCount = result.DeletedCount,
+                totalPendingBefore,
+                eligibleBefore,
                 threshold = threshold.ToString("yyyy-MM-dd HH:mm:ss"),
-                maxAgeHours = maxAgeHours
+                maxAgeHours = maxAgeHours,
+                collection = "pendingUsers"
             });
         }
         catch (Exception ex)
