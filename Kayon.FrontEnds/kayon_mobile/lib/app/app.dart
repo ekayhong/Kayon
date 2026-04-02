@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -65,6 +66,16 @@ class _KayonAppState extends ConsumerState<KayonApp> {
         themeMode: themeMode,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        initialRoute: kIsWeb
+            ? () {
+                final path = Uri.base.path.toLowerCase();
+                if (path == '/confirm-email' ||
+                    path == '/confirm-email.html') {
+                  return '/confirm-email';
+                }
+                return '/';
+              }()
+            : '/',
         home: const SplashScreen(),
         routes: {
           '/login': (context) => const LoginScreen(),
@@ -81,10 +92,16 @@ class _KayonAppState extends ConsumerState<KayonApp> {
           '/properties-rental': (context) => const RentalPropertiesScreen(),
           '/property-form': (context) => const PropertyFormScreen(),
           '/social/calendar': (context) => const SocialCalendarScreen(),
-          '/confirm-email': (context) => const EmailConfirmationHandler(),
-          '/confirm-email.html': (context) => const EmailConfirmationHandler(),
         },
         onGenerateRoute: (settings) {
+          if (settings.name == '/confirm-email' ||
+              settings.name == '/confirm-email.html') {
+            final uri = kIsWeb ? Uri.base : null;
+            return MaterialPageRoute(
+              builder: (_) => EmailConfirmationHandler(initialUri: uri),
+              settings: settings,
+            );
+          }
           if (settings.name == '/property-detail') {
             final propertyId = settings.arguments is String
                 ? settings.arguments as String
