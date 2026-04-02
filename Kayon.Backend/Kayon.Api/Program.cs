@@ -153,6 +153,9 @@ builder.Services.AddScoped<IMigration, AddBrandColorToAgenciesMigration>();
 builder.Services.AddScoped<IMigration, AddAgencyIdToPropertiesMigration>();
 builder.Services.AddScoped<IMigration, AddAgencyIdToContactsMigration>();
 
+// Migration des enums (entiers → strings)
+builder.Services.AddScoped<IEnumMigrationService, EnumMigrationService>();
+
 // AutoMapper pour la conversion DTO <-> Model
 builder.Services.AddAutoMapper(typeof(Program));
 
@@ -261,6 +264,13 @@ builder.Services.AddSwaggerGen(c =>
 #endregion
 
 var app = builder.Build();
+
+// Exécuter la migration des enums au démarrage
+using (var scope = app.Services.CreateScope())
+{
+    var enumMigrationService = scope.ServiceProvider.GetRequiredService<IEnumMigrationService>();
+    await enumMigrationService.MigrateUsersEnumsAsync();
+}
 
 var firebaseSettings = app.Configuration.GetSection("FirebaseSettings").Get<FirebaseSettings>()
     ?? new FirebaseSettings();

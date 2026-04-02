@@ -57,6 +57,7 @@ public class User
     /// Civility of the user (required)
     /// </summary>
     [BsonElement("civility")]
+    [BsonRepresentation(BsonType.String)]
     public Civility Civility { get; set; }
 
     /// <summary>
@@ -81,9 +82,10 @@ public class User
 
     /// <summary>
     /// Rôle de l'utilisateur dans l'application
-    /// MongoDB stocke l'enum comme string par défaut
+    /// MongoDB stocke l'enum comme string
     /// </summary>
     [BsonElement("role")]
+    [BsonRepresentation(BsonType.String)]
     public UserRole Role { get; set; }
 
     /// <summary>
@@ -134,6 +136,7 @@ public class User
     /// Synchronisé avec l'application Flutter
     /// </summary>
     [BsonElement("themeMode")]
+    [BsonRepresentation(BsonType.String)]
     public ThemeMode ThemeMode { get; set; } = ThemeMode.System;
 
     /// <summary>

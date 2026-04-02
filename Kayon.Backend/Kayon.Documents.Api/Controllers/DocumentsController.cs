@@ -64,6 +64,8 @@ public class DocumentsController : ControllerBase
     /// <summary>
     /// Liste les templates.
     /// Superadmin : tous les templates, avec filtres optionnels agencyId et globalOnly.
+    /// Administrator avec agencyId : ses propres templates + globaux.
+    /// Administrator sans agencyId : TOUS les templates globaux.
     /// Agence : ses propres templates + globaux uniquement.
     /// GET /api/documents/templates?agencyId=xxx&amp;globalOnly=true
     /// </summary>
@@ -75,7 +77,9 @@ public class DocumentsController : ControllerBase
         try
         {
             var tokenAgencyId = User.FindFirst("agencyId")?.Value;
-            var isSuperAdmin = User.FindFirst("role")?.Value == "superadmin";
+            var role = User.FindFirst("role")?.Value ?? string.Empty;
+            var isSuperAdmin = role == "superadmin";
+            var isAdministrator = role == "Administrator";
 
             List<DocumentTemplate> templates;
 
@@ -83,6 +87,23 @@ public class DocumentsController : ControllerBase
             {
                 // Superadmin : tous les templates, puis filtre côté app si demandé
                 templates = await _listTemplatesUseCase.ExecuteAsync(agencyId, activeOnly: false);
+                if (globalOnly == true)
+                    templates = templates.Where(t => t.IsGlobal).ToList();
+            }
+            else if (isAdministrator)
+            {
+                if (!string.IsNullOrEmpty(tokenAgencyId))
+                {
+                    // Administrator avec agencyId : ses propres templates + globaux
+                    templates = await _listTemplatesUseCase.ExecuteAsync(tokenAgencyId, activeOnly: true);
+                }
+                else
+                {
+                    // Administrator sans agencyId : TOUS les templates globaux
+                    templates = await _listTemplatesUseCase.ExecuteAsync(null, activeOnly: false);
+                    templates = templates.Where(t => t.IsGlobal).ToList();
+                }
+
                 if (globalOnly == true)
                     templates = templates.Where(t => t.IsGlobal).ToList();
             }
@@ -123,6 +144,9 @@ public class DocumentsController : ControllerBase
     /// <summary>
     /// Récupère un template spécifique
     /// GET /api/documents/templates/{id}
+    /// Administrateurs avec agencyId : leurs templates + globaux.
+    /// Administrateurs sans agencyId : UNIQUEMENT les templates globaux.
+    /// Agences : leurs propres templates + globaux.
     /// </summary>
     [HttpGet("templates/{id}")]
     public async Task<ActionResult<ApiResponse<DocumentTemplateDto>>> GetTemplate(string id)
@@ -130,14 +154,35 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            if (string.IsNullOrEmpty(agencyId))
+            var role = User.FindFirst("role")?.Value ?? string.Empty;
+            var isAdministrator = role == "Administrator";
+
+            DocumentTemplate? template = null;
+
+            if (!string.IsNullOrEmpty(agencyId))
+            {
+                // Utilisateur avec une agencyId (Admin ou Agence) : accès aux templates de son agence + globaux
+                template = await _getTemplateUseCase.ExecuteAsync(id, agencyId, activeOnly: true);
+            }
+            else if (isAdministrator)
+            {
+                // Administrator sans agencyId : accès UNIQUEMENT aux templates globaux
+                template = await _getTemplateUseCase.ExecuteAsync(id, null, activeOnly: false);
+                if (template != null && !template.IsGlobal)
+                {
+                    template = null; // Rejeter les templates non-globaux
+                }
+            }
+            else
+            {
+                // Autre utilisateur sans agencyId : erreur
                 return Unauthorized(new ApiResponse<DocumentTemplateDto>
                 {
                     Success = false,
                     Message = "Agency ID not found in token"
                 });
+            }
 
-            var template = await _getTemplateUseCase.ExecuteAsync(id, agencyId, activeOnly: true);
             if (template == null)
             {
                 return NotFound(new ApiResponse<DocumentTemplateDto>
@@ -168,6 +213,9 @@ public class DocumentsController : ControllerBase
     /// <summary>
     /// Génère un aperçu PDF du template avec des données fictives
     /// GET /api/documents/templates/{id}/preview
+    /// Administrateurs avec agencyId : aperçu de leurs templates + globaux.
+    /// Administrateurs sans agencyId : UNIQUEMENT aperçu des templates globaux.
+    /// Agences : aperçu de leurs propres templates + globaux.
     /// </summary>
     [HttpGet("templates/{id}/preview")]
     public async Task<IActionResult> PreviewTemplate(string id)
@@ -175,10 +223,31 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            if (string.IsNullOrEmpty(agencyId))
-                return Unauthorized(new { message = "Agency ID not found in token" });
+            var role = User.FindFirst("role")?.Value ?? string.Empty;
+            var isAdministrator = role == "Administrator";
 
-            var template = await _getTemplateUseCase.ExecuteAsync(id, agencyId, activeOnly: true);
+            DocumentTemplate? template = null;
+
+            if (!string.IsNullOrEmpty(agencyId))
+            {
+                // Utilisateur avec une agencyId (Admin ou Agence) : accès aux templates de son agence + globaux
+                template = await _getTemplateUseCase.ExecuteAsync(id, agencyId, activeOnly: true);
+            }
+            else if (isAdministrator)
+            {
+                // Administrator sans agencyId : accès UNIQUEMENT aux templates globaux
+                template = await _getTemplateUseCase.ExecuteAsync(id, null, activeOnly: false);
+                if (template != null && !template.IsGlobal)
+                {
+                    template = null; // Rejeter les templates non-globaux
+                }
+            }
+            else
+            {
+                // Autre utilisateur sans agencyId : erreur
+                return Unauthorized(new { message = "Agency ID not found in token" });
+            }
+
             if (template == null)
             {
                 return NotFound(new { message = "Template not found" });
@@ -319,6 +388,7 @@ public class DocumentsController : ControllerBase
     /// Upload un nouveau template HTML
     /// POST /api/documents/templates/upload
     /// Content-Type: multipart/form-data
+    /// Autorisé : Superadmin (peut créer globaux) + Agences + Administrateurs avec agencyId (pour leur agence)
     /// </summary>
     [HttpPost("templates/upload")]
     public async Task<ActionResult<ApiResponse<UploadHtmlTemplateResponse>>> UploadHtmlTemplate(
@@ -331,8 +401,19 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            var isSuperAdmin = User.FindFirst("role")?.Value == "superadmin";
+            var role = User.FindFirst("role")?.Value ?? string.Empty;
+            var isSuperAdmin = role == "superadmin";
+            var isAdministrator = role == "Administrator";
 
+            // Un admin sans agencyId ne peut rien créer
+            if (isAdministrator && string.IsNullOrEmpty(agencyId))
+                return StatusCode(403, new ApiResponse<UploadHtmlTemplateResponse>
+                {
+                    Success = false,
+                    Message = "Administrators must be associated with an agency to create templates."
+                });
+
+            // Si ce n'est pas un superadmin ET pas d'agencyId → erreur
             if (!isSuperAdmin && string.IsNullOrEmpty(agencyId))
                 return StatusCode(403, new ApiResponse<UploadHtmlTemplateResponse>
                 {
@@ -436,8 +517,9 @@ public class DocumentsController : ControllerBase
     }
 
     /// <summary>
-    /// Met a jour un template
+    /// Met à jour un template
     /// PUT /api/documents/templates/{id}
+    /// Autorisé : Agences + Administrateurs avec agencyId (pour leur agence uniquement)
     /// </summary>
     [HttpPut("templates/{id}")]
     public async Task<ActionResult<ApiResponse<DocumentTemplateDto>>> UpdateTemplate(
@@ -447,6 +529,8 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
+
+            // Doit avoir une agencyId pour modifier
             if (string.IsNullOrEmpty(agencyId))
                 return Unauthorized(new ApiResponse<DocumentTemplateDto>
                 {
@@ -487,6 +571,7 @@ public class DocumentsController : ControllerBase
     /// Met à jour le contenu HTML d'un template existant
     /// PUT /api/documents/templates/{id}/html
     /// Content-Type: multipart/form-data
+    /// Autorisé : Agences + Administrateurs avec agencyId (pour leur agence uniquement)
     /// </summary>
     [HttpPut("templates/{id}/html")]
     public async Task<ActionResult<ApiResponse<DocumentTemplateDto>>> UpdateTemplateHtml(
@@ -496,6 +581,8 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
+
+            // Doit avoir une agencyId pour modifier
             if (string.IsNullOrEmpty(agencyId))
                 return Unauthorized(new ApiResponse<DocumentTemplateDto>
                 {
@@ -593,7 +680,9 @@ public class DocumentsController : ControllerBase
 
     /// <summary>
     /// Supprime un template.
-    /// Superadmin : peut supprimer les templates globaux uniquement.
+    /// Superadmin : peut supprimer UNIQUEMENT les templates globaux (sans agencyId).
+    /// Administrator avec agencyId : peut supprimer UNIQUEMENT ses propres templates (pas les globaux).
+    /// Administrator sans agencyId : pas d'accès en suppression.
     /// Agence : peut supprimer ses propres templates uniquement.
     /// DELETE /api/documents/templates/{id}
     /// </summary>
@@ -603,17 +692,20 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            var isSuperAdmin = User.FindFirst("role")?.Value == "superadmin";
+            var role = User.FindFirst("role")?.Value ?? string.Empty;
+            var isSuperAdmin = role == "superadmin";
+            var isAdministrator = role == "Administrator";
 
-            if (!isSuperAdmin && string.IsNullOrEmpty(agencyId))
+            // Administrator sans agencyId ne peut rien supprimer
+            if (isAdministrator && string.IsNullOrEmpty(agencyId))
                 return StatusCode(403, new ApiResponse<object>
                 {
                     Success = false,
-                    Message = "No active agency association found for this user."
+                    Message = "Administrators must be associated with an agency to delete templates."
                 });
 
-            // Superadmin : supprime uniquement les templates globaux (agencyId = null)
-            // Agence : supprime uniquement ses propres templates
+            // SuperAdmin supprime les templates globaux uniquement
+            // Autres suppriment les leurs
             var scopedAgencyId = isSuperAdmin ? null : agencyId;
 
             var deleted = await _deleteTemplateUseCase.ExecuteAsync(id, scopedAgencyId, globalOnly: isSuperAdmin);
@@ -643,8 +735,9 @@ public class DocumentsController : ControllerBase
     /// <summary>
     /// Rend un template global (single)
     /// PATCH /api/documents/templates/{id}/make-global
+    /// Autorisé : Superadmin uniquement
     /// </summary>
-    [AllowAnonymous]
+    [Authorize]
     [HttpPatch("templates/{id}/make-global")]
     public async Task<ActionResult<ApiResponse<object>>> MakeTemplateGlobal(
         string id,
@@ -652,6 +745,17 @@ public class DocumentsController : ControllerBase
     {
         try
         {
+            var role = User.FindFirst("role")?.Value ?? string.Empty;
+            var isSuperAdmin = role == "superadmin";
+
+            // Seul superadmin peut rendre les templates globaux
+            if (!isSuperAdmin)
+                return StatusCode(403, new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Only superadmins can make templates global."
+                });
+
             if (string.IsNullOrEmpty(agencyId))
                 return BadRequest(new ApiResponse<object>
                 {
@@ -690,8 +794,9 @@ public class DocumentsController : ControllerBase
     /// <summary>
     /// Rend plusieurs templates globaux (batch)
     /// PATCH /api/documents/templates/make-global?agencyId=...&category=Mandats
+    /// Autorisé : Superadmin uniquement
     /// </summary>
-    [AllowAnonymous]
+    [Authorize]
     [HttpPatch("templates/make-global")]
     public async Task<ActionResult<ApiResponse<object>>> MakeTemplatesGlobal(
         [FromQuery] string agencyId,
@@ -699,6 +804,17 @@ public class DocumentsController : ControllerBase
     {
         try
         {
+            var role = User.FindFirst("role")?.Value ?? string.Empty;
+            var isSuperAdmin = role == "superadmin";
+
+            // Seul superadmin peut rendre les templates globaux
+            if (!isSuperAdmin)
+                return StatusCode(403, new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "Only superadmins can make templates global."
+                });
+
             if (string.IsNullOrEmpty(agencyId))
                 return BadRequest(new ApiResponse<object>
                 {
