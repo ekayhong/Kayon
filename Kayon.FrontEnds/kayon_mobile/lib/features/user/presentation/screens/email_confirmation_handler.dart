@@ -8,7 +8,9 @@ import '../../../../core/utils/confirmation_login_message_storage.dart';
 import '../../../login/presentation/screens/login_screen.dart';
 
 class EmailConfirmationHandler extends StatefulWidget {
-  const EmailConfirmationHandler({super.key});
+  const EmailConfirmationHandler({super.key, this.initialUri});
+
+  final Uri? initialUri;
 
   @override
   State<EmailConfirmationHandler> createState() =>
@@ -89,7 +91,7 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
   void initState() {
     super.initState();
     if (kIsWeb) {
-      _handleUri(Uri.base);
+      _handleUri(widget.initialUri ?? Uri.base);
       return;
     }
 

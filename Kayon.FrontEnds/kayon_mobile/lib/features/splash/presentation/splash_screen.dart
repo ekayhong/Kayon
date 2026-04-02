@@ -40,10 +40,13 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     if (kIsWeb) {
-      final path = Uri.base.path.toLowerCase();
+      final uri = Uri.base;
+      final path = uri.path.toLowerCase();
       if (path == '/confirm-email' || path == '/confirm-email.html') {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const EmailConfirmationHandler()),
+          MaterialPageRoute(
+            builder: (_) => EmailConfirmationHandler(initialUri: uri),
+          ),
         );
         return;
       }
