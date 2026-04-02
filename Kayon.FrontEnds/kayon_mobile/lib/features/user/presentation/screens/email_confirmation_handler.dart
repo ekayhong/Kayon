@@ -24,8 +24,38 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
   bool _isAlreadyActiveMessage(String? message) {
     if (message == null || message.trim().isEmpty) return false;
     final normalized = message.toLowerCase();
-    return (normalized.contains('deja') || normalized.contains('déjà')) &&
-        (normalized.contains('confirm') || normalized.contains('active'));
+    final mentionsAlready =
+        normalized.contains('deja') ||
+        normalized.contains('déjà') ||
+        normalized.contains('already') ||
+        normalized.contains('used') ||
+        normalized.contains('utilis');
+
+    final mentionsConfirmationState =
+        normalized.contains('confirm') ||
+        normalized.contains('active') ||
+        normalized.contains('actif');
+
+    return mentionsAlready && mentionsConfirmationState;
+  }
+
+  String? _normalizeMessage(String? message) {
+    final normalized = message?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    return normalized;
+  }
+
+  String? _extractResponseMessage(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      final topLevel = _normalizeMessage(data['message'] as String?);
+      if (topLevel != null) return topLevel;
+
+      final nested = data['data'];
+      if (nested is Map<String, dynamic>) {
+        return _normalizeMessage(nested['message'] as String?);
+      }
+    }
+    return null;
   }
 
   String _successLoginMessage() {
@@ -105,9 +135,7 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
       final dio = Dio();
       final res = await dio.get(endpoint, queryParameters: {'token': token});
       if (res.statusCode == 200) {
-        final responseMessage = res.data is Map<String, dynamic>
-            ? res.data['message'] as String?
-            : null;
+        final responseMessage = _extractResponseMessage(res.data);
         final alreadyActive = _isAlreadyActiveMessage(responseMessage);
 
         setState(() {
@@ -119,17 +147,19 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
               : (responseMessage ?? _successLoginMessage());
         });
 
-        if (!alreadyActive) {
-          await Future.delayed(const Duration(seconds: 2));
-          await _goToLogin(
-            message: _statusMessage ?? _successLoginMessage(),
-            type: LoginMessageType.success,
-          );
-        }
+        await Future.delayed(const Duration(seconds: 2));
+        await _goToLogin(
+          message:
+              _statusMessage ??
+              (alreadyActive
+                  ? _alreadyActiveMessage()
+                  : _successLoginMessage()),
+          type: alreadyActive
+              ? LoginMessageType.warning
+              : LoginMessageType.success,
+        );
       } else {
-        final responseMessage = res.data is Map<String, dynamic>
-            ? res.data['message'] as String?
-            : null;
+        final responseMessage = _extractResponseMessage(res.data);
         final alreadyActive = _isAlreadyActiveMessage(responseMessage);
 
         setState(() {
@@ -141,9 +171,7 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
         });
       }
     } on DioException catch (e) {
-      final responseMessage = e.response?.data is Map<String, dynamic>
-          ? (e.response?.data['message'] as String?)
-          : null;
+      final responseMessage = _extractResponseMessage(e.response?.data);
 
       debugPrint(
         '[EmailConfirm] Request failed: status=${e.response?.statusCode}, endpoint=$endpoint, error=${e.message}',
@@ -162,6 +190,14 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
                       ? 'Erreur de connexion au serveur. Vérifiez votre connexion Internet.'
                       : _invalidLinkMessage()));
       });
+
+      if (alreadyActive) {
+        await Future.delayed(const Duration(seconds: 2));
+        await _goToLogin(
+          message: _statusMessage ?? _alreadyActiveMessage(),
+          type: LoginMessageType.warning,
+        );
+      }
     } catch (_) {
       setState(() {
         _loading = false;
