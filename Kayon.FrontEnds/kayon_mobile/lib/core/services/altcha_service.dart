@@ -125,9 +125,9 @@ class AltchaService {
       final response = await _dio.get(
         '$baseUrl/altcha/challenge',
         options: Options(
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
-          sendTimeout: const Duration(seconds: 10),
+          connectTimeout: const Duration(seconds: 20),
+          receiveTimeout: const Duration(seconds: 20),
+          sendTimeout: const Duration(seconds: 20),
         ),
       );
       debugPrint('✅ Challenge fetched successfully');
