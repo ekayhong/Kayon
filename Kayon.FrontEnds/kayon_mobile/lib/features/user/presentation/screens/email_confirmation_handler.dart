@@ -28,6 +28,31 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
         (normalized.contains('confirm') || normalized.contains('active'));
   }
 
+  String _successLoginMessage() {
+    return 'Votre email a été confirmé avec succès. Vous pouvez vous connecter maintenant.';
+  }
+
+  String _alreadyActiveMessage() {
+    return 'Votre compte est déjà actif. Vous pouvez vous connecter maintenant.';
+  }
+
+  String _invalidLinkMessage() {
+    return 'Lien de confirmation invalide ou déjà utilisé.';
+  }
+
+  Future<void> _goToLogin({
+    required String message,
+    required LoginMessageType type,
+  }) async {
+    if (!mounted) return;
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) =>
+            LoginScreen(initialMessage: message, initialMessageType: type),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -90,17 +115,16 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
           _success = !alreadyActive;
           _alreadyActive = alreadyActive;
           _statusMessage = alreadyActive
-              ? 'Compte deja active. Connectez-vous pour continuer.'
-              : (responseMessage ?? 'Votre email a été confirmé avec succès !');
+              ? _alreadyActiveMessage()
+              : (responseMessage ?? _successLoginMessage());
         });
 
         if (!alreadyActive) {
           await Future.delayed(const Duration(seconds: 2));
-          if (mounted) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
-            );
-          }
+          await _goToLogin(
+            message: _statusMessage ?? _successLoginMessage(),
+            type: LoginMessageType.success,
+          );
         }
       } else {
         final responseMessage = res.data is Map<String, dynamic>
@@ -112,8 +136,8 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
           _loading = false;
           _alreadyActive = alreadyActive;
           _statusMessage = alreadyActive
-              ? 'Compte deja active. Connectez-vous pour continuer.'
-              : (responseMessage ?? 'Lien invalide ou deja utilise.');
+              ? _alreadyActiveMessage()
+              : (responseMessage ?? _invalidLinkMessage());
         });
       }
     } on DioException catch (e) {
@@ -131,12 +155,12 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
         _loading = false;
         _alreadyActive = alreadyActive;
         _statusMessage = alreadyActive
-            ? 'Compte deja active. Connectez-vous pour continuer.'
+            ? _alreadyActiveMessage()
             : (responseMessage ??
                   (e.type == DioExceptionType.connectionError ||
                           e.type == DioExceptionType.connectionTimeout
                       ? 'Erreur de connexion au serveur. Vérifiez votre connexion Internet.'
-                      : 'Lien invalide ou expiré.'));
+                      : _invalidLinkMessage()));
       });
     } catch (_) {
       setState(() {
@@ -208,10 +232,15 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
                       child: ElevatedButton(
-                        onPressed: () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => const LoginScreen(),
-                          ),
+                        onPressed: () => _goToLogin(
+                          message:
+                              _statusMessage ??
+                              (_alreadyActive
+                                  ? _alreadyActiveMessage()
+                                  : _invalidLinkMessage()),
+                          type: _alreadyActive
+                              ? LoginMessageType.warning
+                              : LoginMessageType.error,
                         ),
                         child: const Text('Se connecter'),
                       ),

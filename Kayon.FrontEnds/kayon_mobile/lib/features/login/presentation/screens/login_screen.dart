@@ -11,8 +11,17 @@ import '../../../user/presentation/screens/register_screen.dart';
 import '../providers/auth_notifier.dart';
 import '../../data/models/auth_state.dart';
 
+enum LoginMessageType { success, warning, error }
+
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.initialMessage,
+    this.initialMessageType = LoginMessageType.success,
+  });
+
+  final String? initialMessage;
+  final LoginMessageType initialMessageType;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -38,6 +47,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
+
+    if (widget.initialMessage != null &&
+        widget.initialMessage!.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+
+        final backgroundColor = switch (widget.initialMessageType) {
+          LoginMessageType.success => Colors.green,
+          LoginMessageType.warning => Colors.orange,
+          LoginMessageType.error => Colors.red,
+        };
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(widget.initialMessage!),
+            backgroundColor: backgroundColor,
+          ),
+        );
+      });
+    }
 
     // Configurer Dio avec timeouts appropriés
     final dio = Dio(
