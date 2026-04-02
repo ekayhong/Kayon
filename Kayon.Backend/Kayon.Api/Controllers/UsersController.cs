@@ -228,6 +228,7 @@ namespace Kayon.Api.Controllers
                     LastName = pendingUser.LastName,
                     Email = pendingUser.Email,
                     PhoneNumber = pendingUser.Phone,
+                    Role = UserRole.Administrator,
                     IsActive = true,
                     PasswordHash = pendingUser.PasswordHash
                 };
