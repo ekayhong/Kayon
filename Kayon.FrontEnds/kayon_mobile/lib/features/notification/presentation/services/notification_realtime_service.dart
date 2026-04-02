@@ -46,7 +46,9 @@ class NotificationRealtimeService {
   }
 
   Future<void> _onInactivityTimeout() async {
-    debugPrint('[SignalR] Inactivité détectée (${_inactivityTimeout.inMinutes} min) — déconnexion');
+    debugPrint(
+      '[SignalR] Inactivité détectée (${_inactivityTimeout.inMinutes} min) — déconnexion',
+    );
     await disconnect();
   }
 
@@ -79,6 +81,7 @@ class NotificationRealtimeService {
       return;
     }
 
+    debugPrint('[SignalR] API base URL: ${ApiConstants.baseUrl}');
     debugPrint('[SignalR] Connecting to ${ApiConstants.notificationsHubUrl}');
 
     Object? lastError;

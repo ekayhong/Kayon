@@ -48,10 +48,29 @@ class ApiConstants {
   static const String documentTemplatesEndpoint = '/documents/templates';
   static const String documentGenerateEndpoint = '/documents/generate';
 
-  static const String notificationsHubUrl = String.fromEnvironment(
+  static const String _notificationsHubUrlOverride = String.fromEnvironment(
     'NOTIFICATIONS_HUB_URL',
-    defaultValue: 'http://10.0.0.222:8080/hubs/notifications',
+    defaultValue: '',
   );
+
+  static String get notificationsHubUrl {
+    final override = _notificationsHubUrlOverride.trim();
+    if (override.isNotEmpty) {
+      return override;
+    }
+
+    final api = baseUrl.trim();
+    final uri = Uri.parse(api);
+    final segments = List<String>.from(uri.pathSegments);
+
+    if (segments.isNotEmpty && segments.last.toLowerCase() == 'api') {
+      segments.removeLast();
+    }
+
+    return uri
+        .replace(pathSegments: <String>[...segments, 'hubs', 'notifications'])
+        .toString();
+  }
 
   static const String fcmWebVapidKey = 'REPLACE_ME_FIREBASE_VAPID_KEY';
 
