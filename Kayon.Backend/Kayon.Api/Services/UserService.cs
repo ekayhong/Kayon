@@ -17,6 +17,7 @@ public class UserService : BaseMongoService<User>, IUserService
     private readonly IMongoDatabase _database;
     private readonly IMongoCollection<UserAgency> _userAgencies;
     private readonly IMongoCollection<PendingUser> _pendingUsers;
+    private readonly IMongoCollection<EmailConfirmationRecord> _emailConfirmationRecords;
 
     /// <summary>
     /// Constructeur du service utilisateur
@@ -28,6 +29,7 @@ public class UserService : BaseMongoService<User>, IUserService
         _database = database;
         _userAgencies = database.GetCollection<UserAgency>(MongoDbSettings.Collections.UserAgencies);
         _pendingUsers = database.GetCollection<PendingUser>(MongoDbSettings.Collections.PendingUsers);
+        _emailConfirmationRecords = database.GetCollection<EmailConfirmationRecord>(MongoDbSettings.Collections.EmailConfirmationRecords);
     }
 
     // Implémentations explicites pour matcher IUserService
@@ -408,5 +410,51 @@ public class UserService : BaseMongoService<User>, IUserService
     {
         var result = await _pendingUsers.DeleteOneAsync(u => u.Id == id);
         return result.DeletedCount > 0;
+    }
+
+    public async Task<EmailConfirmationRecord?> GetConsumedConfirmationTokenAsync(string token)
+    {
+        return await _emailConfirmationRecords.Find(r => r.Token == token).FirstOrDefaultAsync();
+    }
+
+    public async Task<bool> MarkConfirmationTokenAsConsumedAsync(string token, string email)
+    {
+        var filter = Builders<EmailConfirmationRecord>.Filter.Eq(r => r.Token, token);
+        var update = Builders<EmailConfirmationRecord>.Update
+            .SetOnInsert(r => r.Id, Guid.NewGuid().ToString("N"))
+            .SetOnInsert(r => r.Token, token)
+            .SetOnInsert(r => r.Email, email.ToLowerInvariant())
+            .SetOnInsert(r => r.ConfirmedAt, DateTime.UtcNow);
+
+        var result = await _emailConfirmationRecords.UpdateOneAsync(
+            filter,
+            update,
+            new UpdateOptions { IsUpsert = true });
+
+        return result.IsAcknowledged;
+    }
+
+    public async Task<bool> ReactivateUserFromPendingAsync(string userId, PendingUser pendingUser)
+    {
+        var civility = Civility.Mr;
+        if (!string.IsNullOrWhiteSpace(pendingUser.Civility) &&
+            Enum.TryParse<Civility>(pendingUser.Civility, true, out var parsedCivility))
+        {
+            civility = parsedCivility;
+        }
+
+        var update = Builders<User>.Update
+            .Set(u => u.Civility, civility)
+            .Set(u => u.FirstName, pendingUser.FirstName)
+            .Set(u => u.LastName, pendingUser.LastName)
+            .Set(u => u.PhoneNumber, pendingUser.Phone)
+            .Set(u => u.PasswordHash, pendingUser.PasswordHash)
+            .Set(u => u.IsActive, true)
+            .Set(u => u.IsDeleted, false)
+            .Unset(u => u.DeletionRequestedAt)
+            .Unset(u => u.DeletionScheduledFor)
+            .Unset(u => u.DeletionReason);
+
+        return await UpdatePartialAsync(userId, update);
     }
 }

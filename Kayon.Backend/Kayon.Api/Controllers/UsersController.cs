@@ -172,6 +172,13 @@ namespace Kayon.Api.Controllers
             var pendingUser = await ((UserService)_userService).GetPendingUserByConfirmationTokenAsync(token);
             if (pendingUser == null)
             {
+                var consumedToken = await ((UserService)_userService).GetConsumedConfirmationTokenAsync(token);
+                if (consumedToken != null)
+                {
+                    _logger?.LogInformation("[CONFIRM EMAIL] Token deja consomme pour email: {Email}", consumedToken.Email);
+                    return Ok(new { message = "Votre compte est déjà actif. Vous pouvez vous connecter maintenant." });
+                }
+
                 _logger?.LogWarning("[CONFIRM EMAIL] Token invalide: {Token}", token);
                 return BadRequest(new { message = "Token invalide ou expiré." });
             }
@@ -187,7 +194,28 @@ namespace Kayon.Api.Controllers
                 var existingUser = await _userService.GetByEmailAsync(pendingUser.Email);
                 if (existingUser != null)
                 {
+                    if (!existingUser.IsActive || existingUser.IsDeleted)
+                    {
+                        _logger?.LogInformation(
+                            "[CONFIRM EMAIL] Réactivation utilisateur existant pour email: {Email} (IsActive={IsActive}, IsDeleted={IsDeleted})",
+                            pendingUser.Email,
+                            existingUser.IsActive,
+                            existingUser.IsDeleted);
+
+                        var restored = await ((UserService)_userService).ReactivateUserFromPendingAsync(existingUser.Id, pendingUser);
+                        if (!restored)
+                        {
+                            _logger?.LogWarning("[CONFIRM EMAIL] Échec de réactivation pour email: {Email}", pendingUser.Email);
+                            return StatusCode(500, new { message = "Erreur lors de la réactivation du compte." });
+                        }
+
+                        await ((UserService)_userService).MarkConfirmationTokenAsConsumedAsync(token, pendingUser.Email);
+                        await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
+                        return Ok(new { message = "Votre compte a été réactivé avec succès ! Vous pouvez vous connecter." });
+                    }
+
                     _logger?.LogInformation("[CONFIRM EMAIL] Utilisateur déjà actif pour email: {Email}", pendingUser.Email);
+                    await ((UserService)_userService).MarkConfirmationTokenAsConsumedAsync(token, pendingUser.Email);
                     await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
                     return Ok(new { message = "Votre compte est déjà actif. Vous pouvez vous connecter maintenant." });
                 }
@@ -205,6 +233,7 @@ namespace Kayon.Api.Controllers
                 };
                 var created = await ((UserService)_userService).CreateAsync(user);
                 _logger?.LogInformation("[CONFIRM EMAIL] User créé avec succès: {UserId}", created.Id);
+                await ((UserService)_userService).MarkConfirmationTokenAsConsumedAsync(token, pendingUser.Email);
                 await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
                 _logger?.LogInformation("[CONFIRM EMAIL] PendingUser supprimé: {PendingUserId}", pendingUser.Id);
                 return Ok(new { message = "Votre compte a été activé avec succès !" });
@@ -212,6 +241,7 @@ namespace Kayon.Api.Controllers
             catch (InvalidOperationException ex)
             {
                 _logger?.LogWarning(ex, "[CONFIRM EMAIL] Compte déjà existant pour pendingUserId: {PendingUserId}", pendingUser.Id);
+                await ((UserService)_userService).MarkConfirmationTokenAsConsumedAsync(token, pendingUser.Email);
                 await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
                 return Ok(new { message = "Votre compte est déjà actif. Vous pouvez vous connecter maintenant." });
             }

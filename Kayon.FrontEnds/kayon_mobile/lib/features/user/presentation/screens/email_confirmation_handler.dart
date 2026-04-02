@@ -24,7 +24,7 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
   bool _isAlreadyActiveMessage(String? message) {
     if (message == null || message.trim().isEmpty) return false;
     final normalized = message.toLowerCase();
-    return normalized.contains('deja') &&
+    return (normalized.contains('deja') || normalized.contains('déjà')) &&
         (normalized.contains('confirm') || normalized.contains('active'));
   }
 
@@ -80,17 +80,27 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
       final dio = Dio();
       final res = await dio.get(endpoint, queryParameters: {'token': token});
       if (res.statusCode == 200) {
+        final responseMessage = res.data is Map<String, dynamic>
+            ? res.data['message'] as String?
+            : null;
+        final alreadyActive = _isAlreadyActiveMessage(responseMessage);
+
         setState(() {
           _loading = false;
-          _success = true;
-          _alreadyActive = false;
-          _statusMessage = 'Votre email a été confirmé avec succès !';
+          _success = !alreadyActive;
+          _alreadyActive = alreadyActive;
+          _statusMessage = alreadyActive
+              ? 'Compte deja active. Connectez-vous pour continuer.'
+              : (responseMessage ?? 'Votre email a été confirmé avec succès !');
         });
-        await Future.delayed(const Duration(seconds: 2));
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-          );
+
+        if (!alreadyActive) {
+          await Future.delayed(const Duration(seconds: 2));
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+            );
+          }
         }
       } else {
         final responseMessage = res.data is Map<String, dynamic>
