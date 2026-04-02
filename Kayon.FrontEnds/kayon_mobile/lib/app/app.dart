@@ -25,7 +25,9 @@ import '../features/user/presentation/screens/email_confirmation_handler.dart';
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class KayonApp extends ConsumerStatefulWidget {
-  const KayonApp({super.key});
+  const KayonApp({super.key, this.initialUri});
+
+  final Uri? initialUri;
 
   static void setLocale(BuildContext context, Locale locale) {
     final state = context.findAncestorStateOfType<_KayonAppState>();
@@ -44,7 +46,7 @@ class _KayonAppState extends ConsumerState<KayonApp> {
   @override
   void initState() {
     super.initState();
-    _initialUri = kIsWeb ? Uri.base : Uri(path: '/');
+    _initialUri = widget.initialUri ?? (kIsWeb ? Uri.base : Uri(path: '/'));
     final path = _initialUri.path.toLowerCase();
     _initialRoute =
         (path == '/confirm-email' || path == '/confirm-email.html')

@@ -16,6 +16,9 @@ import 'app/app.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Capture URI BEFORE usePathUrlStrategy() rewrites Uri.base
+  final initialUri = kIsWeb ? Uri.base : null;
+
   if (kIsWeb) {
     usePathUrlStrategy();
   }
@@ -37,5 +40,5 @@ void main() async {
   // Initialize Firebase Messaging
   await FirebaseMessagingService.instance.initialize();
 
-  runApp(const ProviderScope(child: KayonApp()));
+  runApp(ProviderScope(child: KayonApp(initialUri: initialUri)));
 }
