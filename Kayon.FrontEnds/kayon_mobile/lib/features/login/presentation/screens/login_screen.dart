@@ -5,6 +5,7 @@ import '../../../../core/layout/app_shell.dart';
 import '../../../../shared/widgets/altcha_widget.dart';
 import '../../../../core/services/altcha_service.dart';
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/utils/confirmation_login_message_storage.dart';
 import '../../../settings/presentation/screens/policy_viewer_screen.dart';
 import 'forgot_password_screen.dart';
 import '../../../user/presentation/screens/register_screen.dart';
@@ -31,6 +32,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  String? _flashMessage;
+  LoginMessageType _flashMessageType = LoginMessageType.success;
   String? _altchaPayload;
   int _altchaWidgetVersion = 0;
   late final AltchaService _altchaService;
@@ -47,6 +50,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
+
+    _flashMessage = widget.initialMessage?.trim().isNotEmpty == true
+        ? widget.initialMessage!.trim()
+        : null;
+    _flashMessageType = widget.initialMessageType;
+
+    _restoreFlashMessageIfNeeded();
 
     // Configurer Dio avec timeouts appropriés
     final dio = Dio(
@@ -120,6 +130,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
+  Future<void> _restoreFlashMessageIfNeeded() async {
+    if (_flashMessage != null) {
+      await clearConfirmationLoginMessage();
+      return;
+    }
+
+    final storedMessage = await readConfirmationLoginMessage();
+    if (!mounted || storedMessage == null) return;
+
+    final type = switch (storedMessage.type) {
+      'warning' => LoginMessageType.warning,
+      'error' => LoginMessageType.error,
+      _ => LoginMessageType.success,
+    };
+
+    setState(() {
+      _flashMessage = storedMessage.message;
+      _flashMessageType = type;
+    });
+
+    await clearConfirmationLoginMessage();
+  }
+
   @override
   void dispose() {
     _authSubscription?.close();
@@ -164,7 +197,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
-    final initialMessage = widget.initialMessage?.trim();
+    final initialMessage = _flashMessage?.trim();
 
     final isLoading = authState.maybeWhen(
       loading: () => true,
@@ -206,7 +239,179 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         },
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: switch (widget.initialMessageType) {
+                          color: switch (_flashMessageType) {
+                          LoginMessageType.success => Colors.green.shade50,
+                          LoginMessageType.warning => Colors.orange.shade50,
+                          LoginMessageType.error => Colors.red.shade50,
+                        },
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            switch (_flashMessageType) {
+                              LoginMessageType.success => Icons.check_circle,
+                              LoginMessageType.warning =>
+                                Icons.warning_amber_rounded,
+                              LoginMessageType.error => Icons.error_outline,
+                            },
+                            size: 20,
+                            color: switch (_flashMessageType) {
+                              LoginMessageType.success => Colors.green,
+                              LoginMessageType.warning => Colors.orange,
+                              LoginMessageType.error => Colors.red,
+                            },
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              initialMessage,
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.35,
+                                color: switch (_flashMessageType) {
+                                  LoginMessageType.success => Colors.green[900],
+                                  LoginMessageType.warning =>
+                                    Colors.orange[900],
+                                  LoginMessageType.error => Colors.red[900],
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 48),
+                  // Email field
+                  TextFormField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    style: const TextStyle(
+                      fontFamily: 'Outfit',
+                      fontWeight: FontWeight.w300,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: const Icon(Icons.email_outlined, size: 20),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      errorStyle: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w300,
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return 'Email requis';
+                      if (!v.contains('@')) return 'Email invalide';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  // Password field
+                  TextFormField(
+                    controller: _passwordController,
+                    obscureText: true,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    style: const TextStyle(
+                      fontFamily: 'Outfit',
+                      fontWeight: FontWeight.w300,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Mot de passe',
+                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      errorStyle: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w300,
+                      ),
+                    ),
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Mot de passe requis' : null,
+                  ),
+                  const SizedBox(height: 14),
+                  // ALTCHA Widget
+                  AltchaWidget(
+                    key: ValueKey(_altchaWidgetVersion),
+                    altchaService: _altchaService,
+                    onPayloadChanged: (payload) {
+                      // Usar addPostFrameCallback pour éviter setState() pendant le build
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          setState(() {
+                            _altchaPayload = payload;
+                          });
+                        }
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  // Forgot password
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ForgotPasswordScreen(),
+                          ),
+                        );
+                      },
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Mot de passe oublié ?',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  // Login button
+                  ElevatedButton(
+                    onPressed: isLoading ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: isLoading
+                        ? SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                          )
+                        : const Text(
+                            'Connexion',
+                            style: TextStyle(
+                              fontFamily: 'Outfit',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
                             LoginMessageType.success => Colors.green.shade200,
                             LoginMessageType.warning => Colors.orange.shade200,
                             LoginMessageType.error => Colors.red.shade200,

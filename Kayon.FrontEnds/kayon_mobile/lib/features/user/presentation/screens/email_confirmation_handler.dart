@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:uni_links/uni_links.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/utils/confirmation_login_message_storage.dart';
 import '../../../login/presentation/screens/login_screen.dart';
 
 class EmailConfirmationHandler extends StatefulWidget {
@@ -75,6 +76,7 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
     required LoginMessageType type,
   }) async {
     if (!mounted) return;
+    await saveConfirmationLoginMessage(message: message, type: type.name);
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) =>
