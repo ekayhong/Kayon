@@ -1,11 +1,11 @@
 {
-    "name": "kayon_mobile",
-    "short_name": "kayon_mobile",
+    "name": "Kayon",
+    "short_name": "Kayon",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#1E293B",
+    "theme_color": "#3B82F6",
+    "description": "Hub digital des transactions immobilières.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
