@@ -48,26 +48,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
 
-    if (widget.initialMessage != null &&
-        widget.initialMessage!.trim().isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-
-        final backgroundColor = switch (widget.initialMessageType) {
-          LoginMessageType.success => Colors.green,
-          LoginMessageType.warning => Colors.orange,
-          LoginMessageType.error => Colors.red,
-        };
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(widget.initialMessage!),
-            backgroundColor: backgroundColor,
-          ),
-        );
-      });
-    }
-
     // Configurer Dio avec timeouts appropriés
     final dio = Dio(
       BaseOptions(
@@ -184,6 +164,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
+    final initialMessage = widget.initialMessage?.trim();
 
     final isLoading = authState.maybeWhen(
       loading: () => true,
@@ -210,6 +191,65 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       height: 80,
                     ),
                   ),
+                  if (initialMessage != null && initialMessage.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: switch (widget.initialMessageType) {
+                          LoginMessageType.success => Colors.green.shade50,
+                          LoginMessageType.warning => Colors.orange.shade50,
+                          LoginMessageType.error => Colors.red.shade50,
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: switch (widget.initialMessageType) {
+                            LoginMessageType.success => Colors.green.shade200,
+                            LoginMessageType.warning => Colors.orange.shade200,
+                            LoginMessageType.error => Colors.red.shade200,
+                          },
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            switch (widget.initialMessageType) {
+                              LoginMessageType.success => Icons.check_circle,
+                              LoginMessageType.warning =>
+                                Icons.warning_amber_rounded,
+                              LoginMessageType.error => Icons.error_outline,
+                            },
+                            size: 20,
+                            color: switch (widget.initialMessageType) {
+                              LoginMessageType.success => Colors.green,
+                              LoginMessageType.warning => Colors.orange,
+                              LoginMessageType.error => Colors.red,
+                            },
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              initialMessage,
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.35,
+                                color: switch (widget.initialMessageType) {
+                                  LoginMessageType.success => Colors.green[900],
+                                  LoginMessageType.warning =>
+                                    Colors.orange[900],
+                                  LoginMessageType.error => Colors.red[900],
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 48),
                   // Email field
                   TextFormField(
