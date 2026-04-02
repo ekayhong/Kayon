@@ -399,6 +399,11 @@ public class UserService : BaseMongoService<User>, IUserService
         return await _pendingUsers.Find(u => u.Email == email.ToLowerInvariant()).FirstOrDefaultAsync();
     }
 
+    public async Task<PendingUser?> GetPendingUserByConfirmationTokenAsync(string token)
+    {
+        return await _pendingUsers.Find(u => u.EmailConfirmationToken == token).FirstOrDefaultAsync();
+    }
+
     public async Task<bool> DeletePendingUserAsync(string id)
     {
         var result = await _pendingUsers.DeleteOneAsync(u => u.Id == id);

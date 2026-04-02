@@ -22,7 +22,6 @@ namespace Kayon.Api.Controllers
         private readonly ILogger<UsersController> _logger;
         private readonly IEmailService _emailService;
         private readonly IAltchaService _altchaService;
-        private static readonly Dictionary<string, (string userId, DateTime expiresAt)> _emailConfirmationTokens = new();
         private readonly int _tokenExpirationMinutes;
         private readonly string _frontendBaseUrl;
 
@@ -116,20 +115,14 @@ namespace Kayon.Api.Controllers
                     Phone = dto.Phone,
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, workFactor: 12),
                     Address = null,
-                    AltchaPayload = dto.AltchaPayload!
+                    AltchaPayload = dto.AltchaPayload!,
+                    EmailConfirmationToken = Guid.NewGuid().ToString("N"),
+                    EmailConfirmationTokenExpiresAt = DateTime.UtcNow.AddMinutes(_tokenExpirationMinutes)
                 };
                 var createdPending = await ((UserService)_userService).CreatePendingUserAsync(pendingUser);
 
-                // Générer un token de confirmation email
-                var confirmationToken = Guid.NewGuid().ToString("N");
-                var expiresAt = DateTime.UtcNow.AddMinutes(_tokenExpirationMinutes);
-                lock (_emailConfirmationTokens)
-                {
-                    _emailConfirmationTokens[confirmationToken] = (createdPending.Id, expiresAt);
-                }
-
                 // Générer le lien de confirmation
-                var confirmationLink = $"{_frontendBaseUrl.TrimEnd('/')}/confirm-email?token={confirmationToken}";
+                var confirmationLink = $"{_frontendBaseUrl.TrimEnd('/')}/confirm-email?token={createdPending.EmailConfirmationToken}";
                 var htmlBody = $"<p>Bienvenue !<br>Merci de confirmer votre adresse email en cliquant sur le lien suivant :<br><a href=\"{confirmationLink}\">Confirmer mon email</a><br>Ce lien est valable {_tokenExpirationMinutes} minutes.</p>";
 
                 bool emailSent = true;
@@ -176,34 +169,29 @@ namespace Kayon.Api.Controllers
                 return BadRequest(new { message = "Token manquant." });
             }
 
-            (string pendingUserId, DateTime expiresAt) tuple;
-            lock (_emailConfirmationTokens)
-            {
-                if (!_emailConfirmationTokens.TryGetValue(token, out tuple))
-                {
-                    _logger?.LogWarning("[CONFIRM EMAIL] Token invalide ou expiré: {Token}", token);
-                    return BadRequest(new { message = "Token invalide ou expiré." });
-                }
-                if (DateTime.UtcNow > tuple.expiresAt)
-                {
-                    _emailConfirmationTokens.Remove(token);
-                    _logger?.LogWarning("[CONFIRM EMAIL] Token expiré: {Token}", token);
-                    return BadRequest(new { message = "Token expiré." });
-                }
-                _logger?.LogInformation("[CONFIRM EMAIL] Token valide, suppression du token: {Token}", token);
-                _emailConfirmationTokens.Remove(token);
-            }
-
-            _logger?.LogInformation("[CONFIRM EMAIL] Recherche du PendingUser avec id: {PendingUserId}", tuple.pendingUserId);
-            var pendingUser = await ((UserService)_userService).GetPendingUserByIdAsync(tuple.pendingUserId);
+            var pendingUser = await ((UserService)_userService).GetPendingUserByConfirmationTokenAsync(token);
             if (pendingUser == null)
             {
-                _logger?.LogWarning("[CONFIRM EMAIL] PendingUser introuvable ou déjà confirmé: {PendingUserId}", tuple.pendingUserId);
-                return NotFound(new { message = "Demande d'inscription introuvable ou déjà confirmée." });
+                _logger?.LogWarning("[CONFIRM EMAIL] Token invalide: {Token}", token);
+                return BadRequest(new { message = "Token invalide ou expiré." });
+            }
+
+            if (!pendingUser.EmailConfirmationTokenExpiresAt.HasValue || DateTime.UtcNow > pendingUser.EmailConfirmationTokenExpiresAt.Value)
+            {
+                _logger?.LogWarning("[CONFIRM EMAIL] Token expiré pour pendingUser: {PendingUserId}", pendingUser.Id);
+                return BadRequest(new { message = "Token expiré." });
             }
 
             try
             {
+                var existingUser = await _userService.GetByEmailAsync(pendingUser.Email);
+                if (existingUser != null)
+                {
+                    _logger?.LogInformation("[CONFIRM EMAIL] Utilisateur déjà actif pour email: {Email}", pendingUser.Email);
+                    await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
+                    return Ok(new { message = "Votre compte est déjà actif. Vous pouvez vous connecter maintenant." });
+                }
+
                 _logger?.LogInformation("[CONFIRM EMAIL] Création du User réel pour email: {Email}", pendingUser.Email);
                 var user = new User
                 {
@@ -220,6 +208,12 @@ namespace Kayon.Api.Controllers
                 await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
                 _logger?.LogInformation("[CONFIRM EMAIL] PendingUser supprimé: {PendingUserId}", pendingUser.Id);
                 return Ok(new { message = "Votre compte a été activé avec succès !" });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger?.LogWarning(ex, "[CONFIRM EMAIL] Compte déjà existant pour pendingUserId: {PendingUserId}", pendingUser.Id);
+                await ((UserService)_userService).DeletePendingUserAsync(pendingUser.Id);
+                return Ok(new { message = "Votre compte est déjà actif. Vous pouvez vous connecter maintenant." });
             }
             catch (Exception ex)
             {
