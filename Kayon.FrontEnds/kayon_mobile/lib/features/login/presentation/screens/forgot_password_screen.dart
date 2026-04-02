@@ -224,6 +224,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Center(
+                              child: Image.asset(
+                                'assets/images/logo.png',
+                                width: 80,
+                                height: 80,
+                              ),
+                            ),
+                            const SizedBox(height: 32),
                             Text(
                               'Récupération sécurisée',
                               style: Theme.of(context).textTheme.headlineSmall
@@ -300,6 +308,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Center(
+                              child: Image.asset(
+                                'assets/images/logo.png',
+                                width: 80,
+                                height: 80,
+                              ),
+                            ),
+                            const SizedBox(height: 32),
                             Text(
                               'Définir un nouveau mot de passe',
                               style: Theme.of(context).textTheme.headlineSmall

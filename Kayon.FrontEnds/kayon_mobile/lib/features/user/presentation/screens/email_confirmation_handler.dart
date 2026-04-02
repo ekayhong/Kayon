@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:uni_links/uni_links.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_constants.dart';
@@ -18,10 +19,23 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
   bool _loading = true;
   String? _statusMessage;
   bool _success = false;
+  bool _alreadyActive = false;
+
+  bool _isAlreadyActiveMessage(String? message) {
+    if (message == null || message.trim().isEmpty) return false;
+    final normalized = message.toLowerCase();
+    return normalized.contains('deja') &&
+        (normalized.contains('confirm') || normalized.contains('active'));
+  }
 
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) {
+      _handleUri(Uri.base);
+      return;
+    }
+
     _handleInitialLink();
     _sub = uriLinkStream.listen((Uri? uri) {
       if (uri != null) _handleUri(uri);
@@ -52,17 +66,24 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
     setState(() {
       _loading = true;
       _statusMessage = null;
+      _alreadyActive = false;
     });
+
+    final baseUrl = ApiConstants.baseUrl.trim().replaceAll(RegExp(r'/$'), '');
+    final endpoint = baseUrl.isEmpty
+        ? '/api/users/confirm-email'
+        : baseUrl.endsWith('/api')
+        ? '$baseUrl/users/confirm-email'
+        : '$baseUrl/api/users/confirm-email';
+
     try {
       final dio = Dio();
-      final res = await dio.get(
-        '${ApiConstants.baseUrl}/api/users/confirm-email',
-        queryParameters: {'token': token},
-      );
+      final res = await dio.get(endpoint, queryParameters: {'token': token});
       if (res.statusCode == 200) {
         setState(() {
           _loading = false;
           _success = true;
+          _alreadyActive = false;
           _statusMessage = 'Votre email a été confirmé avec succès !';
         });
         await Future.delayed(const Duration(seconds: 2));
@@ -72,16 +93,46 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
           );
         }
       } else {
+        final responseMessage = res.data is Map<String, dynamic>
+            ? res.data['message'] as String?
+            : null;
+        final alreadyActive = _isAlreadyActiveMessage(responseMessage);
+
         setState(() {
           _loading = false;
-          _statusMessage =
-              res.data['message'] ?? 'Lien invalide ou déjà utilisé.';
+          _alreadyActive = alreadyActive;
+          _statusMessage = alreadyActive
+              ? 'Compte deja active. Connectez-vous pour continuer.'
+              : (responseMessage ?? 'Lien invalide ou deja utilise.');
         });
       }
-    } catch (e) {
+    } on DioException catch (e) {
+      final responseMessage = e.response?.data is Map<String, dynamic>
+          ? (e.response?.data['message'] as String?)
+          : null;
+
+      debugPrint(
+        '[EmailConfirm] Request failed: status=${e.response?.statusCode}, endpoint=$endpoint, error=${e.message}',
+      );
+
+      final alreadyActive = _isAlreadyActiveMessage(responseMessage);
+
       setState(() {
         _loading = false;
-        _statusMessage = 'Erreur réseau. Veuillez réessayer plus tard.';
+        _alreadyActive = alreadyActive;
+        _statusMessage = alreadyActive
+            ? 'Compte deja active. Connectez-vous pour continuer.'
+            : (responseMessage ??
+                  (e.type == DioExceptionType.connectionError ||
+                          e.type == DioExceptionType.connectionTimeout
+                      ? 'Erreur de connexion au serveur. Vérifiez votre connexion Internet.'
+                      : 'Lien invalide ou expiré.'));
+      });
+    } catch (_) {
+      setState(() {
+        _loading = false;
+        _alreadyActive = false;
+        _statusMessage = 'Erreur inattendue. Veuillez réessayer plus tard.';
       });
     }
   }
@@ -121,8 +172,14 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
                   const CircularProgressIndicator()
                 else ...[
                   Icon(
-                    _success ? Icons.check_circle : Icons.error_outline,
-                    color: _success ? Colors.green : Colors.red,
+                    _success
+                        ? Icons.check_circle
+                        : (_alreadyActive
+                              ? Icons.warning_amber_rounded
+                              : Icons.error_outline),
+                    color: _success
+                        ? Colors.green
+                        : (_alreadyActive ? Colors.orange : Colors.red),
                     size: 48,
                   ),
                   const SizedBox(height: 18),
@@ -131,11 +188,13 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
-                      color: _success ? Colors.green : Colors.red,
+                      color: _success
+                          ? Colors.green
+                          : (_alreadyActive ? Colors.orange : Colors.red),
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  if (!_success)
+                  if (!_success || _alreadyActive)
                     Padding(
                       padding: const EdgeInsets.only(top: 24),
                       child: ElevatedButton(
@@ -144,7 +203,7 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
                             builder: (_) => const LoginScreen(),
                           ),
                         ),
-                        child: const Text('Aller à la connexion'),
+                        child: const Text('Se connecter'),
                       ),
                     ),
                 ],
