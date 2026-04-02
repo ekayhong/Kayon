@@ -2,7 +2,7 @@
   "routes": [
     {
       "route": "/confirm-email",
-      "rewrite": "/index.html"
+      "rewrite": "/confirm-email.html"
     }
   ],
   "navigationFallback": {

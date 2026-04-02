@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,14 +19,11 @@ import '../features/social_media/presentation/screens/social_multidiffusion_scre
 import '../features/social_media/presentation/screens/social_post_editor_screen.dart';
 import '../core/ui/auth_guard.dart';
 import '../features/notification/presentation/services/notification_realtime_service.dart';
-import '../features/user/presentation/screens/email_confirmation_handler.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class KayonApp extends ConsumerStatefulWidget {
-  const KayonApp({super.key, this.initialUri});
-
-  final Uri? initialUri;
+  const KayonApp({super.key});
 
   static void setLocale(BuildContext context, Locale locale) {
     final state = context.findAncestorStateOfType<_KayonAppState>();
@@ -40,24 +36,9 @@ class KayonApp extends ConsumerStatefulWidget {
 
 class _KayonAppState extends ConsumerState<KayonApp> {
   Locale? _locale;
-  late final Uri _initialUri;
-  late final String _initialRoute;
-
-  @override
-  void initState() {
-    super.initState();
-    _initialUri = widget.initialUri ?? (kIsWeb ? Uri.base : Uri(path: '/'));
-    final path = _initialUri.path.toLowerCase();
-    _initialRoute =
-        (path == '/confirm-email' || path == '/confirm-email.html')
-            ? '/confirm-email'
-            : '/';
-  }
 
   void _setLocale(Locale locale) {
-    setState(() {
-      _locale = locale;
-    });
+    setState(() => _locale = locale);
   }
 
   @override
@@ -81,7 +62,7 @@ class _KayonAppState extends ConsumerState<KayonApp> {
         themeMode: themeMode,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        initialRoute: _initialRoute,
+        initialRoute: '/',
         routes: {
           '/login': (context) => const LoginScreen(),
           '/forgot-password': (context) => const ForgotPasswordScreen(),
@@ -99,13 +80,6 @@ class _KayonAppState extends ConsumerState<KayonApp> {
           '/social/calendar': (context) => const SocialCalendarScreen(),
         },
         onGenerateRoute: (settings) {
-          if (settings.name == '/confirm-email' ||
-              settings.name == '/confirm-email.html') {
-            return MaterialPageRoute(
-              builder: (_) => EmailConfirmationHandler(initialUri: _initialUri),
-              settings: settings,
-            );
-          }
           if (settings.name == '/property-detail') {
             final propertyId = settings.arguments is String
                 ? settings.arguments as String
