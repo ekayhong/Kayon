@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../login/presentation/screens/login_screen.dart';
+import '../../user/presentation/screens/email_confirmation_handler.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -36,6 +38,17 @@ class _SplashScreenState extends State<SplashScreen>
   void _navigate() async {
     await Future.delayed(const Duration(seconds: 3));
     if (!mounted) return;
+
+    if (kIsWeb) {
+      final path = Uri.base.path.toLowerCase();
+      if (path == '/confirm-email' || path == '/confirm-email.html') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const EmailConfirmationHandler()),
+        );
+        return;
+      }
+    }
+
     Navigator.of(
       context,
     ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
