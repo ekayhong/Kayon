@@ -134,7 +134,12 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
         : '$baseUrl/api/users/confirm-email';
 
     try {
-      final dio = Dio();
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 40),
+          receiveTimeout: const Duration(seconds: 40),
+        ),
+      );
       final res = await dio.get(endpoint, queryParameters: {'token': token});
       if (res.statusCode == 200) {
         final responseMessage = _extractResponseMessage(res.data);
@@ -193,13 +198,11 @@ class _EmailConfirmationHandlerState extends State<EmailConfirmationHandler> {
                       : _invalidLinkMessage()));
       });
 
-      if (alreadyActive) {
-        await Future.delayed(const Duration(seconds: 2));
-        await _goToLogin(
-          message: _statusMessage ?? _alreadyActiveMessage(),
-          type: LoginMessageType.warning,
-        );
-      }
+      await Future.delayed(const Duration(seconds: 3));
+      await _goToLogin(
+        message: _statusMessage ?? _invalidLinkMessage(),
+        type: alreadyActive ? LoginMessageType.warning : LoginMessageType.error,
+      );
     } catch (_) {
       setState(() {
         _loading = false;
