@@ -38,6 +38,19 @@ class KayonApp extends ConsumerStatefulWidget {
 
 class _KayonAppState extends ConsumerState<KayonApp> {
   Locale? _locale;
+  late final Uri _initialUri;
+  late final String _initialRoute;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialUri = kIsWeb ? Uri.base : Uri(path: '/');
+    final path = _initialUri.path.toLowerCase();
+    _initialRoute =
+        (path == '/confirm-email' || path == '/confirm-email.html')
+            ? '/confirm-email'
+            : '/';
+  }
 
   void _setLocale(Locale locale) {
     setState(() {
@@ -66,17 +79,7 @@ class _KayonAppState extends ConsumerState<KayonApp> {
         themeMode: themeMode,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        initialRoute: kIsWeb
-            ? () {
-                final path = Uri.base.path.toLowerCase();
-                if (path == '/confirm-email' ||
-                    path == '/confirm-email.html') {
-                  return '/confirm-email';
-                }
-                return '/';
-              }()
-            : '/',
-        home: const SplashScreen(),
+        initialRoute: _initialRoute,
         routes: {
           '/login': (context) => const LoginScreen(),
           '/forgot-password': (context) => const ForgotPasswordScreen(),
@@ -96,9 +99,8 @@ class _KayonAppState extends ConsumerState<KayonApp> {
         onGenerateRoute: (settings) {
           if (settings.name == '/confirm-email' ||
               settings.name == '/confirm-email.html') {
-            final uri = kIsWeb ? Uri.base : null;
             return MaterialPageRoute(
-              builder: (_) => EmailConfirmationHandler(initialUri: uri),
+              builder: (_) => EmailConfirmationHandler(initialUri: _initialUri),
               settings: settings,
             );
           }
@@ -139,9 +141,10 @@ class _KayonAppState extends ConsumerState<KayonApp> {
               settings: settings,
             );
           }
-          if (settings.name == Navigator.defaultRouteName) {
+          if (settings.name == Navigator.defaultRouteName ||
+              settings.name == '/') {
             return MaterialPageRoute(
-              builder: (context) => const SplashScreen(),
+              builder: (_) => const SplashScreen(),
               settings: settings,
             );
           }
