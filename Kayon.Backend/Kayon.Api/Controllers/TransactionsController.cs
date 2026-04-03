@@ -21,9 +21,9 @@ public class TransactionsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetTransactions([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] StatutPipeline? statut = null)
     {
-        var agenceId = User.FindFirst("AgencyId")?.Value;
+        var agenceId = User.FindFirst("agencyId")?.Value;
         if (string.IsNullOrEmpty(agenceId))
-            return BadRequest("AgencyId manquant");
+            return BadRequest("agencyId manquant");
 
         var result = await _transactionService.GetTransactionsAsync(agenceId, page, pageSize, statut);
         
@@ -70,11 +70,11 @@ public class TransactionsController : ControllerBase
         
         try
         {
-            var agenceId = User.FindFirst("AgencyId")?.Value;
+            var agenceId = User.FindFirst("agencyId")?.Value;
             if (string.IsNullOrEmpty(agenceId))
             {
-                Console.WriteLine("❌ AgencyId manquant dans le token");
-                return BadRequest("AgencyId manquant");
+                Console.WriteLine("❌ agencyId manquant dans le token");
+                return BadRequest("agencyId manquant");
             }
 
             Console.WriteLine($"📥 Creating transaction: {transaction.Reference}");
