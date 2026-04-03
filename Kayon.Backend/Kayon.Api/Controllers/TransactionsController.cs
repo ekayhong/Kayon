@@ -13,19 +13,28 @@ public class TransactionsController : ControllerBase
 {
     private readonly ITransactionService _transactionService;
     private readonly IUserService _userService;
+    private readonly ILogger<TransactionsController> _logger;
 
-    public TransactionsController(ITransactionService transactionService, IUserService userService)
+    public TransactionsController(ITransactionService transactionService, IUserService userService, ILogger<TransactionsController> logger)
     {
         _transactionService = transactionService;
         _userService = userService;
+        _logger = logger;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetTransactions([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] StatutPipeline? statut = null)
     {
+        _logger.LogInformation("GET /api/transactions requested with page={Page}, pageSize={PageSize}, statut={Statut}", page, pageSize, statut);
+
         var agenceId = await ResolveAgencyIdAsync();
         if (string.IsNullOrEmpty(agenceId))
+        {
+            _logger.LogWarning("Unable to resolve agencyId for GET /api/transactions");
             return BadRequest("agencyId manquant");
+        }
+
+        _logger.LogInformation("Resolved agencyId {AgencyId} for GET /api/transactions", agenceId);
 
         var result = await _transactionService.GetTransactionsAsync(agenceId, page, pageSize, statut);
         
@@ -72,9 +81,12 @@ public class TransactionsController : ControllerBase
         
         try
         {
+            _logger.LogInformation("POST /api/transactions requested");
+
             var agenceId = await ResolveAgencyIdAsync();
             if (string.IsNullOrEmpty(agenceId))
             {
+                _logger.LogWarning("Unable to resolve agencyId for POST /api/transactions");
                 Console.WriteLine("❌ agencyId manquant dans le token");
                 return BadRequest("agencyId manquant");
             }
@@ -104,13 +116,27 @@ public class TransactionsController : ControllerBase
             ?? User.FindFirst("agency_id")?.Value;
 
         if (!string.IsNullOrWhiteSpace(agencyId))
+        {
+            _logger.LogDebug("agencyId resolved from token claim: {AgencyId}", agencyId);
             return agencyId;
+        }
 
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrWhiteSpace(userId))
+        {
+            _logger.LogWarning("No agencyId claim found and NameIdentifier is missing in the JWT");
             return null;
+        }
 
-        return await _userService.GetUserPrimaryAgencyIdAsync(userId);
+        _logger.LogDebug("No agencyId claim found, falling back to primary agency lookup for user {UserId}", userId);
+
+        var primaryAgencyId = await _userService.GetUserPrimaryAgencyIdAsync(userId);
+        if (string.IsNullOrWhiteSpace(primaryAgencyId))
+            _logger.LogWarning("Primary agency lookup returned no result for user {UserId}", userId);
+        else
+            _logger.LogInformation("Primary agency lookup resolved agencyId {AgencyId} for user {UserId}", primaryAgencyId, userId);
+
+        return primaryAgencyId;
     }
 
     [HttpPut("{id}")]
