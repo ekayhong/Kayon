@@ -11,13 +11,62 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   NotificationRepositoryImpl({required Dio dio}) : _dio = dio;
 
+  bool _isTimeout(DioException e) {
+    return e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.sendTimeout;
+  }
+
+  Future<Response<dynamic>> _getWithRetry(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final options = Options(
+      connectTimeout: ApiConstants.notificationsConnectTimeout,
+      receiveTimeout: ApiConstants.notificationsReceiveTimeout,
+    );
+    const retryDelays = <Duration>[
+      Duration(seconds: 1),
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+    ];
+
+    DioException? lastTimeoutError;
+
+    for (var attempt = 0; attempt <= retryDelays.length; attempt++) {
+      try {
+        return await _dio.get(
+          path,
+          queryParameters: queryParameters,
+          options: options,
+        );
+      } on DioException catch (e) {
+        if (!_isTimeout(e)) rethrow;
+        lastTimeoutError = e;
+
+        if (attempt == retryDelays.length) {
+          break;
+        }
+
+        await Future<void>.delayed(retryDelays[attempt]);
+      }
+    }
+
+    throw lastTimeoutError ??
+        DioException(
+          requestOptions: RequestOptions(path: path),
+          type: DioExceptionType.unknown,
+          error: 'Unknown notification timeout error',
+        );
+  }
+
   @override
   Future<NotificationPage> getNotifications({
     int page = 1,
     int pageSize = 20,
     bool unreadOnly = false,
   }) async {
-    final response = await _dio.get(
+    final response = await _getWithRetry(
       ApiConstants.notificationsEndpoint,
       queryParameters: {
         'page': page,
@@ -48,7 +97,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   Future<int> getUnreadCount() async {
-    final response = await _dio.get(
+    final response = await _getWithRetry(
       ApiConstants.notificationsUnreadCountEndpoint,
     );
     final data = response.data as Map<String, dynamic>;

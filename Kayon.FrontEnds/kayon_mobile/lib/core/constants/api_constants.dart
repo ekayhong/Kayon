@@ -1,25 +1,160 @@
 /// API Configuration Constants
 library;
 
+import 'package:flutter/foundation.dart';
+
 class ApiConstants {
-  // Docker API URL - change to your Docker host IP if needed
-  // static const String baseUrl = 'http://10.0.0.222:5000/api';
-  static const String baseUrl = String.fromEnvironment(
+  // Global overrides (all platforms)
+  static const String _apiBaseUrlOverride = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.0.222:8080',
+    defaultValue: '',
   );
-  static const String billingBaseUrl = String.fromEnvironment(
+  static const String _billingBaseUrlOverride = String.fromEnvironment(
     'BILLING_BASE_URL',
-    defaultValue: 'http://10.0.0.222:8081',
+    defaultValue: '',
   );
-  static const String documentsBaseUrl = String.fromEnvironment(
+  static const String _documentsBaseUrlOverride = String.fromEnvironment(
     'DOCUMENTS_BASE_URL',
-    defaultValue: 'http://10.0.0.222:8083/api',
+    defaultValue: '',
   );
-  static const String socialBaseUrl = String.fromEnvironment(
+  static const String _socialBaseUrlOverride = String.fromEnvironment(
     'SOCIAL_BASE_URL',
-    defaultValue: 'http://10.0.0.222:8084/api',
+    defaultValue: '',
   );
+
+  // Per-platform overrides
+  static const String _apiBaseUrlWeb = String.fromEnvironment(
+    'API_BASE_URL_WEB',
+    defaultValue: '',
+  );
+  static const String _apiBaseUrlAndroid = String.fromEnvironment(
+    'API_BASE_URL_ANDROID',
+    defaultValue: '',
+  );
+  static const String _apiBaseUrlIos = String.fromEnvironment(
+    'API_BASE_URL_IOS',
+    defaultValue: '',
+  );
+
+  static const String _billingBaseUrlWeb = String.fromEnvironment(
+    'BILLING_BASE_URL_WEB',
+    defaultValue: '',
+  );
+  static const String _billingBaseUrlAndroid = String.fromEnvironment(
+    'BILLING_BASE_URL_ANDROID',
+    defaultValue: '',
+  );
+  static const String _billingBaseUrlIos = String.fromEnvironment(
+    'BILLING_BASE_URL_IOS',
+    defaultValue: '',
+  );
+
+  static const String _documentsBaseUrlWeb = String.fromEnvironment(
+    'DOCUMENTS_BASE_URL_WEB',
+    defaultValue: '',
+  );
+  static const String _documentsBaseUrlAndroid = String.fromEnvironment(
+    'DOCUMENTS_BASE_URL_ANDROID',
+    defaultValue: '',
+  );
+  static const String _documentsBaseUrlIos = String.fromEnvironment(
+    'DOCUMENTS_BASE_URL_IOS',
+    defaultValue: '',
+  );
+
+  static const String _socialBaseUrlWeb = String.fromEnvironment(
+    'SOCIAL_BASE_URL_WEB',
+    defaultValue: '',
+  );
+  static const String _socialBaseUrlAndroid = String.fromEnvironment(
+    'SOCIAL_BASE_URL_ANDROID',
+    defaultValue: '',
+  );
+  static const String _socialBaseUrlIos = String.fromEnvironment(
+    'SOCIAL_BASE_URL_IOS',
+    defaultValue: '',
+  );
+
+  static String get baseUrl => _resolveBaseUrl(
+    globalOverride: _apiBaseUrlOverride,
+    webOverride: _apiBaseUrlWeb,
+    androidOverride: _apiBaseUrlAndroid,
+    iosOverride: _apiBaseUrlIos,
+    webDefault: _webDefault(port: 8080),
+    androidDefault: 'http://10.0.2.2:8080',
+    iosDefault: 'http://localhost:8080',
+    otherDefault: 'http://localhost:8080',
+  );
+
+  static String get billingBaseUrl => _resolveBaseUrl(
+    globalOverride: _billingBaseUrlOverride,
+    webOverride: _billingBaseUrlWeb,
+    androidOverride: _billingBaseUrlAndroid,
+    iosOverride: _billingBaseUrlIos,
+    webDefault: _webDefault(port: 8081),
+    androidDefault: 'http://10.0.2.2:8081',
+    iosDefault: 'http://localhost:8081',
+    otherDefault: 'http://localhost:8081',
+  );
+
+  static String get documentsBaseUrl => _resolveBaseUrl(
+    globalOverride: _documentsBaseUrlOverride,
+    webOverride: _documentsBaseUrlWeb,
+    androidOverride: _documentsBaseUrlAndroid,
+    iosOverride: _documentsBaseUrlIos,
+    webDefault: _webDefault(port: 8083, suffix: '/api'),
+    androidDefault: 'http://10.0.2.2:8083/api',
+    iosDefault: 'http://localhost:8083/api',
+    otherDefault: 'http://localhost:8083/api',
+  );
+
+  static String get socialBaseUrl => _resolveBaseUrl(
+    globalOverride: _socialBaseUrlOverride,
+    webOverride: _socialBaseUrlWeb,
+    androidOverride: _socialBaseUrlAndroid,
+    iosOverride: _socialBaseUrlIos,
+    webDefault: _webDefault(port: 8084, suffix: '/api'),
+    androidDefault: 'http://10.0.2.2:8084/api',
+    iosDefault: 'http://localhost:8084/api',
+    otherDefault: 'http://localhost:8084/api',
+  );
+
+  static String _resolveBaseUrl({
+    required String globalOverride,
+    required String webOverride,
+    required String androidOverride,
+    required String iosOverride,
+    required String webDefault,
+    required String androidDefault,
+    required String iosDefault,
+    required String otherDefault,
+  }) {
+    final global = globalOverride.trim();
+    if (global.isNotEmpty) return global;
+
+    if (kIsWeb) {
+      final web = webOverride.trim();
+      return web.isNotEmpty ? web : webDefault;
+    }
+
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        final android = androidOverride.trim();
+        return android.isNotEmpty ? android : androidDefault;
+      case TargetPlatform.iOS:
+        final ios = iosOverride.trim();
+        return ios.isNotEmpty ? ios : iosDefault;
+      default:
+        return otherDefault;
+    }
+  }
+
+  static String _webDefault({required int port, String suffix = ''}) {
+    final origin = Uri.base;
+    final scheme = origin.scheme == 'https' ? 'https' : 'http';
+    final host = origin.host.isNotEmpty ? origin.host : 'localhost';
+    return '$scheme://$host:$port$suffix';
+  }
 
   // Auth endpoints
   static const String loginEndpoint = '/auth/login';
@@ -109,6 +244,10 @@ class ApiConstants {
 
   // Request timeout
   static const Duration timeout = Duration(seconds: 30);
+
+  // Notifications endpoints can be slower on cold backends/proxies.
+  static const Duration notificationsConnectTimeout = Duration(seconds: 45);
+  static const Duration notificationsReceiveTimeout = Duration(seconds: 45);
 
   // Headers
   static const Map<String, String> defaultHeaders = {

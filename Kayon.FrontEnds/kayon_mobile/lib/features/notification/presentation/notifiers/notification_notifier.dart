@@ -1,5 +1,6 @@
 library;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'dart:async';
@@ -7,6 +8,8 @@ import 'dart:async';
 import '../../data/models/app_notification_model.dart';
 import '../../domain/repositories/notification_repository.dart';
 import '../services/notification_realtime_service.dart';
+
+enum NotificationNetworkStatus { idle, loading, unavailable, restored }
 
 class NotificationNotifier extends ChangeNotifier {
   final NotificationRepository _repository;
@@ -28,6 +31,8 @@ class NotificationNotifier extends ChangeNotifier {
   String? _error;
   int _currentPage = 1;
   bool _hasMore = true;
+  NotificationNetworkStatus _networkStatus = NotificationNetworkStatus.idle;
+  Timer? _restoredStatusTimer;
 
   StreamSubscription<AppNotification>? _realtimeSubscription;
 
@@ -37,6 +42,7 @@ class NotificationNotifier extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get hasMore => _hasMore;
+  NotificationNetworkStatus get networkStatus => _networkStatus;
 
   void _init() {
     // Listen to real-time notifications
@@ -44,9 +50,13 @@ class NotificationNotifier extends ChangeNotifier {
       _handleRealtimeNotification,
     );
 
-    // Initial load
-    loadNotifications();
-    loadUnreadCount();
+    // Initial load (sequential to avoid parallel timeouts on slow networks)
+    unawaited(_bootstrapInitialLoad());
+  }
+
+  Future<void> _bootstrapInitialLoad() async {
+    await loadNotifications(refresh: true);
+    await loadUnreadCount();
   }
 
   void _handleRealtimeNotification(AppNotification notification) {
@@ -77,6 +87,7 @@ class NotificationNotifier extends ChangeNotifier {
 
     _isLoading = true;
     _error = null;
+    _networkStatus = NotificationNetworkStatus.loading;
     notifyListeners();
 
     try {
@@ -95,11 +106,23 @@ class NotificationNotifier extends ChangeNotifier {
       _hasMore = _notifications.length < page.totalCount;
       _currentPage++;
 
+      _markNetworkRestoredIfNeeded();
+
       debugPrint(
         '[NotificationNotifier] Loaded ${page.items.length} notifications',
       );
     } catch (e) {
-      _error = e.toString();
+      if (e is DioException &&
+          (e.type == DioExceptionType.connectionTimeout ||
+              e.type == DioExceptionType.receiveTimeout ||
+              e.type == DioExceptionType.sendTimeout)) {
+        _error =
+            'Le service de notifications ne repond pas pour le moment. Reessayez dans quelques instants.';
+        _networkStatus = NotificationNetworkStatus.unavailable;
+      } else {
+        _error = e.toString();
+        _networkStatus = NotificationNetworkStatus.unavailable;
+      }
       debugPrint('[NotificationNotifier] Error loading notifications: $e');
     } finally {
       _isLoading = false;
@@ -117,11 +140,28 @@ class NotificationNotifier extends ChangeNotifier {
   Future<void> loadUnreadCount() async {
     try {
       _unreadCount = await _repository.getUnreadCount();
+      _markNetworkRestoredIfNeeded();
       debugPrint('[NotificationNotifier] Unread count: $_unreadCount');
       notifyListeners();
     } catch (e) {
+      _networkStatus = NotificationNetworkStatus.unavailable;
       debugPrint('[NotificationNotifier] Error loading unread count: $e');
+      notifyListeners();
     }
+  }
+
+  void _markNetworkRestoredIfNeeded() {
+    _restoredStatusTimer?.cancel();
+    if (_networkStatus == NotificationNetworkStatus.unavailable) {
+      _networkStatus = NotificationNetworkStatus.restored;
+      _restoredStatusTimer = Timer(const Duration(seconds: 4), () {
+        _networkStatus = NotificationNetworkStatus.idle;
+        notifyListeners();
+      });
+      return;
+    }
+
+    _networkStatus = NotificationNetworkStatus.idle;
   }
 
   /// Mark a notification as read
@@ -185,6 +225,7 @@ class NotificationNotifier extends ChangeNotifier {
 
   @override
   void dispose() {
+    _restoredStatusTimer?.cancel();
     _realtimeSubscription?.cancel();
     super.dispose();
   }

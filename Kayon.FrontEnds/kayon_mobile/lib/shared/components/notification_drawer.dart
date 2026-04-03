@@ -47,6 +47,7 @@ class _NotificationDrawerState extends State<NotificationDrawer> {
     final notifications = _notifier.notifications;
     final unreadCount = _notifier.unreadCount;
     final isLoading = _notifier.isLoading;
+    final networkStatus = _notifier.networkStatus;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -106,6 +107,20 @@ class _NotificationDrawerState extends State<NotificationDrawer> {
                 ),
               ),
               const Divider(),
+              if (networkStatus != NotificationNetworkStatus.idle)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: _NotificationNetworkStatusBanner(
+                    status: networkStatus,
+                    onRetry: () {
+                      _notifier.loadNotifications(refresh: true);
+                      _notifier.loadUnreadCount();
+                    },
+                  ),
+                ),
               // List
               Expanded(
                 child: isLoading && notifications.isEmpty
@@ -168,6 +183,66 @@ class _NotificationDrawerState extends State<NotificationDrawer> {
           ),
         );
       },
+    );
+  }
+}
+
+class _NotificationNetworkStatusBanner extends StatelessWidget {
+  final NotificationNetworkStatus status;
+  final VoidCallback onRetry;
+
+  const _NotificationNetworkStatusBanner({
+    required this.status,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    IconData icon;
+    Color color;
+    String message;
+
+    switch (status) {
+      case NotificationNetworkStatus.loading:
+        icon = Icons.sync;
+        color = Colors.blue;
+        message = 'Connexion au service de notifications...';
+        break;
+      case NotificationNetworkStatus.unavailable:
+        icon = Icons.wifi_off;
+        color = Colors.red;
+        message = 'Service notifications indisponible';
+        break;
+      case NotificationNetworkStatus.restored:
+        icon = Icons.cloud_done;
+        color = Colors.green;
+        message = 'Service notifications retabli';
+        break;
+      case NotificationNetworkStatus.idle:
+        return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: color, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (status == NotificationNetworkStatus.unavailable)
+            TextButton(onPressed: onRetry, child: const Text('Reessayer')),
+        ],
+      ),
     );
   }
 }
