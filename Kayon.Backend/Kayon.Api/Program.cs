@@ -14,7 +14,6 @@ using Microsoft.Extensions.FileProviders;
 using Kayon.Api.Configurations;
 using Kayon.Api.Services;
 using Kayon.Api.Services.Migrations;
-using Kayon.Api.Migrations;
 using Kayon.Api.Hubs;
 using Kayon.Api.Localization;
 using FluentValidation;
