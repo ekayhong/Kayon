@@ -2,6 +2,7 @@
 // Hérite de BaseMongoService et ajoute des méthodes spécifiques aux utilisateurs
 
 using MongoDB.Driver;
+using MongoDB.Bson;
 using Kayon.Api.Models;
 using Kayon.Api.Configurations;
 using BCrypt.Net;
@@ -362,17 +363,62 @@ public class UserService : BaseMongoService<User>, IUserService
     /// </summary>
     public async Task<string?> GetUserPrimaryAgencyIdAsync(string userId)
     {
-        var filter = Builders<UserAgency>.Filter.And(
+        // 1) Preferred path: active user-agency association.
+        var activeFilter = Builders<UserAgency>.Filter.And(
             Builders<UserAgency>.Filter.Eq(ua => ua.UserId, userId),
             Builders<UserAgency>.Filter.Eq(ua => ua.IsActive, true)
         );
 
         var userAgency = await _userAgencies
-            .Find(filter)
+            .Find(activeFilter)
             .Sort(Builders<UserAgency>.Sort.Descending(ua => ua.JoinedAt))
             .FirstOrDefaultAsync();
 
-        return userAgency?.AgencyId;
+        if (!string.IsNullOrWhiteSpace(userAgency?.AgencyId))
+            return userAgency.AgencyId;
+
+        // 2) Legacy/inconsistent data fallback: any user-agency association.
+        var anyLinkFilter = Builders<UserAgency>.Filter.Eq(ua => ua.UserId, userId);
+        var anyUserAgency = await _userAgencies
+            .Find(anyLinkFilter)
+            .Sort(
+                Builders<UserAgency>.Sort
+                    .Descending(ua => ua.IsActive)
+                    .Descending(ua => ua.JoinedAt)
+            )
+            .FirstOrDefaultAsync();
+
+        if (!string.IsNullOrWhiteSpace(anyUserAgency?.AgencyId))
+            return anyUserAgency.AgencyId;
+
+        // 3) Legacy users documents may still carry an agency field directly.
+        if (!ObjectId.TryParse(userId, out var userObjectId))
+            return null;
+
+        var usersCollection = _database.GetCollection<BsonDocument>(MongoDbSettings.Collections.Users);
+        var userDoc = await usersCollection
+            .Find(new BsonDocument("_id", userObjectId))
+            .FirstOrDefaultAsync();
+
+        if (userDoc is null)
+            return null;
+
+        static string? ReadAgencyId(BsonDocument doc, string fieldName)
+        {
+            if (!doc.TryGetValue(fieldName, out var value) || value.IsBsonNull)
+                return null;
+
+            return value.BsonType switch
+            {
+                BsonType.ObjectId => value.AsObjectId.ToString(),
+                BsonType.String => value.AsString,
+                _ => null
+            };
+        }
+
+        return ReadAgencyId(userDoc, "agencyId")
+            ?? ReadAgencyId(userDoc, "AgencyId")
+            ?? ReadAgencyId(userDoc, "agenceId");
     }
 
     #endregion

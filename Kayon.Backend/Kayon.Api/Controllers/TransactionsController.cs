@@ -30,8 +30,14 @@ public class TransactionsController : ControllerBase
         var agenceId = await ResolveAgencyIdAsync();
         if (string.IsNullOrEmpty(agenceId))
         {
-            _logger.LogWarning("Unable to resolve agencyId for GET /api/transactions");
-            return BadRequest("agencyId manquant");
+            _logger.LogInformation("No agency resolved for GET /api/transactions, returning empty result");
+            return Ok(new PagedResult<Transaction>
+            {
+                Items = new List<Transaction>(),
+                TotalCount = 0,
+                Page = page,
+                PageSize = pageSize
+            });
         }
 
         _logger.LogInformation("Resolved agencyId {AgencyId} for GET /api/transactions", agenceId);
@@ -86,9 +92,8 @@ public class TransactionsController : ControllerBase
             var agenceId = await ResolveAgencyIdAsync();
             if (string.IsNullOrEmpty(agenceId))
             {
-                _logger.LogWarning("Unable to resolve agencyId for POST /api/transactions");
-                Console.WriteLine("❌ agencyId manquant dans le token");
-                return BadRequest("agencyId manquant");
+                _logger.LogInformation("No agency resolved for POST /api/transactions, returning empty response");
+                return NoContent();
             }
 
             Console.WriteLine($"📥 Creating transaction: {transaction.Reference}");
