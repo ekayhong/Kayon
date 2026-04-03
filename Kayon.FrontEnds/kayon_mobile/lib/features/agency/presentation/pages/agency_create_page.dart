@@ -441,9 +441,12 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
               labelText: 'Nom légal *',
               hintText: 'Ex: Agence Immobilière Dupont',
             ),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Nom légal obligatoire'
-                : null,
+            validator: (v) {
+              if (_step != 0 && _step != 2) return null;
+              return (v == null || v.trim().isEmpty)
+                  ? 'Nom légal obligatoire'
+                  : null;
+            },
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -455,6 +458,7 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
             keyboardType: TextInputType.number,
             maxLength: 9,
             validator: (v) {
+              if (_step != 0 && _step != 2) return null;
               if (v == null || v.trim().isEmpty) {
                 return 'SIREN obligatoire';
               }
@@ -528,6 +532,7 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
             ),
             keyboardType: TextInputType.emailAddress,
             validator: (v) {
+              if (_step < 1) return null;
               if (v == null || v.trim().isEmpty) {
                 return 'Email obligatoire';
               }
@@ -545,9 +550,12 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
               hintText: '+33 1 23 45 67 89',
             ),
             keyboardType: TextInputType.phone,
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Téléphone obligatoire'
-                : null,
+            validator: (v) {
+              if (_step < 1) return null;
+              return (v == null || v.trim().isEmpty)
+                  ? 'Téléphone obligatoire'
+                  : null;
+            },
           ),
           const SizedBox(height: 16),
           TextFormField(
