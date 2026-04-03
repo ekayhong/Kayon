@@ -12,16 +12,18 @@ namespace Kayon.Api.Controllers;
 public class TransactionsController : ControllerBase
 {
     private readonly ITransactionService _transactionService;
+    private readonly IUserService _userService;
 
-    public TransactionsController(ITransactionService transactionService)
+    public TransactionsController(ITransactionService transactionService, IUserService userService)
     {
         _transactionService = transactionService;
+        _userService = userService;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetTransactions([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] StatutPipeline? statut = null)
     {
-        var agenceId = User.FindFirst("agencyId")?.Value;
+        var agenceId = await ResolveAgencyIdAsync();
         if (string.IsNullOrEmpty(agenceId))
             return BadRequest("agencyId manquant");
 
@@ -70,7 +72,7 @@ public class TransactionsController : ControllerBase
         
         try
         {
-            var agenceId = User.FindFirst("agencyId")?.Value;
+            var agenceId = await ResolveAgencyIdAsync();
             if (string.IsNullOrEmpty(agenceId))
             {
                 Console.WriteLine("❌ agencyId manquant dans le token");
@@ -93,6 +95,22 @@ public class TransactionsController : ControllerBase
             Console.WriteLine($"   Stack: {ex.StackTrace}");
             return BadRequest(new { error = ex.Message, details = ex.InnerException?.Message });
         }
+    }
+
+    private async Task<string?> ResolveAgencyIdAsync()
+    {
+        var agencyId = User.FindFirst("agencyId")?.Value
+            ?? User.FindFirst("AgencyId")?.Value
+            ?? User.FindFirst("agency_id")?.Value;
+
+        if (!string.IsNullOrWhiteSpace(agencyId))
+            return agencyId;
+
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+            return null;
+
+        return await _userService.GetUserPrimaryAgencyIdAsync(userId);
     }
 
     [HttpPut("{id}")]
