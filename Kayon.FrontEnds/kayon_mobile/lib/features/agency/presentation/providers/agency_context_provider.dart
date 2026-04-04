@@ -26,7 +26,17 @@ final currentAgencyProvider = NotifierProvider<CurrentAgencyNotifier, String?>(
 
 class CurrentAgencyNotifier extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    // Auto-select if only one agency
+    ref.listen(userAgenciesProvider, (_, next) {
+      next.whenData((agencies) {
+        if (agencies.length == 1 && state == null) {
+          state = agencies.first.id;
+        }
+      });
+    });
+    return null;
+  }
 
   /// Sélectionne une agence spécifique
   void selectAgency(String? agencyId) {
