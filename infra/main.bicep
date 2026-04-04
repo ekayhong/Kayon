@@ -51,6 +51,7 @@ param facebookAppId string = '929879046319728'
 param stripeSuccessUrl string = 'https://kayon.app/stripe/success'
 param stripeCancelUrl string = 'https://kayon.app/stripe/cancel'
 param facebookRedirectUri string = 'https://kayon.app/oauth/facebook/callback'
+param frontendBaseUrl string = 'https://victorious-ground-0ac51e403.4.azurestaticapps.net'
 
 @description('Email pour les alertes budget (obligatoire)')
 param alertEmail string
@@ -108,6 +109,10 @@ module storage 'modules/storage.bicep' = {
     location: location
     storageName: storageName
     tags: commonTags
+    allowedOrigins: [
+      frontendBaseUrl
+      'http://localhost:8085'
+    ]
   }
 }
 
