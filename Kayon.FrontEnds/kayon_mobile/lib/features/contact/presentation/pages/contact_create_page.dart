@@ -238,15 +238,6 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                         reference:
                             _reservedContactCode ?? 'Référence à générer',
                         compact: true,
-                        foregroundColor: Theme.of(
-                          context,
-                        ).appBarTheme.foregroundColor,
-                        backgroundColor: Theme.of(
-                          context,
-                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.12),
-                        borderColor: Theme.of(
-                          context,
-                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.18),
                       ),
               ),
           ],
