@@ -859,7 +859,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     // Fallback: auto-select if only one agency and provider not yet resolved
     if (currentAgencyId == null && widget.property == null) {
       final agenciesAsync = ref.read(userAgenciesProvider);
-      final agencies = agenciesAsync.valueOrNull;
+      final agencies = agenciesAsync.asData?.value;
       if (agencies != null && agencies.length == 1) {
         currentAgencyId = agencies.first.id;
         ref.read(currentAgencyProvider.notifier).selectAgency(currentAgencyId);
