@@ -220,7 +220,37 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nouveau contact'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Nouveau contact'),
+            if (currentAgencyId != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _isReservingReference
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : ContactReferenceBadge(
+                        reference:
+                            _reservedContactCode ?? 'Référence à générer',
+                        compact: true,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.12),
+                        borderColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.18),
+                      ),
+              ),
+          ],
+        ),
         leading: Navigator.canPop(context)
             ? IconButton(
                 icon: const Icon(Icons.arrow_back),
@@ -242,23 +272,6 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                   const AgencyWarningWidget(
                     message:
                         'Aucune agence sélectionnée. Veuillez sélectionner une agence avant de créer un contact.',
-                  ),
-                if (currentAgencyId != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: _isReservingReference
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : ContactReferenceBadge(
-                              reference:
-                                  _reservedContactCode ?? 'Référence à générer',
-                            ),
-                    ),
                   ),
                 Expanded(
                   child: Stepper(
