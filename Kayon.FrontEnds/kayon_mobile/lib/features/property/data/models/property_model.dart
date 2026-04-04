@@ -1,5 +1,5 @@
 import '../../domain/entities/property.dart';
-import 'package:kayon_mobile/core/constants/api_constants.dart';
+import 'package:kayon_mobile/core/utils/media_url_utils.dart';
 
 class PropertyModel extends Property {
   PropertyModel({
@@ -360,7 +360,10 @@ class PropertyModel extends Property {
       'isCarrezLaw': isCarrezLaw,
       'energyLabel': energyLabel,
       'climateLabel': climateLabel,
-      'energyCostMinMax': (energyCostMinMax != null && energyCostMinMax!.isFinite) ? energyCostMinMax : null,
+      'energyCostMinMax':
+          (energyCostMinMax != null && energyCostMinMax!.isFinite)
+          ? energyCostMinMax
+          : null,
       'energyReferenceYear': energyReferenceYear,
       'authorizedActivity': authorizedActivity,
       'legalForm': legalForm,
@@ -620,7 +623,7 @@ class PropertyMediaModel extends PropertyMedia {
   factory PropertyMediaModel.fromJson(Map<String, dynamic> json) {
     return PropertyMediaModel(
       id: json['id'] ?? json['_id'],
-      url: _normalizeMediaUrl(json['url'] ?? ''),
+      url: MediaUrlUtils.normalizeForDisplay(json['url']?.toString()),
       type: _parseMediaType(json['type']),
       description: json['description'],
       order: json['order'],
@@ -649,41 +652,6 @@ class PropertyMediaModel extends PropertyMedia {
     if (normalized == 'video') return MediaType.video;
     if (normalized == 'photo') return MediaType.photo;
     return MediaType.photo;
-  }
-
-  static String _normalizeMediaUrl(String url) {
-    if (url.isEmpty) return url;
-
-    final baseUri = Uri.parse(ApiConstants.baseUrl);
-    final baseHost =
-        '${baseUri.scheme}://${baseUri.host}${baseUri.hasPort ? ':${baseUri.port}' : ''}';
-
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      final uri = Uri.tryParse(url);
-      if (uri == null) return url;
-
-      final host = uri.host;
-      final isLocal = host == 'localhost' ||
-          host == '127.0.0.1' ||
-          host == '10.0.2.2' ||
-          RegExp(r'^10\.').hasMatch(host) ||
-          RegExp(r'^192\.168\.').hasMatch(host) ||
-          RegExp(r'^172\.(1[6-9]|2[0-9]|3[0-1])\.').hasMatch(host);
-
-      if (isLocal) {
-        return uri
-            .replace(
-              scheme: baseUri.scheme,
-              host: baseUri.host,
-              port: baseUri.hasPort ? baseUri.port : null,
-            )
-            .toString();
-      }
-      return url;
-    }
-
-    final normalizedPath = url.startsWith('/') ? url : '/$url';
-    return '$baseHost$normalizedPath';
   }
 }
 

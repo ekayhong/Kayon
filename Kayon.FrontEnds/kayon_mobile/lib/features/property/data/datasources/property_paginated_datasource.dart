@@ -2,6 +2,7 @@ import 'package:kayon_mobile/features/property/data/datasources/property_remote_
 import 'package:kayon_mobile/features/property/data/models/property_filter_dto.dart';
 import 'package:kayon_mobile/features/property/domain/entities/property.dart';
 import 'package:kayon_mobile/core/pagination/pagination_models.dart';
+import 'package:kayon_mobile/core/utils/media_url_utils.dart';
 
 /// Datasource for paginated property requests
 /// Adapts PropertyRemoteDatasource to PaginatedDatasource interface
@@ -126,7 +127,7 @@ class PropertyPaginatedDatasource implements PaginatedDatasource<Property> {
         .map(
           (m) => PropertyMedia(
             id: m['id'],
-            url: m['url'] ?? '',
+            url: MediaUrlUtils.normalizeForDisplay(m['url']?.toString()),
             type: _parseMediaType(m['type']),
             description: m['description'],
             order: _toInt(m['order']),

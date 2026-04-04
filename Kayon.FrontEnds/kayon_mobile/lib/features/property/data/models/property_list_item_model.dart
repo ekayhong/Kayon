@@ -1,4 +1,5 @@
 import '../../domain/entities/property_list_item.dart';
+import 'package:kayon_mobile/core/utils/media_url_utils.dart';
 
 class PropertyListItemModel extends PropertyListItem {
   PropertyListItemModel({
@@ -63,7 +64,9 @@ class PropertyListItemModel extends PropertyListItem {
       postalCode: json['address']?['postalCode'],
       price: price,
       imageUrl: (json['medias'] as List?)?.isNotEmpty == true
-          ? json['medias'][0]['url']
+          ? MediaUrlUtils.normalizeForDisplay(
+              json['medias'][0]['url']?.toString(),
+            )
           : null,
       bedroomsCount: json['bedroomsCount'],
       roomsCount: json['roomsCount'],
