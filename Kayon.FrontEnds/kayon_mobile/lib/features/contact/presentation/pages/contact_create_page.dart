@@ -184,6 +184,7 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
       final createContact = ref.read(createContactUseCaseProvider);
       await createContact(contact);
       ref.invalidate(contactsProvider);
+      ref.read(contactPaginationProvider.notifier).reset();
       setState(() => isSaving = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -192,7 +193,7 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.pop(context);
+        Navigator.pop(context, true);
       }
     } catch (e) {
       setState(() {

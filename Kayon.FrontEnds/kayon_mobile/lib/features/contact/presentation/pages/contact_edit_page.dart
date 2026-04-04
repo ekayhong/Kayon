@@ -151,6 +151,7 @@ class _ContactEditPageState extends ConsumerState<ContactEditPage> {
       final useCase = ref.read(updateContactUseCaseProvider);
       await useCase(widget.contact.id, updatedContact);
       ref.invalidate(contactsProvider);
+      ref.read(contactPaginationProvider.notifier).reset();
 
       setState(() => isSaving = false);
       if (mounted) {
@@ -160,7 +161,7 @@ class _ContactEditPageState extends ConsumerState<ContactEditPage> {
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.pop(context);
+        Navigator.pop(context, true);
       }
     } catch (e) {
       setState(() {

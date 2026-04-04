@@ -153,12 +153,15 @@ class _ContactListPageState extends ConsumerState<ContactListPage> {
         contacts: contacts,
         totalCount: totalCount,
         onContactTap: (contact) => _showContactPreview(context, ref, contact),
-        onEdit: (contact) {
-          Navigator.of(context).push(
+        onEdit: (contact) async {
+          final updated = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
               builder: (_) => ContactEditPage(contact: contact),
             ),
           );
+          if (updated == true && mounted) {
+            ref.read(contactPaginationProvider.notifier).reset();
+          }
         },
         onArchive: (contact) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -343,13 +346,17 @@ class _ContactListPageState extends ConsumerState<ContactListPage> {
     );
   }
 
-  void _showCreateContactDialog(BuildContext context) {
-    Navigator.of(context).push(
+  Future<void> _showCreateContactDialog(BuildContext context) async {
+    final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (context) => const ContactCreatePage(),
         fullscreenDialog: true,
       ),
     );
+
+    if (created == true && mounted) {
+      ref.read(contactPaginationProvider.notifier).reset();
+    }
   }
 
   void _handlePrint(BuildContext context) {
@@ -382,8 +389,14 @@ class _ContactListPageState extends ConsumerState<ContactListPage> {
       return;
     }
 
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ContactEditPage(contact: contact)),
-    );
+    Navigator.of(context)
+        .push<bool>(
+          MaterialPageRoute(builder: (_) => ContactEditPage(contact: contact)),
+        )
+        .then((updated) {
+          if (updated == true && mounted) {
+            ref.read(contactPaginationProvider.notifier).reset();
+          }
+        });
   }
 }
