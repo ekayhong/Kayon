@@ -189,6 +189,7 @@ class PropertyRemoteDatasource {
     } on DioException catch (e) {
       throw Exception(_extractApiError(e));
     }
+  }
 
   Future<String> reservePropertyReference({
     required String agencyId,
