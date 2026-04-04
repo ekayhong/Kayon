@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
+using Azure.Storage.Sas;
 using Kayon.Api.Configurations;
 using Microsoft.Extensions.Options;
 
@@ -64,10 +65,25 @@ public class AzureBlobFileStorage : IFileStorage
             HttpHeaders = headers
         }, cancellationToken);
 
+        if (blobClient.CanGenerateSasUri)
+        {
+            var sasBuilder = new BlobSasBuilder
+            {
+                BlobContainerName = blobClient.BlobContainerName,
+                BlobName = blobClient.Name,
+                Resource = "b",
+                StartsOn = DateTimeOffset.UtcNow.AddMinutes(-5),
+                ExpiresOn = DateTimeOffset.UtcNow.AddYears(5)
+            };
+            sasBuilder.SetPermissions(BlobSasPermissions.Read);
+
+            return blobClient.GenerateSasUri(sasBuilder).ToString();
+        }
+
         var baseUrl = _settings.PublicBaseUrl?.TrimEnd('/');
         if (!string.IsNullOrWhiteSpace(baseUrl))
         {
-            return $"{baseUrl}/{blobClient.Name}";
+            return $"{baseUrl}/{_settings.AzureContainer.TrimEnd('/')}/{blobClient.Name}";
         }
 
         return blobClient.Uri.ToString();
