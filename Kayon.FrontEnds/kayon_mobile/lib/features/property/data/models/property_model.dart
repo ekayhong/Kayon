@@ -360,7 +360,7 @@ class PropertyModel extends Property {
       'isCarrezLaw': isCarrezLaw,
       'energyLabel': energyLabel,
       'climateLabel': climateLabel,
-      'energyCostMinMax': energyCostMinMax,
+      'energyCostMinMax': (energyCostMinMax != null && energyCostMinMax!.isFinite) ? energyCostMinMax : null,
       'energyReferenceYear': energyReferenceYear,
       'authorizedActivity': authorizedActivity,
       'legalForm': legalForm,

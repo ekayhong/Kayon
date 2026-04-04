@@ -186,10 +186,9 @@ class PropertyRemoteDatasource {
       } else {
         throw Exception('Failed to create property: ${response.statusCode}');
       }
-    } catch (e) {
-      throw Exception('Error creating property: $e');
+    } on DioException catch (e) {
+      throw Exception(_extractApiError(e));
     }
-  }
 
   Future<String> reservePropertyReference({
     required String agencyId,
@@ -245,8 +244,8 @@ class PropertyRemoteDatasource {
       } else {
         throw Exception('Failed to update property: ${response.statusCode}');
       }
-    } catch (e) {
-      throw Exception('Error updating property: $e');
+    } on DioException catch (e) {
+      throw Exception(_extractApiError(e));
     }
   }
 
@@ -259,5 +258,22 @@ class PropertyRemoteDatasource {
     } catch (e) {
       throw Exception('Error deleting property: $e');
     }
+  }
+
+  static String _extractApiError(DioException e) {
+    final data = e.response?.data;
+    if (data is Map) {
+      if (data['errors'] is Map) {
+        final errors = data['errors'] as Map;
+        final messages = errors.values
+            .expand((v) => v is List ? v : [v])
+            .map((v) => v.toString())
+            .join('\n');
+        if (messages.isNotEmpty) return messages;
+      }
+      final msg = data['message'] ?? data['title'];
+      if (msg != null) return msg.toString();
+    }
+    return e.message ?? 'Erreur réseau (${e.response?.statusCode})';
   }
 }

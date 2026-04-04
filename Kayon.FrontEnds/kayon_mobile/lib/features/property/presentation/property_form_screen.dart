@@ -854,7 +854,18 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     if (!_formKeyStep3.currentState!.validate()) return;
 
     // Vérifier qu'une agence est sélectionnée
-    final currentAgencyId = ref.read(currentAgencyProvider);
+    var currentAgencyId = ref.read(currentAgencyProvider);
+
+    // Fallback: auto-select if only one agency and provider not yet resolved
+    if (currentAgencyId == null && widget.property == null) {
+      final agenciesAsync = ref.read(userAgenciesProvider);
+      final agencies = agenciesAsync.valueOrNull;
+      if (agencies != null && agencies.length == 1) {
+        currentAgencyId = agencies.first.id;
+        ref.read(currentAgencyProvider.notifier).selectAgency(currentAgencyId);
+      }
+    }
+
     if (currentAgencyId == null && widget.property == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
