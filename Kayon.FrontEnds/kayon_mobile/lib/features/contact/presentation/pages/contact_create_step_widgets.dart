@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../../shared/widgets/property_link_section.dart';
 import '../../domain/entities/contact.dart';
 import '../providers/contact_providers.dart';
 import '../../../../shared/widgets/thousands_separator_formatter.dart';
@@ -222,29 +223,9 @@ class StepLiaisons extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Propriétés liées',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '${linkedPropertyIds.length} propriété(s) liée(s)',
-            style: const TextStyle(color: Colors.grey),
-          ),
-          const SizedBox(height: 8),
-          ElevatedButton.icon(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Fonctionnalité à venir : Sélection de propriétés',
-                  ),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
-            icon: const Icon(Icons.add),
-            label: const Text('Lier une propriété'),
+          PropertyLinkSection(
+            selectedPropertyIds: linkedPropertyIds,
+            onSelectedPropertyIdsChanged: onLinkedPropertyIdsChanged,
           ),
           const SizedBox(height: 24),
           Text('Deals liés', style: Theme.of(context).textTheme.titleMedium),

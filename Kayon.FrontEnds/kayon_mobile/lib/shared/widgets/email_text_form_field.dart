@@ -29,9 +29,12 @@ class EmailTextFormField extends StatelessWidget {
         prefixIcon: const Icon(Icons.email_outlined),
       ),
       validator: (v) {
-        if (v == null || v.isEmpty) return 'Email requis';
-        if (!RegExp(r"^[\w-.]+@[\w-]+\.[a-zA-Z]{2,}").hasMatch(v))
+        if (v == null || v.isEmpty) {
+          return 'Email requis';
+        }
+        if (!RegExp(r"^[\w-.]+@[\w-]+\.[a-zA-Z]{2,}").hasMatch(v)) {
           return 'Email invalide';
+        }
         return null;
       },
     );

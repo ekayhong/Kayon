@@ -29,7 +29,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   String? _errorMessage;
 
   String? _altchaPayload;
-  int _altchaWidgetVersion = 0;
+  final int _altchaWidgetVersion = 0;
   late final AltchaService _altchaService;
 
   @override

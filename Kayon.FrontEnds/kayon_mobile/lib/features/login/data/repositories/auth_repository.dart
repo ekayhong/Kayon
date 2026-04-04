@@ -203,7 +203,7 @@ class AuthRepositoryImpl implements AuthRepository {
           'phone': phoneNumber,
           'password': password,
           'address': address,
-          if (altchaPayload != null) 'altchaPayload': altchaPayload,
+          ...?(altchaPayload == null ? null : {'altchaPayload': altchaPayload}),
         },
       );
       debugPrint('[SIGNUP] Status: \\${response.statusCode}');
@@ -243,7 +243,7 @@ class AuthRepositoryImpl implements AuthRepository {
           null,
           null,
           extra: {
-            if (message != null) 'message': message,
+            ...?(message == null ? null : {'message': message}),
             'emailSent': emailSent ?? true,
           },
         );
@@ -252,9 +252,9 @@ class AuthRepositoryImpl implements AuthRepository {
       final errorMessage = response.data['message'] ?? 'Signup failed';
       return AuthResult.failure(errorMessage);
     } catch (e) {
-      if (e is DioError) {
+      if (e is DioException) {
         debugPrint(
-          '[SIGNUP][ERROR] DioError: status=${e.response?.statusCode}',
+          '[SIGNUP][ERROR] DioException: status=${e.response?.statusCode}',
         );
         debugPrint('[SIGNUP][ERROR] Response data: ${e.response?.data}');
       }

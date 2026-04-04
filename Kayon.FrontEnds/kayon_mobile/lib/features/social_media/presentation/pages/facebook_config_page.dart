@@ -449,28 +449,34 @@ class _FacebookConfigPageState extends ConsumerState<FacebookConfigPage> {
               ),
             )
           else
-            ..._pages.map(
-              (page) => RadioListTile<FacebookPage>(
-                value: page,
-                groupValue: _selectedPage,
-                onChanged: (v) => setState(() => _selectedPage = v),
-                title: Text(
-                  page.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: page.category != null
-                    ? Text(
-                        page.category!,
-                        style: const TextStyle(
-                          color: SocialPalette.subtitle,
-                          fontSize: 12,
+            RadioGroup<FacebookPage>(
+              groupValue: _selectedPage,
+              onChanged: (v) => setState(() => _selectedPage = v),
+              child: Column(
+                children: _pages
+                    .map(
+                      (page) => RadioListTile<FacebookPage>(
+                        value: page,
+                        title: Text(
+                          page.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                      )
-                    : null,
-                activeColor: fbBlue,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                        subtitle: page.category != null
+                            ? Text(
+                                page.category!,
+                                style: const TextStyle(
+                                  color: SocialPalette.subtitle,
+                                  fontSize: 12,
+                                ),
+                              )
+                            : null,
+                        activeColor: fbBlue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    )
+                    .toList(),
               ),
             ),
           const SizedBox(height: 20),

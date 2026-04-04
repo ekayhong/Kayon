@@ -31,6 +31,9 @@ dependencies:
   flutter:
     sdk: flutter
 
+  flutter_web_plugins:
+    sdk: flutter
+
   flutter_localizations:
     sdk: flutter
 
@@ -46,6 +49,7 @@ dependencies:
   http_parser: ^4.1.2
   cached_network_image: ^3.3.1
   shimmer: ^3.0.0
+  web: ^1.1.0
 
   # File picking (media upload)
   file_picker: ^10.3.10
