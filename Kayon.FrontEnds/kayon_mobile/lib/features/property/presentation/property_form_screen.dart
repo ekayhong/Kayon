@@ -883,6 +883,12 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
       errorMessage = null;
     });
 
+    // Capturer les photos AVANT tout rebuild
+    final pendingPhotos = List.of(
+      _photosWidgetKey.currentState?.pendingPhotos ?? [],
+    );
+    final hadPendingPhotos = pendingPhotos.isNotEmpty;
+
     try {
       final property = Property(
         id: widget.property?.id ?? '',
