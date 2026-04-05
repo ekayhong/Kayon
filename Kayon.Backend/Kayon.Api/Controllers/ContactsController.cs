@@ -200,8 +200,16 @@ public class ContactsController : ControllerBase
                 _logger.LogWarning($"❌ Contact not found: {id}");
                 return NotFound();
             }
+
+            var refreshedContact = await _contactService.GetByIdAsync(id);
+            if (refreshedContact is null)
+            {
+                _logger.LogWarning("❌ Contact updated but could not be reloaded: {ContactId}", id);
+                return StatusCode(500, new { message = "Contact mis à jour mais impossible de recharger la ressource." });
+            }
+
             _logger.LogInformation($"✅ Contact updated: {id}");
-            return NoContent();
+            return Ok(refreshedContact);
         }
         catch (Exception ex)
         {

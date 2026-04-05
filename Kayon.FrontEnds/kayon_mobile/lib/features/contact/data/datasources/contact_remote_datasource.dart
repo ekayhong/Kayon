@@ -115,7 +115,14 @@ class ContactRemoteDataSource {
 
     try {
       final response = await dio.put('/contacts/$id', data: data);
-      return ContactModel.fromJson(response.data);
+
+      if (response.data is Map<String, dynamic>) {
+        return ContactModel.fromJson(response.data as Map<String, dynamic>);
+      }
+
+      throw Exception(
+        'Réponse API invalide lors de la modification du contact.',
+      );
     } catch (e) {
       if (e is DioException && e.response != null) {}
       rethrow;
