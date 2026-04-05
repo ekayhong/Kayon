@@ -119,6 +119,7 @@ class Property {
   final bool isSignboardDisplayed;
   final bool isWindowDisplayEnabled;
   final String? owner;
+  final String? ownerDisplayName;
   final String? buyerContact;
   final String? ownerContactId;
   final String? notaryContactId;
@@ -247,6 +248,7 @@ class Property {
     this.isSignboardDisplayed = false,
     this.isWindowDisplayEnabled = false,
     this.owner,
+    this.ownerDisplayName,
     this.buyerContact,
     this.ownerContactId,
     this.notaryContactId,

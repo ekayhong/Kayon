@@ -12,6 +12,7 @@ class ContactReferenceDropdown extends ConsumerWidget {
   final ContactRole? role;
   final TextEditingController controller;
   final String? helperText;
+  final ValueChanged<Contact?>? onChanged;
 
   const ContactReferenceDropdown({
     super.key,
@@ -20,6 +21,7 @@ class ContactReferenceDropdown extends ConsumerWidget {
     required this.controller,
     this.role,
     this.helperText,
+    this.onChanged,
   });
 
   @override
@@ -69,6 +71,18 @@ class ContactReferenceDropdown extends ConsumerWidget {
           ],
           onChanged: (value) {
             controller.text = value == null || value.isEmpty ? '' : value;
+            if (onChanged != null) {
+              Contact? selectedContact;
+              if (value != null && value.isNotEmpty) {
+                for (final contact in contacts) {
+                  if (contact.id == value) {
+                    selectedContact = contact;
+                    break;
+                  }
+                }
+              }
+              onChanged!(selectedContact);
+            }
           },
         );
       },

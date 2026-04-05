@@ -93,6 +93,7 @@ class PropertyStepperWidget extends StatelessWidget {
   final TextEditingController lotNumberController;
   final TextEditingController privateCommentController;
   final TextEditingController ownerController;
+  final TextEditingController ownerDisplayNameController;
   final TextEditingController buyerContactController;
   final TextEditingController negotiatorUserIdController;
   final TextEditingController ownerContactIdController;
@@ -310,6 +311,7 @@ class PropertyStepperWidget extends StatelessWidget {
     required this.lotNumberController,
     required this.privateCommentController,
     required this.ownerController,
+    required this.ownerDisplayNameController,
     required this.buyerContactController,
     required this.negotiatorUserIdController,
     required this.ownerContactIdController,
@@ -571,6 +573,7 @@ class PropertyStepperWidget extends StatelessWidget {
             lotNumberController: lotNumberController,
             privateCommentController: privateCommentController,
             ownerController: ownerController,
+            ownerDisplayNameController: ownerDisplayNameController,
             buyerContactController: buyerContactController,
             negotiatorUserIdController: negotiatorUserIdController,
             ownerContactIdController: ownerContactIdController,

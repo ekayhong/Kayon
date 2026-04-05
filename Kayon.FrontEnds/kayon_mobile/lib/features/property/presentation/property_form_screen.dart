@@ -115,6 +115,8 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
   final TextEditingController privateCommentController =
       TextEditingController();
   final TextEditingController ownerController = TextEditingController();
+  final TextEditingController ownerDisplayNameController =
+      TextEditingController();
   final TextEditingController buyerContactController = TextEditingController();
   final TextEditingController negotiatorUserIdController =
       TextEditingController();
@@ -438,10 +440,21 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     landRegistryReferenceController.text = property.landRegistryReference ?? '';
     lotNumberController.text = property.lotNumber ?? '';
     privateCommentController.text = property.privateComment ?? '';
-    ownerController.text = property.owner ?? '';
+    final ownerRaw = property.owner?.trim() ?? '';
+    final ownerContactIdRaw = property.ownerContactId?.trim() ?? '';
+    final ownerLooksLikeObjectId =
+        ownerRaw.length == 24 &&
+        RegExp(r'^[a-fA-F0-9]{24}$').hasMatch(ownerRaw);
+    final normalizedOwnerContactId = ownerContactIdRaw.isNotEmpty
+        ? ownerContactIdRaw
+        : (ownerLooksLikeObjectId ? ownerRaw : '');
+    ownerController.text = ownerRaw.isNotEmpty
+        ? ownerRaw
+        : normalizedOwnerContactId;
+    ownerDisplayNameController.text = property.ownerDisplayName ?? '';
     buyerContactController.text = property.buyerContact ?? '';
     negotiatorUserIdController.text = property.negotiatorUserId;
-    ownerContactIdController.text = property.ownerContactId ?? '';
+    ownerContactIdController.text = normalizedOwnerContactId;
     notaryContactIdController.text = property.notaryContactId ?? '';
     syndicContactIdController.text = property.syndicContactId ?? '';
     salesOriginController.text = property.salesOrigin ?? '';
@@ -731,6 +744,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     lotNumberController.dispose();
     privateCommentController.dispose();
     ownerController.dispose();
+    ownerDisplayNameController.dispose();
     buyerContactController.dispose();
     negotiatorUserIdController.dispose();
     ownerContactIdController.dispose();
@@ -1177,6 +1191,9 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
         isSignboardDisplayed: isSignboardDisplayed,
         isWindowDisplayEnabled: isWindowDisplayEnabled,
         owner: ownerController.text.isNotEmpty ? ownerController.text : null,
+        ownerDisplayName: ownerDisplayNameController.text.isNotEmpty
+            ? ownerDisplayNameController.text
+            : widget.property?.ownerDisplayName,
         buyerContact: buyerContactController.text.isNotEmpty
             ? buyerContactController.text
             : null,
@@ -1585,6 +1602,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                   lotNumberController: lotNumberController,
                   privateCommentController: privateCommentController,
                   ownerController: ownerController,
+                  ownerDisplayNameController: ownerDisplayNameController,
                   buyerContactController: buyerContactController,
                   negotiatorUserIdController: negotiatorUserIdController,
                   ownerContactIdController: ownerContactIdController,

@@ -113,6 +113,8 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
   final TextEditingController privateCommentController =
       TextEditingController();
   final TextEditingController ownerController = TextEditingController();
+  final TextEditingController ownerDisplayNameController =
+      TextEditingController();
   final TextEditingController buyerContactController = TextEditingController();
   final TextEditingController negotiatorUserIdController =
       TextEditingController();
@@ -339,6 +341,7 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
     lotNumberController.dispose();
     privateCommentController.dispose();
     ownerController.dispose();
+    ownerDisplayNameController.dispose();
     buyerContactController.dispose();
     negotiatorUserIdController.dispose();
     ownerContactIdController.dispose();
@@ -839,6 +842,9 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
         isSignboardDisplayed: isSignboardDisplayed,
         isWindowDisplayEnabled: isWindowDisplayEnabled,
         owner: ownerController.text.isNotEmpty ? ownerController.text : null,
+        ownerDisplayName: ownerDisplayNameController.text.isNotEmpty
+            ? ownerDisplayNameController.text
+            : null,
         buyerContact: buyerContactController.text.isNotEmpty
             ? buyerContactController.text
             : null,
@@ -1179,6 +1185,7 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
                   lotNumberController: lotNumberController,
                   privateCommentController: privateCommentController,
                   ownerController: ownerController,
+                  ownerDisplayNameController: ownerDisplayNameController,
                   buyerContactController: buyerContactController,
                   negotiatorUserIdController: negotiatorUserIdController,
                   ownerContactIdController: ownerContactIdController,

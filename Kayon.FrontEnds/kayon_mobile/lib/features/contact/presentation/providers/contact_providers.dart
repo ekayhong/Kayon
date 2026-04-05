@@ -294,7 +294,8 @@ bool _matchesRole(Contact contact, ContactRole role) {
     case ContactRole.tenant:
       return contact.tenantProfile != null;
     case ContactRole.owner:
-      return contact.ownerProfile != null;
+      return contact.ownerProfile != null ||
+          contact.roles.contains(ContactRole.seller);
     case ContactRole.buyer:
       return contact.buyerProfile != null;
     case ContactRole.seller:
