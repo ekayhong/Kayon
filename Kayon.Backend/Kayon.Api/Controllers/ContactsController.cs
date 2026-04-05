@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Kayon.Api.Services;
 using Kayon.Api.Models;
+using MongoDB.Bson;
 
 namespace Kayon.Api.Controllers;
 
@@ -160,6 +161,12 @@ public class ContactsController : ControllerBase
     {
         _logger.LogInformation($"📥 Received contact update request for ID: {id}");
         _logger.LogInformation($"   AgencyId: {contact.AgencyId ?? "NULL"}");
+
+        if (!ObjectId.TryParse(id, out _))
+        {
+            _logger.LogWarning("❌ Invalid contact ID format for update: {ContactId}", id);
+            return BadRequest(new { message = "Id contact invalide. Format ObjectId attendu." });
+        }
         
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
@@ -183,6 +190,7 @@ public class ContactsController : ControllerBase
         }
 
         contact.UpdatedBy = userId;
+        contact.Id = id;
 
         try
         {

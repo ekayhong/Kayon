@@ -6,6 +6,8 @@ class ContactRemoteDataSource {
 
   ContactRemoteDataSource(this.dio);
 
+  static final RegExp _mongoObjectIdPattern = RegExp(r'^[a-fA-F0-9]{24}$');
+
   Future<String> reserveContactReference({required String agencyId}) async {
     try {
       final response = await dio.get(
@@ -107,6 +109,10 @@ class ContactRemoteDataSource {
     String id,
     Map<String, dynamic> data,
   ) async {
+    if (!_mongoObjectIdPattern.hasMatch(id)) {
+      throw Exception('Id contact invalide.');
+    }
+
     try {
       final response = await dio.put('/contacts/$id', data: data);
       return ContactModel.fromJson(response.data);
