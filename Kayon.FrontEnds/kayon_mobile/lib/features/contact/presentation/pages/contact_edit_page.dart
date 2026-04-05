@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/contact_reference_badge.dart';
 import '../../domain/entities/contact.dart';
 import '../providers/contact_providers.dart';
+import '../../../property/presentation/providers/property_providers.dart';
 import '../../../../shared/widgets/phone_input_field.dart';
 import '../widgets/horizontal_chips_with_indicators.dart';
 import '../../../transaction/presentation/widgets/transaction_create_drawer.dart';
@@ -152,6 +153,10 @@ class _ContactEditPageState extends ConsumerState<ContactEditPage> {
       await useCase(widget.contact.id, updatedContact);
       ref.invalidate(contactsProvider);
       ref.read(contactPaginationProvider.notifier).reset();
+
+      for (final propertyId in linkedPropertyIds) {
+        ref.invalidate(propertyDetailProvider(propertyId));
+      }
 
       setState(() => isSaving = false);
       if (mounted) {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/contact.dart';
 import '../providers/contact_providers.dart';
 import '../../../agency/presentation/providers/agency_context_provider.dart';
+import '../../../property/presentation/providers/property_providers.dart';
 import '../../../../shared/widgets/phone_input_field.dart';
 import '../../../../shared/widgets/agency_warning_widget.dart';
 import '../../../../shared/widgets/contact_reference_badge.dart';
@@ -185,6 +186,11 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
       await createContact(contact);
       ref.invalidate(contactsProvider);
       ref.read(contactPaginationProvider.notifier).reset();
+
+      for (final propertyId in linkedPropertyIds) {
+        ref.invalidate(propertyDetailProvider(propertyId));
+      }
+
       setState(() => isSaving = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

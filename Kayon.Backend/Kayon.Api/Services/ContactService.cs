@@ -10,6 +10,7 @@ namespace Kayon.Api.Services;
 public class ContactService : IContactService
 {
     private readonly IMongoCollection<Contact> _contacts;
+    private readonly IMongoCollection<Property> _properties;
     private readonly IMongoCollection<Agency> _agencies;
     private readonly IMongoCollection<BsonDocument> _sequences;
     private readonly ISequenceService _sequenceService;
@@ -21,6 +22,7 @@ public class ContactService : IContactService
         ILogger<ContactService> logger)
     {
         _contacts = database.GetCollection<Contact>("contacts");
+        _properties = database.GetCollection<Property>("properties");
         _agencies = database.GetCollection<Agency>("agencies");
         _sequences = database.GetCollection<BsonDocument>("sequences");
         _sequenceService = sequenceService;
@@ -69,6 +71,12 @@ public class ContactService : IContactService
         contact.CreatedAt = DateTime.UtcNow;
         contact.UpdatedAt = DateTime.UtcNow;
         await _contacts.InsertOneAsync(contact);
+
+        await SyncLinkedPropertiesForOwnerAsync(
+            contact,
+            previousLinkedPropertyIds: null,
+            previousHadOwnerRole: false);
+
         return contact;
     }
 
@@ -132,6 +140,16 @@ public class ContactService : IContactService
 
         contact.UpdatedAt = DateTime.UtcNow;
         var result = await _contacts.ReplaceOneAsync(c => c.Id == id, contact);
+
+        if (result.MatchedCount > 0)
+        {
+            var previousHadOwnerRole = HasOwnerRole(existing);
+            await SyncLinkedPropertiesForOwnerAsync(
+                contact,
+                previousLinkedPropertyIds: existing.LinkedPropertyIds,
+                previousHadOwnerRole: previousHadOwnerRole);
+        }
+
         return result.MatchedCount > 0;
     }
 
@@ -369,5 +387,80 @@ public class ContactService : IContactService
             .ToArray());
 
         return string.IsNullOrWhiteSpace(normalized) ? "AGN" : normalized;
+    }
+
+    private static bool HasOwnerRole(Contact contact)
+    {
+        // Seller is accepted as owner-equivalent for legacy datasets.
+        return contact.Roles.Contains(ContactType.Owner) ||
+               contact.Roles.Contains(ContactType.Seller);
+    }
+
+    private static List<string> NormalizePropertyIds(IEnumerable<string>? propertyIds)
+    {
+        if (propertyIds is null)
+        {
+            return new List<string>();
+        }
+
+        return propertyIds
+            .Where(id => !string.IsNullOrWhiteSpace(id) && ObjectId.TryParse(id, out _))
+            .Select(id => id.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private async Task SyncLinkedPropertiesForOwnerAsync(
+        Contact contact,
+        IEnumerable<string>? previousLinkedPropertyIds,
+        bool previousHadOwnerRole)
+    {
+        if (!ObjectId.TryParse(contact.Id, out _))
+        {
+            return;
+        }
+
+        var hadOwnerRole = previousHadOwnerRole;
+        var hasOwnerRole = HasOwnerRole(contact);
+
+        var previousIds = hadOwnerRole
+            ? NormalizePropertyIds(previousLinkedPropertyIds)
+            : new List<string>();
+        var nextIds = hasOwnerRole
+            ? NormalizePropertyIds(contact.LinkedPropertyIds)
+            : new List<string>();
+
+        var toAssign = nextIds;
+        var toClear = previousIds.Except(nextIds, StringComparer.Ordinal).ToList();
+
+        if (toAssign.Count > 0)
+        {
+            var assignFilter = Builders<Property>.Filter.In(p => p.Id, toAssign);
+            var ownerDisplayName = contact.FullName;
+            var assignUpdate = Builders<Property>.Update
+                .Set(p => p.Owner, contact.Id)
+                .Set(p => p.OwnerContactId, contact.Id)
+                .Set(p => p.UpdatedAt, DateTime.UtcNow)
+                .Set("ownerDisplayName", ownerDisplayName);
+
+            await _properties.UpdateManyAsync(assignFilter, assignUpdate);
+        }
+
+        if (toClear.Count > 0)
+        {
+            var clearFilter = Builders<Property>.Filter.And(
+                Builders<Property>.Filter.In(p => p.Id, toClear),
+                Builders<Property>.Filter.Or(
+                    Builders<Property>.Filter.Eq(p => p.OwnerContactId, contact.Id),
+                    Builders<Property>.Filter.Eq(p => p.Owner, contact.Id)));
+
+            var clearUpdate = Builders<Property>.Update
+                .Set(p => p.Owner, null)
+                .Set(p => p.OwnerContactId, null)
+                .Set(p => p.UpdatedAt, DateTime.UtcNow)
+                .Unset("ownerDisplayName");
+
+            await _properties.UpdateManyAsync(clearFilter, clearUpdate);
+        }
     }
 }
