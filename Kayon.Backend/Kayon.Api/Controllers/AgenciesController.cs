@@ -248,14 +248,6 @@ namespace Kayon.Api.Controllers
             
             try
             {
-                // Vérifier que l'agence existe
-                var agency = await _agencyService.GetByIdAsync(id);
-                if (agency == null)
-                {
-                    _logger.LogWarning($"Agency {id} not found");
-                    return NotFound(new { message = "Agency not found" });
-                }
-
                 // Valider le fichier
                 if (file == null || file.Length == 0)
                 {
@@ -283,20 +275,6 @@ namespace Kayon.Api.Controllers
 
                 _logger.LogInformation("File validation passed, proceeding with storage");
 
-                // Supprimer l'ancien logo si existe
-                if (!string.IsNullOrEmpty(agency.LogoUrl))
-                {
-                    try
-                    {
-                        _logger.LogInformation($"Deleting old logo: {agency.LogoUrl}");
-                        await _fileStorage.DeleteByUrlAsync(agency.LogoUrl, CancellationToken.None);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning($"Failed to delete old logo: {ex.Message}");
-                    }
-                }
-
                 // Sauvegarder le nouveau logo
                 var relativePath = $"agencies/{id}/logo{extension}";
                 _logger.LogInformation($"Saving file to: {relativePath}");
@@ -310,7 +288,21 @@ namespace Kayon.Api.Controllers
                 _logger.LogInformation($"File saved successfully, URL: {logoUrl}");
 
                 // Mettre à jour uniquement le champ logoUrl
-                await _agencyService.UpdateLogoUrlAsync(id, logoUrl);
+                var updated = await _agencyService.UpdateLogoUrlAsync(id, logoUrl);
+                if (!updated)
+                {
+                    _logger.LogWarning("Agency {AgencyId} not found while updating logo URL", id);
+                    try
+                    {
+                        await _fileStorage.DeleteByUrlAsync(logoUrl, CancellationToken.None);
+                    }
+                    catch (Exception cleanupEx)
+                    {
+                        _logger.LogWarning(cleanupEx, "Failed to cleanup uploaded logo for agency {AgencyId}", id);
+                    }
+
+                    return NotFound(new { message = "Agency not found" });
+                }
 
                 _logger.LogInformation($"Logo uploaded successfully for agency {id}");
 
@@ -336,14 +328,6 @@ namespace Kayon.Api.Controllers
             
             try
             {
-                // Vérifier que l'agence existe
-                var agency = await _agencyService.GetByIdAsync(id);
-                if (agency == null)
-                {
-                    _logger.LogWarning($"Agency {id} not found");
-                    return NotFound(new { message = "Agency not found" });
-                }
-
                 // Lire les bytes du body
                 using (var memoryStream = new MemoryStream())
                 {
@@ -373,20 +357,6 @@ namespace Kayon.Api.Controllers
 
                     _logger.LogInformation($"File received: Size: {bytes.Length}, ContentType: {contentType}");
 
-                    // Supprimer l'ancien logo si existe
-                    if (!string.IsNullOrEmpty(agency.LogoUrl))
-                    {
-                        try
-                        {
-                            _logger.LogInformation($"Deleting old logo: {agency.LogoUrl}");
-                            await _fileStorage.DeleteByUrlAsync(agency.LogoUrl, CancellationToken.None);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning($"Failed to delete old logo: {ex.Message}");
-                        }
-                    }
-
                     // Sauvegarder le nouveau logo
                     var relativePath = $"agencies/{id}/logo{extension}";
                     _logger.LogInformation($"Saving file to: {relativePath}");
@@ -400,7 +370,21 @@ namespace Kayon.Api.Controllers
                     _logger.LogInformation($"File saved successfully, URL: {logoUrl}");
 
                     // Mettre à jour uniquement le champ logoUrl
-                    await _agencyService.UpdateLogoUrlAsync(id, logoUrl);
+                    var updated = await _agencyService.UpdateLogoUrlAsync(id, logoUrl);
+                    if (!updated)
+                    {
+                        _logger.LogWarning("Agency {AgencyId} not found while updating logo URL", id);
+                        try
+                        {
+                            await _fileStorage.DeleteByUrlAsync(logoUrl, CancellationToken.None);
+                        }
+                        catch (Exception cleanupEx)
+                        {
+                            _logger.LogWarning(cleanupEx, "Failed to cleanup uploaded logo for agency {AgencyId}", id);
+                        }
+
+                        return NotFound(new { message = "Agency not found" });
+                    }
 
                     _logger.LogInformation($"Logo uploaded successfully for agency {id}");
 
