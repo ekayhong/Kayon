@@ -3,6 +3,7 @@ using Kayon.Api.Configurations;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Caching.Memory;
 using MongoDB.Driver;
+using MongoDB.Bson;
 using System.Security.Cryptography;
 using System.Threading;
 
@@ -19,6 +20,7 @@ namespace Kayon.Api.Services
         private static readonly SemaphoreSlim AgencyCodeLock = new(1, 1);
 
         private readonly IMongoCollection<Agency> _agencies;
+        private readonly IMongoCollection<BsonDocument> _agenciesRaw;
         private readonly IMongoCollection<User> _users;
         private readonly IMongoCollection<DemembrementBaremeDocument> _demembrementBaremes;
         private readonly IMemoryCache _memoryCache;
@@ -32,6 +34,7 @@ namespace Kayon.Api.Services
             ILogger<AgencyService> logger)
         {
             _agencies = database.GetCollection<Agency>("agencies");
+            _agenciesRaw = database.GetCollection<BsonDocument>("agencies");
             _users = database.GetCollection<User>("users");
             _demembrementBaremes = database.GetCollection<DemembrementBaremeDocument>("demembrement_baremes");
             _memoryCache = memoryCache;
@@ -206,8 +209,36 @@ namespace Kayon.Api.Services
         public async Task<bool> UpdateLogoUrlAsync(string id, string? logoUrl)
         {
             var update = Builders<Agency>.Update.Set(a => a.LogoUrl, logoUrl);
-            var result = await _agencies.UpdateOneAsync(a => a.Id == id, update);
-            return result.MatchedCount > 0;
+
+            try
+            {
+                var result = await _agencies.UpdateOneAsync(a => a.Id == id, update);
+                return result.MatchedCount > 0;
+            }
+            catch (MongoCommandException ex) when (ex.Message.Contains("_namespace", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning(ex,
+                    "Typed UpdateLogoUrl failed for agency {AgencyId} with unsupported operation. Falling back to raw bson update.",
+                    id);
+
+                var bsonUpdate = Builders<BsonDocument>.Update.Set("logoUrl", logoUrl);
+
+                // Primary fallback: _id as ObjectId.
+                if (ObjectId.TryParse(id, out var objectId))
+                {
+                    var objectIdFilter = Builders<BsonDocument>.Filter.Eq("_id", objectId);
+                    var objectIdResult = await _agenciesRaw.UpdateOneAsync(objectIdFilter, bsonUpdate);
+                    if (objectIdResult.MatchedCount > 0)
+                    {
+                        return true;
+                    }
+                }
+
+                // Secondary fallback: _id persisted as string in some environments.
+                var stringIdFilter = Builders<BsonDocument>.Filter.Eq("_id", id);
+                var stringIdResult = await _agenciesRaw.UpdateOneAsync(stringIdFilter, bsonUpdate);
+                return stringIdResult.MatchedCount > 0;
+            }
         }
 
         public async Task<bool> DeleteAsync(string id)

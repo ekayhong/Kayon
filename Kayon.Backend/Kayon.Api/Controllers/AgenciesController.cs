@@ -288,7 +288,22 @@ namespace Kayon.Api.Controllers
                 _logger.LogInformation($"File saved successfully, URL: {logoUrl}");
 
                 // Mettre à jour uniquement le champ logoUrl
-                var updated = await _agencyService.UpdateLogoUrlAsync(id, logoUrl);
+                bool updated;
+                try
+                {
+                    updated = await TryPersistAgencyLogoUrlAsync(id, logoUrl);
+                }
+                catch (Exception persistEx)
+                {
+                    _logger.LogError(persistEx,
+                        "Logo uploaded but metadata persistence failed for agency {AgencyId}",
+                        id);
+                    return Ok(new
+                    {
+                        logoUrl,
+                        warning = "Logo uploaded but metadata update failed"
+                    });
+                }
                 if (!updated)
                 {
                     _logger.LogWarning("Agency {AgencyId} not found while updating logo URL", id);
@@ -370,7 +385,22 @@ namespace Kayon.Api.Controllers
                     _logger.LogInformation($"File saved successfully, URL: {logoUrl}");
 
                     // Mettre à jour uniquement le champ logoUrl
-                    var updated = await _agencyService.UpdateLogoUrlAsync(id, logoUrl);
+                    bool updated;
+                    try
+                    {
+                        updated = await TryPersistAgencyLogoUrlAsync(id, logoUrl);
+                    }
+                    catch (Exception persistEx)
+                    {
+                        _logger.LogError(persistEx,
+                            "Logo uploaded (raw) but metadata persistence failed for agency {AgencyId}",
+                            id);
+                        return Ok(new
+                        {
+                            logoUrl,
+                            warning = "Logo uploaded but metadata update failed"
+                        });
+                    }
                     if (!updated)
                     {
                         _logger.LogWarning("Agency {AgencyId} not found while updating logo URL", id);
@@ -436,6 +466,34 @@ namespace Kayon.Api.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError,
                     new { message = "Error deleting logo" });
             }
+        }
+
+        private async Task<bool> TryPersistAgencyLogoUrlAsync(string agencyId, string logoUrl)
+        {
+            try
+            {
+                var updated = await _agencyService.UpdateLogoUrlAsync(agencyId, logoUrl);
+                if (updated)
+                {
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex,
+                    "UpdateLogoUrlAsync failed for agency {AgencyId}; trying full document update fallback.",
+                    agencyId);
+            }
+
+            // Fallback: full document update in case targeted update is not supported by cluster.
+            var agency = await _agencyService.GetByIdAsync(agencyId);
+            if (agency == null)
+            {
+                return false;
+            }
+
+            agency.LogoUrl = logoUrl;
+            return await _agencyService.UpdateAsync(agencyId, agency);
         }
     }
 }
