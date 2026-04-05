@@ -91,6 +91,10 @@ public class ContactService : IContactService
         var existing = await _contacts.Find(c => c.Id == id).FirstOrDefaultAsync();
         if (existing is null) return false;
 
+        // Always persist the existing Mongo identifier to avoid ObjectId
+        // serialization errors when the payload carries an empty/invalid Id.
+        contact.Id = existing.Id;
+
         if (string.IsNullOrWhiteSpace(contact.ContactCode))
         {
             contact.ContactCode = existing.ContactCode;

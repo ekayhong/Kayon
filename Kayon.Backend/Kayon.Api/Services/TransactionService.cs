@@ -1,4 +1,5 @@
 using Kayon.Api.Models;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace Kayon.Api.Services;
@@ -77,7 +78,11 @@ public class TransactionService : BaseMongoService<Transaction>, ITransactionSer
             {
                 foreach (var txContact in transaction.Contacts)
                 {
-                    if (string.IsNullOrEmpty(txContact.ContactId)) continue;
+                    if (string.IsNullOrWhiteSpace(txContact.ContactId) ||
+                        !ObjectId.TryParse(txContact.ContactId, out _))
+                    {
+                        continue;
+                    }
 
                     var contactUpdate = Builders<Contact>.Update
                         .AddToSet(c => c.LinkedDealIds, transaction.Id);
