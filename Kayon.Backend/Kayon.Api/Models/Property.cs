@@ -277,6 +277,7 @@ public enum EnergyClass
 /// Modèle Property - Représente une propriété immobilière
 /// Collection: "properties"
 /// </summary>
+[BsonIgnoreExtraElements]
 public class Property
 {
     // Partie Publique
@@ -696,6 +697,10 @@ public class Property
     [BsonElement("owner")]
     [BsonRepresentation(BsonType.ObjectId)]
     public string? Owner { get; set; }
+
+    [BsonElement("ownerDisplayName")]
+    [BsonIgnoreIfNull]
+    public string? OwnerDisplayName { get; set; }
 
     [BsonElement("buyerContact")]
     [BsonRepresentation(BsonType.ObjectId)]
