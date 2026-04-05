@@ -18,6 +18,12 @@ const htmlFile = ref<File | null>(null)
 const deleteTarget = ref<DocumentTemplate | null>(null)
 const deleting = ref(false)
 
+const editTarget = ref<DocumentTemplate | null>(null)
+const savingEdit = ref(false)
+const editError = ref('')
+const editForm = ref({ name: '', description: '', type: '', category: '' })
+const editHtmlFile = ref<File | null>(null)
+
 const categories = computed(() => {
   const cats = new Set(templates.value.map((t) => t.category).filter(Boolean))
   return Array.from(cats)
@@ -77,6 +83,62 @@ async function confirmDelete() {
     error.value = e.response?.data?.message ?? 'Erreur lors de la suppression'
     deleteTarget.value = null
   } finally { deleting.value = false }
+}
+
+function openEdit(template: DocumentTemplate) {
+  editTarget.value = template
+  editError.value = ''
+  editHtmlFile.value = null
+  editForm.value = {
+    name: template.name,
+    description: template.description ?? '',
+    type: template.type,
+    category: template.category,
+  }
+}
+
+function onEditFileChange(e: Event) {
+  editHtmlFile.value = (e.target as HTMLInputElement).files?.[0] ?? null
+}
+
+async function saveEdit() {
+  if (!editTarget.value) return
+  if (!editForm.value.name.trim()) { editError.value = 'Nom requis'; return }
+  if (!editForm.value.type.trim()) { editError.value = 'Type requis'; return }
+  if (!editForm.value.category.trim()) { editError.value = 'Catégorie requise'; return }
+
+  savingEdit.value = true
+  editError.value = ''
+  try {
+    await documentsService.updateTemplate(editTarget.value.id, {
+      name: editForm.value.name.trim(),
+      description: editForm.value.description.trim() || undefined,
+      type: editForm.value.type.trim(),
+      category: editForm.value.category.trim(),
+    })
+
+    if (editHtmlFile.value) {
+      const lower = editHtmlFile.value.name.toLowerCase()
+      if (!lower.endsWith('.html') && !lower.endsWith('.htm')) {
+        editError.value = 'Le fichier doit etre un HTML (.html ou .htm)'
+        return
+      }
+      if (editHtmlFile.value.size > 500 * 1024) {
+        editError.value = 'Le fichier HTML doit faire moins de 500 KB'
+        return
+      }
+
+      await documentsService.updateTemplateHtml(editTarget.value.id, editHtmlFile.value)
+    }
+
+    editTarget.value = null
+    editHtmlFile.value = null
+    await load()
+  } catch (e: any) {
+    editError.value = e.response?.data?.message ?? 'Erreur lors de la modification'
+  } finally {
+    savingEdit.value = false
+  }
 }
 
 function formatSize(bytes?: number) {
@@ -179,6 +241,7 @@ onMounted(load)
               {{ new Date(tpl.createdAt).toLocaleDateString('fr-FR') }}
             </td>
             <td>
+              <button class="btn btn-sm" style="margin-right:0.5rem;" @click="openEdit(tpl)">Modifier</button>
               <button class="btn btn-sm btn-danger" @click="deleteTarget = tpl">Supprimer</button>
             </td>
           </tr>
@@ -208,6 +271,46 @@ onMounted(load)
           <button class="btn btn-secondary" @click="deleteTarget = null" :disabled="deleting">Annuler</button>
           <button class="btn btn-danger" @click="confirmDelete" :disabled="deleting">
             {{ deleting ? 'Suppression...' : 'Supprimer' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal édition -->
+    <div v-if="editTarget" class="overlay" @click.self="editTarget = null">
+      <div class="modal modal-sm">
+        <div class="modal-header">
+          <h3>Modifier le template</h3>
+          <button class="btn btn-ghost btn-icon" @click="editTarget = null">✕</button>
+        </div>
+        <div v-if="editError" class="alert alert-error" style="margin-bottom:0.75rem;">⚠ {{ editError }}</div>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label class="form-label">Nom *</label>
+          <input v-model="editForm.name" class="form-input" type="text" />
+        </div>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label class="form-label">Type *</label>
+          <input v-model="editForm.type" class="form-input" type="text" />
+        </div>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label class="form-label">Catégorie *</label>
+          <input v-model="editForm.category" class="form-input" type="text" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input v-model="editForm.description" class="form-input" type="text" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem;">
+          <label class="form-label">Remplacer le fichier HTML (optionnel)</label>
+          <input type="file" accept=".html,.htm" @change="onEditFileChange" class="form-input" />
+          <span v-if="editHtmlFile" style="font-size:0.8rem;color:var(--text-3);">
+            {{ editHtmlFile.name }} ({{ formatSize(editHtmlFile.size) }})
+          </span>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" @click="editTarget = null" :disabled="savingEdit">Annuler</button>
+          <button class="btn btn-primary" @click="saveEdit" :disabled="savingEdit">
+            {{ savingEdit ? 'Enregistrement...' : 'Enregistrer' }}
           </button>
         </div>
       </div>

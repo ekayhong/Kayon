@@ -40,19 +40,44 @@ public class UpdateHtmlContentUseCase
     /// <returns>Template mis à jour</returns>
     public async Task<DocumentTemplate?> ExecuteAsync(
         string templateId,
-        string agencyId,
+        string? agencyId,
         Stream htmlFileStream,
         string fileName,
-        string? _updatedBy)
+        string? _updatedBy,
+        bool globalOnly = false)
     {
         try
         {
             // Récupérer le template existant
-            var template = await _repository.GetByIdAsync(
-                templateId,
-                agencyId,
-                activeOnly: false,
-                includeGlobal: false);
+            DocumentTemplate? template;
+
+            if (globalOnly)
+            {
+                template = await _repository.GetByIdAsync(
+                    templateId,
+                    null,
+                    activeOnly: true,
+                    includeGlobal: false);
+
+                if (template != null && !template.IsGlobal)
+                {
+                    template = null;
+                }
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(agencyId))
+                {
+                    return null;
+                }
+
+                template = await _repository.GetByIdAsync(
+                    templateId,
+                    agencyId,
+                    activeOnly: true,
+                    includeGlobal: false);
+            }
+
             if (template == null)
             {
                 _logger.LogWarning(
@@ -94,8 +119,12 @@ public class UpdateHtmlContentUseCase
 
             // Uploader le nouveau fichier HTML
             var uniqueFileName = $"{Guid.NewGuid()}_{fileName}";
+            var storageScope = !string.IsNullOrWhiteSpace(agencyId)
+                ? agencyId
+                : (!string.IsNullOrWhiteSpace(template.AgencyId) ? template.AgencyId : "global");
+
             var newHtmlUrl = await _blobStorageService.UploadHtmlTemplateAsync(
-                agencyId,
+                storageScope,
                 uniqueFileName,
                 htmlFileStream);
 

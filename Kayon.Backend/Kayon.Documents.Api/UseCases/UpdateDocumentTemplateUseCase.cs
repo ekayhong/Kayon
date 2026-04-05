@@ -15,13 +15,38 @@ public class UpdateDocumentTemplateUseCase
 
     public async Task<DocumentTemplate?> ExecuteAsync(
         string templateId,
-        string agencyId,
-        UpdateTemplateRequest request)
+        string? agencyId,
+        UpdateTemplateRequest request,
+        bool globalOnly = false)
     {
-        var existing = await _repository.GetByIdAsync(
-            templateId,
-            agencyId,
-            activeOnly: false);
+        DocumentTemplate? existing;
+
+        if (globalOnly)
+        {
+            existing = await _repository.GetByIdAsync(
+                templateId,
+                null,
+                activeOnly: true,
+                includeGlobal: false);
+
+            if (existing != null && !existing.IsGlobal)
+            {
+                existing = null;
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(agencyId))
+            {
+                return null;
+            }
+
+            existing = await _repository.GetByIdAsync(
+                templateId,
+                agencyId,
+                activeOnly: true,
+                includeGlobal: false);
+        }
 
         if (existing == null)
         {

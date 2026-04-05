@@ -77,16 +77,16 @@ public class DocumentsController : ControllerBase
         try
         {
             var tokenAgencyId = User.FindFirst("agencyId")?.Value;
-            var role = User.FindFirst("role")?.Value ?? string.Empty;
-            var isSuperAdmin = role == "superadmin";
-            var isAdministrator = role == "Administrator";
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
+            var isAdministrator = IsRole(role, "administrator");
 
             List<DocumentTemplate> templates;
 
             if (isSuperAdmin)
             {
                 // Superadmin : tous les templates, puis filtre côté app si demandé
-                templates = await _listTemplatesUseCase.ExecuteAsync(agencyId, activeOnly: false);
+                templates = await _listTemplatesUseCase.ExecuteAsync(agencyId, activeOnly: true);
                 if (globalOnly == true)
                     templates = templates.Where(t => t.IsGlobal).ToList();
             }
@@ -100,7 +100,7 @@ public class DocumentsController : ControllerBase
                 else
                 {
                     // Administrator sans agencyId : TOUS les templates globaux
-                    templates = await _listTemplatesUseCase.ExecuteAsync(null, activeOnly: false);
+                    templates = await _listTemplatesUseCase.ExecuteAsync(null, activeOnly: true);
                     templates = templates.Where(t => t.IsGlobal).ToList();
                 }
 
@@ -154,8 +154,8 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            var role = User.FindFirst("role")?.Value ?? string.Empty;
-            var isAdministrator = role == "Administrator";
+            var role = GetUserRole();
+            var isAdministrator = IsRole(role, "administrator");
 
             DocumentTemplate? template = null;
 
@@ -167,7 +167,7 @@ public class DocumentsController : ControllerBase
             else if (isAdministrator)
             {
                 // Administrator sans agencyId : accès UNIQUEMENT aux templates globaux
-                template = await _getTemplateUseCase.ExecuteAsync(id, null, activeOnly: false);
+                template = await _getTemplateUseCase.ExecuteAsync(id, null, activeOnly: true);
                 if (template != null && !template.IsGlobal)
                 {
                     template = null; // Rejeter les templates non-globaux
@@ -223,8 +223,8 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            var role = User.FindFirst("role")?.Value ?? string.Empty;
-            var isAdministrator = role == "Administrator";
+            var role = GetUserRole();
+            var isAdministrator = IsRole(role, "administrator");
 
             DocumentTemplate? template = null;
 
@@ -236,7 +236,7 @@ public class DocumentsController : ControllerBase
             else if (isAdministrator)
             {
                 // Administrator sans agencyId : accès UNIQUEMENT aux templates globaux
-                template = await _getTemplateUseCase.ExecuteAsync(id, null, activeOnly: false);
+                template = await _getTemplateUseCase.ExecuteAsync(id, null, activeOnly: true);
                 if (template != null && !template.IsGlobal)
                 {
                     template = null; // Rejeter les templates non-globaux
@@ -539,16 +539,23 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
 
-            // Doit avoir une agencyId pour modifier
-            if (string.IsNullOrEmpty(agencyId))
+            // Superadmin sans agencyId : peut modifier uniquement les templates globaux.
+            // Sinon, agencyId obligatoire pour modifier les templates d'agence.
+            if (!isSuperAdmin && string.IsNullOrEmpty(agencyId))
                 return Unauthorized(new ApiResponse<DocumentTemplateDto>
                 {
                     Success = false,
                     Message = "Agency ID not found in token"
                 });
 
-            var updated = await _updateTemplateUseCase.ExecuteAsync(id, agencyId, request);
+            var updated = await _updateTemplateUseCase.ExecuteAsync(
+                id,
+                agencyId,
+                request,
+                globalOnly: isSuperAdmin && string.IsNullOrWhiteSpace(agencyId));
             if (updated == null)
             {
                 return NotFound(new ApiResponse<DocumentTemplateDto>
@@ -591,9 +598,12 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
 
-            // Doit avoir une agencyId pour modifier
-            if (string.IsNullOrEmpty(agencyId))
+            // Superadmin sans agencyId : peut modifier uniquement les templates globaux.
+            // Sinon, agencyId obligatoire pour modifier les templates d'agence.
+            if (!isSuperAdmin && string.IsNullOrEmpty(agencyId))
                 return Unauthorized(new ApiResponse<DocumentTemplateDto>
                 {
                     Success = false,
@@ -647,7 +657,8 @@ public class DocumentsController : ControllerBase
                 agencyId,
                 stream,
                 htmlFile.FileName,
-                userId);
+                userId,
+                globalOnly: isSuperAdmin && string.IsNullOrWhiteSpace(agencyId));
 
             if (updated == null)
             {
@@ -702,9 +713,9 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            var role = User.FindFirst("role")?.Value ?? string.Empty;
-            var isSuperAdmin = role == "superadmin";
-            var isAdministrator = role == "Administrator";
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
+            var isAdministrator = IsRole(role, "administrator");
 
             // Administrator sans agencyId ne peut rien supprimer
             if (isAdministrator && string.IsNullOrEmpty(agencyId))
@@ -755,8 +766,8 @@ public class DocumentsController : ControllerBase
     {
         try
         {
-            var role = User.FindFirst("role")?.Value ?? string.Empty;
-            var isSuperAdmin = role == "superadmin";
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
 
             // Seul superadmin peut rendre les templates globaux
             if (!isSuperAdmin)
@@ -814,8 +825,8 @@ public class DocumentsController : ControllerBase
     {
         try
         {
-            var role = User.FindFirst("role")?.Value ?? string.Empty;
-            var isSuperAdmin = role == "superadmin";
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
 
             // Seul superadmin peut rendre les templates globaux
             if (!isSuperAdmin)
@@ -1051,6 +1062,18 @@ public class DocumentsController : ControllerBase
             IsGlobal = template.IsGlobal,
             AgencyId = template.AgencyId
         };
+    }
+
+    private string GetUserRole()
+    {
+        return User.FindFirst("role")?.Value
+            ?? User.FindFirst(ClaimTypes.Role)?.Value
+            ?? string.Empty;
+    }
+
+    private static bool IsRole(string role, string expected)
+    {
+        return string.Equals(role, expected, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

@@ -20,6 +20,21 @@ export const documentsService = {
     await documentsClient.delete(`/api/documents/templates/${id}`)
   },
 
+  async updateTemplate(
+    id: string,
+    payload: { name: string; description?: string; type: string; category: string },
+  ): Promise<void> {
+    await documentsClient.put(`/api/documents/templates/${id}`, payload)
+  },
+
+  async updateTemplateHtml(id: string, htmlFile: File): Promise<void> {
+    const fd = new FormData()
+    fd.append('htmlFile', htmlFile)
+    await documentsClient.put(`/api/documents/templates/${id}/html`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+
   async uploadTemplate(formData: FormData): Promise<void> {
     await documentsClient.post('/api/documents/templates/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
