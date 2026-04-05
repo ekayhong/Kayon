@@ -202,6 +202,44 @@ namespace Kayon.Api.Controllers
         /// Upload logo for an agency
         /// POST /api/agencies/{id}/logo
         /// </summary>
+        [HttpGet("{id}/logo")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetLogo(string id)
+        {
+            try
+            {
+                var agency = await _agencyService.GetByIdAsync(id);
+                if (agency == null)
+                {
+                    return NotFound(new { message = "Agency not found" });
+                }
+
+                if (string.IsNullOrWhiteSpace(agency.LogoUrl))
+                {
+                    return NotFound(new { message = "No logo for this agency" });
+                }
+
+                // Normalize relative URLs (legacy data) to a route served by static files.
+                if (agency.LogoUrl.StartsWith("/", StringComparison.Ordinal))
+                {
+                    return Redirect(agency.LogoUrl);
+                }
+
+                if (Uri.TryCreate(agency.LogoUrl, UriKind.Absolute, out _))
+                {
+                    return Redirect(agency.LogoUrl);
+                }
+
+                return Redirect($"/uploads/{agency.LogoUrl.TrimStart('/')}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving logo for agency {AgencyId}", id);
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { message = "Error retrieving logo" });
+            }
+        }
+
         [HttpPost("{id}/logo")]
         [Authorize]
         public async Task<ActionResult> UploadLogo(string id, IFormFile file)
