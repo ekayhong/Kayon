@@ -255,6 +255,16 @@ public class DocumentsController : ControllerBase
 
             _logger.LogInformation("Generating preview for template {TemplateId}", id);
 
+            // Preview for global templates can be requested by administrators
+            // without an agencyId claim. Use a safe storage/enrichment scope.
+            var effectiveAgencyId = agencyId;
+            if (string.IsNullOrWhiteSpace(effectiveAgencyId))
+            {
+                effectiveAgencyId = !string.IsNullOrWhiteSpace(template.AgencyId)
+                    ? template.AgencyId
+                    : "global";
+            }
+
             // Données fictives pour l'aperçu
             var mockData = new Dictionary<string, object?>
             {
@@ -359,7 +369,7 @@ public class DocumentsController : ControllerBase
             var generatedDoc = await _generationService.GenerateDocumentAsync(
                 id,
                 mockData,
-                agencyId,
+                effectiveAgencyId,
                 propertyId: null,
                 ownerId: null,
                 generatedBy: User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
