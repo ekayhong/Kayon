@@ -70,7 +70,7 @@ public class BlobStorageService : IBlobStorageService
     {
         try
         {
-            var blobClient = new BlobClient(new Uri(blobUrl));
+            var blobClient = ResolveBlobClient(blobUrl);
             var response = await blobClient.DownloadContentAsync();
             
             return response.Value.Content.ToString();
@@ -89,7 +89,7 @@ public class BlobStorageService : IBlobStorageService
     {
         try
         {
-            var blobClient = new BlobClient(new Uri(blobUrl));
+            var blobClient = ResolveBlobClient(blobUrl);
             var result = await blobClient.DeleteIfExistsAsync();
             
             if (result.Value)
@@ -104,5 +104,39 @@ public class BlobStorageService : IBlobStorageService
             _logger.LogError(ex, "Failed to delete blob: {BlobUrl}", blobUrl);
             throw new InvalidOperationException("Failed to delete template from storage", ex);
         }
+    }
+
+    private BlobClient ResolveBlobClient(string blobUrl)
+    {
+        if (!Uri.TryCreate(blobUrl, UriKind.Absolute, out var uri))
+        {
+            throw new InvalidOperationException($"Invalid blob url: {blobUrl}");
+        }
+
+        var path = uri.AbsolutePath.Trim('/');
+
+        // Supported formats:
+        // 1) /{container}/{blobPath}
+        // 2) /documents/{container}/{blobPath}
+        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length < 2)
+        {
+            throw new InvalidOperationException($"Invalid blob path in url: {blobUrl}");
+        }
+
+        var startIndex = string.Equals(segments[0], "documents", StringComparison.OrdinalIgnoreCase)
+            ? 1
+            : 0;
+
+        if (segments.Length < startIndex + 2)
+        {
+            throw new InvalidOperationException($"Invalid blob path in url: {blobUrl}");
+        }
+
+        var containerName = segments[startIndex];
+        var blobName = string.Join('/', segments.Skip(startIndex + 1));
+
+        var containerClient = _blobServiceClient.GetBlobContainerClient(containerName);
+        return containerClient.GetBlobClient(blobName);
     }
 }
