@@ -34,11 +34,21 @@ public class ContactService : IContactService
 
     public async Task<Contact?> GetByIdAsync(string id)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return null;
+        }
+
         return await _contacts.Find(c => c.Id == id).FirstOrDefaultAsync();
     }
 
     public async Task<Contact> CreateAsync(Contact contact)
     {
+        if (!ObjectId.TryParse(contact.Id, out _))
+        {
+            contact.Id = ObjectId.GenerateNewId().ToString();
+        }
+
         if (string.IsNullOrWhiteSpace(contact.ContactCode) ||
             !await IsContactCodeAvailableAsync(contact.ContactCode))
         {
@@ -73,6 +83,11 @@ public class ContactService : IContactService
 
     public async Task<bool> UpdateAsync(string id, Contact contact)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return false;
+        }
+
         var existing = await _contacts.Find(c => c.Id == id).FirstOrDefaultAsync();
         if (existing is null) return false;
 
@@ -93,6 +108,11 @@ public class ContactService : IContactService
 
     public async Task<bool> DeleteAsync(string id)
     {
+        if (!ObjectId.TryParse(id, out _))
+        {
+            return false;
+        }
+
         var result = await _contacts.DeleteOneAsync(c => c.Id == id);
         return result.DeletedCount > 0;
     }
