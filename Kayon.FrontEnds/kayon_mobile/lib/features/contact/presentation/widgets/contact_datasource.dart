@@ -10,6 +10,7 @@ class ContactDataSource extends DataGridSource {
     required this.selectedContactIds,
     required this.onSelectionChanged,
     required this.colorScheme,
+    this.agencyNamesById = const <String, String>{},
     this.onEdit,
     this.onArchive,
   }) {
@@ -23,6 +24,7 @@ class ContactDataSource extends DataGridSource {
   final Set<String> selectedContactIds;
   final Function(Set<String>)? onSelectionChanged;
   final ColorScheme colorScheme;
+  final Map<String, String> agencyNamesById;
   final Function(Contact)? onEdit;
   final Function(Contact)? onArchive;
 
@@ -153,6 +155,8 @@ class ContactDataSource extends DataGridSource {
         }
 
         if (cell.columnName == 'agency') {
+          final agencyId = cell.value.toString();
+          final agencyLabel = agencyNamesById[agencyId] ?? agencyId;
           return Container(
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.all(8.0),
@@ -169,7 +173,7 @@ class ContactDataSource extends DataGridSource {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    cell.value.toString(),
+                    agencyLabel,
                     style: TextStyle(color: colorScheme.onSurface),
                     overflow: TextOverflow.ellipsis,
                   ),

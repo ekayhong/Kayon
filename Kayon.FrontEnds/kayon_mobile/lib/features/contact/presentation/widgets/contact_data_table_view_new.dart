@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import '../../../../shared/widgets/contact_reference_badge.dart';
 import '../../domain/entities/contact.dart';
+import '../../../agency/presentation/providers/agency_context_provider.dart';
 import '../providers/contact_selection_provider.dart';
 import 'contact_datasource.dart';
 
@@ -49,6 +50,7 @@ class ContactDataTableView extends ConsumerStatefulWidget {
 class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
     with AutomaticKeepAliveClientMixin {
   ContactDataSource? _dataSource;
+  Map<String, String> _agencyNamesById = const <String, String>{};
   final DataGridController _dataGridController = DataGridController();
   final ScrollController _scrollController = ScrollController();
   bool _isInitialized = false;
@@ -206,6 +208,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
         widget.onSelectionChanged?.call(selection);
       },
       colorScheme: Theme.of(context).colorScheme,
+      agencyNamesById: _agencyNamesById,
       onEdit: widget.onEdit,
       onArchive: widget.onArchive,
     );
@@ -342,6 +345,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
         widget.onSelectionChanged?.call(selection);
       },
       colorScheme: Theme.of(context).colorScheme,
+      agencyNamesById: _agencyNamesById,
       onEdit: widget.onEdit,
       onArchive: widget.onArchive,
     );
@@ -368,7 +372,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
           columnName,
           columnTitle,
           _uniqueAgencies,
-          (agency) => agency,
+          _getAgencyLabel,
         );
         break;
       case 'heatScore':
@@ -415,6 +419,20 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
       default:
         return role;
     }
+  }
+
+  String _getAgencyLabel(String agencyId) {
+    return _agencyNamesById[agencyId] ?? agencyId;
+  }
+
+  Map<String, String> _buildAgencyNamesById() {
+    final agenciesAsync = ref.watch(userAgenciesProvider);
+    return agenciesAsync.maybeWhen(
+      data: (agencies) => {
+        for (final agency in agencies) agency.id: agency.legalName,
+      },
+      orElse: () => const <String, String>{},
+    );
   }
 
   void _showTextFilter(String columnName, String columnTitle) {
@@ -897,6 +915,18 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
   Widget build(BuildContext context) {
     super.build(context); // Important pour AutomaticKeepAliveClientMixin
 
+    final latestAgencyMap = _buildAgencyNamesById();
+    if (!_isSameMap(_agencyNamesById, latestAgencyMap)) {
+      _agencyNamesById = latestAgencyMap;
+      if (_dataSource != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _applyFilters();
+          }
+        });
+      }
+    }
+
     if (_dataSource == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -1026,6 +1056,21 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
         ),
       ],
     );
+  }
+
+  bool _isSameMap(Map<String, String> a, Map<String, String> b) {
+    if (identical(a, b)) {
+      return true;
+    }
+    if (a.length != b.length) {
+      return false;
+    }
+    for (final entry in a.entries) {
+      if (b[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    return true;
   }
 
   List<GridColumn> _buildColumns() {
@@ -1230,7 +1275,9 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
     // Agence
     if (_columnFilters.containsKey('agency') &&
         (_columnFilters['agency'] as Set<String>).isNotEmpty) {
-      final agencies = (_columnFilters['agency'] as Set<String>).toList();
+      final agencies = (_columnFilters['agency'] as Set<String>)
+          .map(_getAgencyLabel)
+          .toList();
       if (agencies.length <= 3) {
         descriptions.add('Agence: ${agencies.join(', ')}');
       } else {
