@@ -11,6 +11,7 @@ namespace Kayon.Api.Services;
 public class PropertyService : IPropertyService
 {
     private readonly IMongoCollection<Property> _properties;
+    private readonly IMongoCollection<Contact> _contacts;
     private readonly IMongoCollection<Agency> _agencies;
     private readonly IMongoCollection<BsonDocument> _sequences;
     private readonly ISequenceService _sequenceService;
@@ -26,6 +27,7 @@ public class PropertyService : IPropertyService
         ILogger<PropertyService> logger)
     {
         _properties = database.GetCollection<Property>("properties");
+        _contacts = database.GetCollection<Contact>("contacts");
         _agencies = database.GetCollection<Agency>("agencies");
         _sequences = database.GetCollection<BsonDocument>("sequences");
         _sequenceService = sequenceService;
@@ -78,6 +80,12 @@ public class PropertyService : IPropertyService
         property.CreatedAt = DateTime.UtcNow;
         property.UpdatedAt = DateTime.UtcNow;
         await _properties.InsertOneAsync(property);
+
+        await SyncPropertyLinksOnContactsAsync(
+            propertyId: property.Id,
+            previous: null,
+            current: property);
+
         return property;
     }
 
@@ -280,7 +288,78 @@ public class PropertyService : IPropertyService
         await _demembrementCalculator.ApplyValuationAsync(property);
         property.UpdatedAt = DateTime.UtcNow;
         var result = await _properties.ReplaceOneAsync(p => p.Id == id, property);
+
+        if (result.MatchedCount > 0)
+        {
+            await SyncPropertyLinksOnContactsAsync(
+                propertyId: id,
+                previous: existing,
+                current: property);
+        }
+
         return result.MatchedCount > 0;
+    }
+
+    private static HashSet<string> ExtractLinkedContactIds(Property property)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+
+        void AddIfValid(string? raw)
+        {
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                var normalized = raw.Trim();
+                if (ObjectId.TryParse(normalized, out _))
+                {
+                    ids.Add(normalized);
+                }
+            }
+        }
+
+        AddIfValid(property.OwnerContactId);
+        AddIfValid(property.BuyerContact);
+        AddIfValid(property.NotaryContactId);
+        AddIfValid(property.SyndicContactId);
+        AddIfValid(property.Owner); // legacy field
+
+        return ids;
+    }
+
+    private async Task SyncPropertyLinksOnContactsAsync(
+        string propertyId,
+        Property? previous,
+        Property current)
+    {
+        if (!ObjectId.TryParse(propertyId, out _))
+        {
+            return;
+        }
+
+        var oldContactIds = previous is null
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : ExtractLinkedContactIds(previous);
+        var newContactIds = ExtractLinkedContactIds(current);
+
+        var toAdd = newContactIds.Except(oldContactIds, StringComparer.Ordinal).ToList();
+        var toRemove = oldContactIds.Except(newContactIds, StringComparer.Ordinal).ToList();
+
+        if (toAdd.Count > 0)
+        {
+            var addFilter = Builders<Contact>.Filter.In(c => c.Id, toAdd);
+            var addUpdate = Builders<Contact>.Update
+                .AddToSet(c => c.LinkedPropertyIds, propertyId)
+                .Set(c => c.UpdatedAt, DateTime.UtcNow);
+            await _contacts.UpdateManyAsync(addFilter, addUpdate);
+        }
+
+        if (toRemove.Count > 0)
+        {
+            var removeFilter = Builders<Contact>.Filter.In(c => c.Id, toRemove);
+            var removeUpdate = Builders<Contact>.Update
+                .Pull(c => c.LinkedPropertyIds, propertyId)
+                .Set(c => c.UpdatedAt, DateTime.UtcNow);
+            await _contacts.UpdateManyAsync(removeFilter, removeUpdate);
+        }
     }
 
     public async Task<bool> DeleteAsync(string id)
