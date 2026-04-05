@@ -49,6 +49,17 @@ public class ContactService : IContactService
             contact.Id = ObjectId.GenerateNewId().ToString();
         }
 
+        if (!ObjectId.TryParse(contact.CreatedBy, out _))
+        {
+            contact.CreatedBy = ObjectId.GenerateNewId().ToString();
+        }
+
+        if (!string.IsNullOrWhiteSpace(contact.UpdatedBy) &&
+            !ObjectId.TryParse(contact.UpdatedBy, out _))
+        {
+            contact.UpdatedBy = null;
+        }
+
         if (string.IsNullOrWhiteSpace(contact.ContactCode) ||
             !await IsContactCodeAvailableAsync(contact.ContactCode))
         {
@@ -94,6 +105,20 @@ public class ContactService : IContactService
         // Always persist the existing Mongo identifier to avoid ObjectId
         // serialization errors when the payload carries an empty/invalid Id.
         contact.Id = existing.Id;
+
+        // Keep immutable audit fields stable and ensure valid ObjectId payloads.
+        contact.CreatedAt = existing.CreatedAt;
+        contact.CreatedBy = ObjectId.TryParse(existing.CreatedBy, out _)
+            ? existing.CreatedBy
+            : (ObjectId.TryParse(contact.CreatedBy, out _)
+                ? contact.CreatedBy
+                : ObjectId.GenerateNewId().ToString());
+
+        if (!string.IsNullOrWhiteSpace(contact.UpdatedBy) &&
+            !ObjectId.TryParse(contact.UpdatedBy, out _))
+        {
+            contact.UpdatedBy = null;
+        }
 
         if (string.IsNullOrWhiteSpace(contact.ContactCode))
         {
