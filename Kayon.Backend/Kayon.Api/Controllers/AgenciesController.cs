@@ -258,6 +258,7 @@ namespace Kayon.Api.Controllers
         private async Task<string?> ResolveLogoUrlFromStorageAsync(string agencyId)
         {
             var extensions = new[] { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg" };
+            var logoFolderPrefix = $"agencies/{agencyId}/";
 
             if (_storageSettings.Provider.Equals("AzureBlob", StringComparison.OrdinalIgnoreCase))
             {
@@ -271,6 +272,39 @@ namespace Kayon.Api.Controllers
                     _storageSettings.AzureConnectionString,
                     _storageSettings.AzureContainer);
 
+                // New format (aligned with properties): agencies/{agencyId}/{fileId}.{ext}
+                Azure.Storage.Blobs.Models.BlobItem? latestBlob = null;
+                await foreach (var blob in container.GetBlobsAsync(prefix: logoFolderPrefix))
+                {
+                    if (latestBlob == null)
+                    {
+                        latestBlob = blob;
+                        continue;
+                    }
+
+                    var latestTs = latestBlob.Properties.LastModified ?? DateTimeOffset.MinValue;
+                    var currentTs = blob.Properties.LastModified ?? DateTimeOffset.MinValue;
+                    if (currentTs > latestTs)
+                    {
+                        latestBlob = blob;
+                    }
+                }
+
+                if (latestBlob != null)
+                {
+                    var latestBlobClient = container.GetBlobClient(latestBlob.Name);
+                    if (latestBlobClient.CanGenerateSasUri)
+                    {
+                        var sas = latestBlobClient.GenerateSasUri(
+                            Azure.Storage.Sas.BlobSasPermissions.Read,
+                            DateTimeOffset.UtcNow.AddHours(1));
+                        return sas.ToString();
+                    }
+
+                    return latestBlobClient.Uri.ToString();
+                }
+
+                // Legacy format: agencies/{agencyId}/logo.{ext}
                 foreach (var ext in extensions)
                 {
                     var blobName = $"agencies/{agencyId}/logo{ext}";
@@ -298,6 +332,22 @@ namespace Kayon.Api.Controllers
                 return null;
             }
 
+            // New format (aligned with properties): agencies/{agencyId}/{fileId}.{ext}
+            var logoDirectory = Path.Combine(rootPath, logoFolderPrefix.Replace('/', Path.DirectorySeparatorChar));
+            if (Directory.Exists(logoDirectory))
+            {
+                var latestFile = Directory.GetFiles(logoDirectory)
+                    .OrderByDescending(path => System.IO.File.GetLastWriteTimeUtc(path))
+                    .FirstOrDefault();
+
+                if (!string.IsNullOrWhiteSpace(latestFile))
+                {
+                    var fileName = Path.GetFileName(latestFile);
+                    return $"/uploads/{logoFolderPrefix}{fileName}";
+                }
+            }
+
+            // Legacy format: agencies/{agencyId}/logo.{ext}
             foreach (var ext in extensions)
             {
                 var relativePath = $"agencies/{agencyId}/logo{ext}";
@@ -346,8 +396,9 @@ namespace Kayon.Api.Controllers
 
                 _logger.LogInformation("File validation passed, proceeding with storage");
 
-                // Sauvegarder le nouveau logo
-                var relativePath = $"agencies/{id}/logo{extension}";
+                // Sauvegarder le nouveau logo (meme schema que properties: dossier par entite + nom fichier unique)
+                var logoFileId = MongoDB.Bson.ObjectId.GenerateNewId().ToString();
+                var relativePath = $"agencies/{id}/{logoFileId}{extension}";
                 _logger.LogInformation($"Saving file to: {relativePath}");
                 
                 var logoUrl = await _fileStorage.SaveAsync(
@@ -443,8 +494,9 @@ namespace Kayon.Api.Controllers
 
                     _logger.LogInformation($"File received: Size: {bytes.Length}, ContentType: {contentType}");
 
-                    // Sauvegarder le nouveau logo
-                    var relativePath = $"agencies/{id}/logo{extension}";
+                    // Sauvegarder le nouveau logo (meme schema que properties)
+                    var logoFileId = MongoDB.Bson.ObjectId.GenerateNewId().ToString();
+                    var relativePath = $"agencies/{id}/{logoFileId}{extension}";
                     _logger.LogInformation($"Saving file to: {relativePath}");
                     
                     var logoUrl = await _fileStorage.SaveAsync(
@@ -518,11 +570,17 @@ namespace Kayon.Api.Controllers
 
                 if (string.IsNullOrEmpty(agency.LogoUrl))
                 {
-                    return NotFound(new { message = "No logo to delete" });
+                    // Continue: try storage cleanup by convention even if metadata is empty.
                 }
 
-                // Supprimer le fichier
-                await _fileStorage.DeleteByUrlAsync(agency.LogoUrl, CancellationToken.None);
+                // Supprimer l'URL metadata si presente
+                if (!string.IsNullOrWhiteSpace(agency.LogoUrl))
+                {
+                    await _fileStorage.DeleteByUrlAsync(agency.LogoUrl, CancellationToken.None);
+                }
+
+                // Nettoyage best-effort de tous les logos de l'agence (nouveau et legacy format)
+                await TryDeleteAllAgencyLogosFromStorageAsync(id);
 
                 // Mettre à jour uniquement le champ logoUrl
                 await _agencyService.UpdateLogoUrlAsync(id, null);
@@ -536,6 +594,51 @@ namespace Kayon.Api.Controllers
                 _logger.LogError($"Error deleting logo for agency {id}: {ex.Message}");
                 return StatusCode(StatusCodes.Status500InternalServerError,
                     new { message = "Error deleting logo" });
+            }
+        }
+
+        private async Task TryDeleteAllAgencyLogosFromStorageAsync(string agencyId)
+        {
+            try
+            {
+                var folderPrefix = $"agencies/{agencyId}/";
+
+                if (_storageSettings.Provider.Equals("AzureBlob", StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrWhiteSpace(_storageSettings.AzureConnectionString) &&
+                    !string.IsNullOrWhiteSpace(_storageSettings.AzureContainer))
+                {
+                    var container = new BlobContainerClient(
+                        _storageSettings.AzureConnectionString,
+                        _storageSettings.AzureContainer);
+
+                    await foreach (var blob in container.GetBlobsAsync(prefix: folderPrefix))
+                    {
+                        await container.DeleteBlobIfExistsAsync(blob.Name);
+                    }
+
+                    return;
+                }
+
+                var rootPath = _storageSettings.LocalRootPath;
+                if (string.IsNullOrWhiteSpace(rootPath))
+                {
+                    return;
+                }
+
+                var directory = Path.Combine(rootPath, folderPrefix.Replace('/', Path.DirectorySeparatorChar));
+                if (!Directory.Exists(directory))
+                {
+                    return;
+                }
+
+                foreach (var filePath in Directory.GetFiles(directory))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to cleanup all logo files for agency {AgencyId}", agencyId);
             }
         }
 
