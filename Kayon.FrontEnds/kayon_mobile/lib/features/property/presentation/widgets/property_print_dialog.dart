@@ -397,7 +397,7 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
         );
 
     debugPrint(
-      'DEBUG PRICE: transactionType=${property.transactionType.name}, netSellerPrice=${property.netSellerPrice}, monthlyRent=${property.monthlyRent}, finalPrice=$propertyPrice',
+      'DEBUG PRICE: transactionType=${_safeEnumLikeName(property.transactionType)}, netSellerPrice=${property.netSellerPrice}, monthlyRent=${property.monthlyRent}, finalPrice=$propertyPrice',
     );
     debugPrint(
       'DEBUG PROPERTY: id=${property.id}, title=${property.title}, mediasCount=${property.medias.length}',
@@ -416,9 +416,9 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
         'internalCode': property.internalCode ?? '',
         'keyNumber': property.keyNumber ?? '',
         'description': property.description ?? '',
-        'type': property.propertyType.name,
-        'transactionType': property.transactionType.name,
-        'status': property.status.name,
+        'type': _safeEnumLikeName(property.propertyType),
+        'transactionType': _safeEnumLikeName(property.transactionType),
+        'status': _safeEnumLikeName(property.status),
         'price': propertyPrice,
         'netSellerPrice': property.netSellerPrice,
         'agencyFeesIncludedPrice': property.agencyFeesIncludedPrice,
@@ -550,7 +550,7 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
               (media) => {
                 'id': media.id,
                 'url': media.url,
-                'type': media.type.name,
+                'type': _safeEnumLikeName(media.type),
                 'description': media.description ?? '',
                 'order': media.order,
               },

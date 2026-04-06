@@ -9,6 +9,7 @@ namespace Kayon.Api.Controllers;
 
 [ApiController]
 [Route("api/user-table-preferences")]
+[Route("user-table-preferences")]
 [Authorize]
 public class UserTablePreferencesController : ControllerBase
 {
@@ -38,7 +39,13 @@ public class UserTablePreferencesController : ControllerBase
         var preference = await _service.GetAsync(userId, scope, agencyId);
         if (preference == null)
         {
-            return NotFound();
+            return Ok(new
+            {
+                scope,
+                agencyId,
+                payload = (object?)null,
+                updatedAtUtc = (DateTime?)null
+            });
         }
 
         return Ok(new

@@ -10,6 +10,7 @@ class TablePreferencesStorage {
   static const String _payloadKey = 'payload';
   static const String _metaKey = '_meta';
   static const String _updatedAtUtcKey = 'updatedAtUtc';
+  static bool _remoteEndpointUnavailable = false;
 
   static String _buildKey({
     required String scope,
@@ -113,6 +114,10 @@ class TablePreferencesStorage {
     required String scope,
     String? agencyId,
   }) async {
+    if (_remoteEndpointUnavailable) {
+      return null;
+    }
+
     try {
       final response = await DioService().client.get(
         '${ApiConstants.userTablePreferencesEndpoint}/$scope',
@@ -122,6 +127,7 @@ class TablePreferencesStorage {
       return _parseRemoteResponse(response.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
+        _remoteEndpointUnavailable = true;
         return null;
       }
     } catch (_) {
@@ -137,6 +143,10 @@ class TablePreferencesStorage {
     required Map<String, dynamic> payload,
     DateTime? clientUpdatedAtUtc,
   }) async {
+    if (_remoteEndpointUnavailable) {
+      return const _RemoteResult();
+    }
+
     try {
       final response = await DioService().client.put(
         '${ApiConstants.userTablePreferencesEndpoint}/$scope',
@@ -154,6 +164,10 @@ class TablePreferencesStorage {
           return conflict;
         }
       }
+      if (e.response?.statusCode == 404) {
+        _remoteEndpointUnavailable = true;
+        return const _RemoteResult();
+      }
     } catch (_) {
       // Keep local save as source of truth when network is unavailable.
     }
@@ -165,6 +179,10 @@ class TablePreferencesStorage {
     required String scope,
     String? agencyId,
   }) async {
+    if (_remoteEndpointUnavailable) {
+      return;
+    }
+
     try {
       await DioService().client.delete(
         '${ApiConstants.userTablePreferencesEndpoint}/$scope',
@@ -172,6 +190,7 @@ class TablePreferencesStorage {
       );
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
+        _remoteEndpointUnavailable = true;
         return;
       }
     } catch (_) {
