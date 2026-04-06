@@ -31,6 +31,7 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
   late TextEditingController _websiteController;
 
   File? _logoFile;
+  String? _currentLogoUrl;
   bool _isUploadingLogo = false;
   bool _isSaving = false;
   String? _errorMessage;
@@ -42,6 +43,7 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
     _emailController = TextEditingController(text: widget.agency.email);
     _phoneController = TextEditingController(text: widget.agency.phone);
     _websiteController = TextEditingController(text: widget.agency.website);
+    _currentLogoUrl = widget.agency.logoUrl;
   }
 
   @override
@@ -110,6 +112,16 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
           : await _uploadLogoMobile(dioService.client, bytes, extension, token);
 
       if (response.data is Map && response.data?['logoUrl'] != null) {
+        final cacheBuster = DateTime.now().millisecondsSinceEpoch;
+        final fallbackLogoEndpoint =
+            '${ApiConstants.baseUrl}/agencies/${widget.agency.id}/logo?v=$cacheBuster';
+
+        setState(() {
+          _currentLogoUrl =
+              (response.data?['logoUrl'] as String?) ?? fallbackLogoEndpoint;
+          _logoFile = null;
+        });
+
         // Rafraîchir les données de l'agence
         ref.invalidate(agencyDetailProvider(widget.agency.id));
 
@@ -211,6 +223,7 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
 
       setState(() {
         _logoFile = null;
+        _currentLogoUrl = null;
       });
 
       // Rafraîchir les données de l'agence
@@ -271,7 +284,8 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
         geographicArea: widget.agency.geographicArea,
         professionalLicense: widget.agency.professionalLicense,
         brandColor: widget.agency.brandColor,
-        logoUrl: widget.agency.logoUrl,
+        // Evite d'envoyer un logoUrl stale depuis le snapshot initial.
+        logoUrl: null,
       );
 
       final updateUseCase = ref.read(updateAgencyUsecaseProvider);
@@ -332,11 +346,10 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
             // Logo
             Center(
               child: ImagePickerWidget(
-                imageUrl: _logoFile == null ? widget.agency.logoUrl : null,
+                imageUrl: _logoFile == null ? _currentLogoUrl : null,
                 imageFile: _logoFile,
                 onPickImage: _pickLogo,
-                onRemoveImage:
-                    widget.agency.logoUrl != null || _logoFile != null
+                onRemoveImage: _currentLogoUrl != null || _logoFile != null
                     ? _removeLogo
                     : null,
                 label: 'Logo de l\'agence',
@@ -457,9 +470,8 @@ class AgencyEditLoader extends ConsumerWidget {
     final agencyAsync = ref.watch(agencyDetailProvider(agencyId));
 
     return agencyAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (err, _) => Scaffold(
         appBar: AppBar(title: const Text('Erreur')),
         body: Center(child: Text('Erreur: $err')),
