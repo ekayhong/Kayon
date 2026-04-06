@@ -1287,6 +1287,10 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
       ref.invalidate(salePropertiesProvider);
       ref.invalidate(rentalPropertiesProvider);
       ref.invalidate(saleAndLifeAnnuityPropertiesProvider);
+      ref.invalidate(propertyPaginationProvider);
+      ref.invalidate(allPropertiesPaginationProvider);
+      ref.invalidate(salePaginationProvider);
+      ref.invalidate(rentalPaginationProvider);
 
       // Forcer le refresh du détail utilisé par PropertyQuickPreview
       final refreshedPropertyId = savedProperty.id.trim();
