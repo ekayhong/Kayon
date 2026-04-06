@@ -1,6 +1,7 @@
 import '../../domain/entities/document_template.dart';
 import '../../domain/entities/template_upload_file.dart';
 import '../../domain/repositories/document_template_repository.dart';
+import '../../../property/domain/entities/property.dart';
 import '../datasources/document_template_remote_datasource.dart';
 
 class DocumentTemplateRepositoryImpl implements DocumentTemplateRepository {
@@ -25,6 +26,8 @@ class DocumentTemplateRepositoryImpl implements DocumentTemplateRepository {
     required TemplateUploadFile file,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   }) async {
     return await remoteDatasource.uploadTemplate(
       name: name,
@@ -32,6 +35,8 @@ class DocumentTemplateRepositoryImpl implements DocumentTemplateRepository {
       file: file,
       description: description,
       type: type,
+      propertyType: propertyType,
+      transactionType: transactionType,
     );
   }
 
@@ -42,6 +47,8 @@ class DocumentTemplateRepositoryImpl implements DocumentTemplateRepository {
     required DocumentTemplateCategory category,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   }) async {
     return await remoteDatasource.updateTemplate(
       id: id,
@@ -49,6 +56,8 @@ class DocumentTemplateRepositoryImpl implements DocumentTemplateRepository {
       category: category,
       description: description,
       type: type,
+      propertyType: propertyType,
+      transactionType: transactionType,
     );
   }
 

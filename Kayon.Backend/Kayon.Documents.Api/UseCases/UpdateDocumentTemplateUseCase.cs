@@ -59,6 +59,9 @@ public class UpdateDocumentTemplateUseCase
             : request.Description.Trim();
         existing.Type = request.Type.Trim();
         existing.Category = request.Category;
+        existing.PropertyType = request.PropertyType;
+        existing.TransactionType = request.TransactionType;
+        existing.NormalizeAndValidateApplicability();
         existing.UpdatedAt = DateTime.UtcNow;
         existing.Version += 1;
 

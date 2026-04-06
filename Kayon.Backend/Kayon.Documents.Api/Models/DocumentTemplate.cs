@@ -50,6 +50,27 @@ public class TemplateVariable
 [BsonIgnoreExtraElements]
 public class DocumentTemplate
 {
+    private static readonly HashSet<string> ValidPropertyTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Apartment",
+        "House",
+        "Land",
+        "Commercial",
+        "Parking",
+        "Building",
+        "Office",
+        "Other"
+    };
+
+    private static readonly HashSet<string> ValidTransactionTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Sale",
+        "Rental",
+        "LifeAnnuity",
+        "BareOwnership",
+        "UsufructSale"
+    };
+
     /// <summary>
     /// Identifiant MongoDB unique
     /// </summary>
@@ -98,6 +119,22 @@ public class DocumentTemplate
     [BsonElement("category")]
     [BsonRepresentation(BsonType.String)]
     public DocumentTemplateCategory Category { get; set; } = DocumentTemplateCategory.Mandats;
+
+    /// <summary>
+    /// Type de bien compatible (optionnel).
+    /// Null = compatible avec tous les types de biens.
+    /// </summary>
+    [BsonElement("propertyType")]
+    [BsonIgnoreIfNull]
+    public string? PropertyType { get; set; }
+
+    /// <summary>
+    /// Type de transaction compatible (optionnel).
+    /// Null = compatible avec tous les types de transactions.
+    /// </summary>
+    [BsonElement("transactionType")]
+    [BsonIgnoreIfNull]
+    public string? TransactionType { get; set; }
 
     /// <summary>
     /// URL du template HTML stocké dans Azure Blob Storage
@@ -169,5 +206,36 @@ public class DocumentTemplate
         }
 
         AgencyId = AgencyId.Trim();
+    }
+
+    /// <summary>
+    /// Normalise et valide les champs d'applicabilite.
+    /// - Null/empty => null (compatible tous)
+    /// - Sinon valeur canonique valide (ex: apartment -> Apartment)
+    /// </summary>
+    public void NormalizeAndValidateApplicability()
+    {
+        PropertyType = NormalizeApplicabilityValue(PropertyType, ValidPropertyTypes, nameof(PropertyType));
+        TransactionType = NormalizeApplicabilityValue(TransactionType, ValidTransactionTypes, nameof(TransactionType));
+    }
+
+    private static string? NormalizeApplicabilityValue(
+        string? rawValue,
+        HashSet<string> allowedValues,
+        string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(rawValue))
+        {
+            return null;
+        }
+
+        var trimmed = rawValue.Trim();
+        var canonical = allowedValues.FirstOrDefault(v => v.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+        if (canonical == null)
+        {
+            throw new InvalidOperationException($"Invalid {fieldName}: {rawValue}");
+        }
+
+        return canonical;
     }
 }

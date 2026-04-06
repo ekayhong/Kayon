@@ -406,6 +406,8 @@ public class DocumentsController : ControllerBase
         [FromForm] string? description,
         [FromForm] string type,
         [FromForm] DocumentTemplateCategory category,
+        [FromForm] string? propertyType,
+        [FromForm] string? transactionType,
         IFormFile htmlFile)
     {
         try
@@ -480,6 +482,8 @@ public class DocumentsController : ControllerBase
                 description,
                 type,
                 category,
+                propertyType,
+                transactionType,
                 stream,
                 htmlFile.FileName,
                 userId,
@@ -1042,6 +1046,8 @@ public class DocumentsController : ControllerBase
             Description = template.Description,
             Type = template.Type,
             Category = template.Category,
+            PropertyType = template.PropertyType,
+            TransactionType = template.TransactionType,
             FileUrl = template.HtmlUrl,
             FileSize = template.FileSize,
             Variables = template.Variables

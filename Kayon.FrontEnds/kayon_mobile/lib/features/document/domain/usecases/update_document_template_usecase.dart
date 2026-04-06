@@ -1,5 +1,6 @@
 import '../entities/document_template.dart';
 import '../repositories/document_template_repository.dart';
+import '../../../property/domain/entities/property.dart';
 
 class UpdateDocumentTemplateUseCase {
   final DocumentTemplateRepository repository;
@@ -12,6 +13,8 @@ class UpdateDocumentTemplateUseCase {
     required DocumentTemplateCategory category,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   }) {
     return repository.updateTemplate(
       id: id,
@@ -19,6 +22,8 @@ class UpdateDocumentTemplateUseCase {
       category: category,
       description: description,
       type: type,
+      propertyType: propertyType,
+      transactionType: transactionType,
     );
   }
 }

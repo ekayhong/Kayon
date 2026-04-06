@@ -7,6 +7,8 @@ class DocumentTemplateModel extends DocumentTemplate {
     super.description,
     required super.category,
     required super.type,
+    super.propertyType,
+    super.transactionType,
     required super.fileUrl,
     required super.fileSize,
     required super.createdAt,
@@ -23,6 +25,10 @@ class DocumentTemplateModel extends DocumentTemplate {
       description: json['description']?.toString(),
       category: DocumentTemplateCategoryX.fromApi(categoryRaw),
       type: json['type']?.toString() ?? 'poster',
+      propertyType: propertyTypeFromApi(json['propertyType']?.toString()),
+      transactionType: transactionTypeFromApi(
+        json['transactionType']?.toString(),
+      ),
       fileUrl: json['fileUrl']?.toString() ?? json['htmlUrl']?.toString() ?? '',
       fileSize: (json['fileSize'] as num?)?.toInt() ?? 0,
       createdAt:
@@ -42,6 +48,8 @@ class DocumentTemplateModel extends DocumentTemplate {
       'description': description,
       'type': type,
       'category': category.apiValue,
+      'propertyType': propertyTypeToApi(propertyType),
+      'transactionType': transactionTypeToApi(transactionType),
     };
   }
 }

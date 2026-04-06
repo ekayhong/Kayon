@@ -16,8 +16,13 @@ import '../../domain/entities/property.dart';
 
 class PropertyPrintDialog extends ConsumerStatefulWidget {
   final Property property;
+  final List<Property>? selectedProperties;
 
-  const PropertyPrintDialog({super.key, required this.property});
+  const PropertyPrintDialog({
+    super.key,
+    required this.property,
+    this.selectedProperties,
+  });
 
   @override
   ConsumerState<PropertyPrintDialog> createState() =>
@@ -28,6 +33,11 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
   String? _selectedTemplateId;
   bool _isGenerating = false;
   String? _errorMessage;
+
+  List<Property> get _effectiveProperties =>
+      widget.selectedProperties?.isNotEmpty == true
+      ? widget.selectedProperties!
+      : [widget.property];
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +73,9 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
                           ),
                         ),
                         Text(
-                          widget.property.title,
+                          _effectiveProperties.length == 1
+                              ? widget.property.title
+                              : '${_effectiveProperties.length} biens selectionnes',
                           style: TextStyle(
                             fontSize: 13,
                             color: Colors.grey.shade600,
@@ -94,15 +106,19 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
                             error: (error, stack) =>
                                 Center(child: Text('Erreur: $error')),
                             data: (templates) {
-                              if (templates.isEmpty) {
+                              final compatibleTemplates =
+                                  _filterCompatibleTemplates(templates);
+                              if (compatibleTemplates.isEmpty) {
                                 return const Center(
-                                  child: Text('Aucun template disponible'),
+                                  child: Text(
+                                    'Aucun template compatible avec la selection',
+                                  ),
                                 );
                               }
                               return ListView.builder(
-                                itemCount: templates.length,
+                                itemCount: compatibleTemplates.length,
                                 itemBuilder: (context, index) {
-                                  final template = templates[index];
+                                  final template = compatibleTemplates[index];
                                   final isSelected =
                                       _selectedTemplateId == template.id;
                                   return ListTile(
@@ -167,15 +183,19 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
                             error: (error, stack) =>
                                 Center(child: Text('Erreur: $error')),
                             data: (templates) {
-                              if (templates.isEmpty) {
+                              final compatibleTemplates =
+                                  _filterCompatibleTemplates(templates);
+                              if (compatibleTemplates.isEmpty) {
                                 return const Center(
-                                  child: Text('Aucun template disponible'),
+                                  child: Text(
+                                    'Aucun template compatible avec la selection',
+                                  ),
                                 );
                               }
                               return ListView.builder(
-                                itemCount: templates.length,
+                                itemCount: compatibleTemplates.length,
                                 itemBuilder: (context, index) {
-                                  final template = templates[index];
+                                  final template = compatibleTemplates[index];
                                   final isSelected =
                                       _selectedTemplateId == template.id;
                                   return ListTile(
@@ -305,250 +325,49 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
         currentUser?.agencyId,
       );
 
-      // Préparer les données du bien
-      final priceValue =
-          widget.property.netSellerPrice ?? widget.property.monthlyRent ?? 0;
-      final propertyPrice = priceValue
-          .toStringAsFixed(0)
-          .replaceAllMapped(
-            RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-            (Match m) => '${m[1]} ',
-          );
+      final isBatchGeneration = _effectiveProperties.length > 1;
+      var generatedCount = 0;
+      final failedProperties = <String>[];
 
-      debugPrint(
-        'DEBUG PRICE: transactionType=${widget.property.transactionType.name}, netSellerPrice=${widget.property.netSellerPrice}, monthlyRent=${widget.property.monthlyRent}, finalPrice=$propertyPrice',
-      );
-      debugPrint(
-        'DEBUG PROPERTY: id=${widget.property.id}, title=${widget.property.title}, mediasCount=${widget.property.medias.length}',
-      );
-      if (widget.property.medias.isNotEmpty) {
-        debugPrint(
-          'DEBUG FIRST MEDIA: url=${widget.property.medias.first.url}',
+      for (final property in _effectiveProperties) {
+        try {
+          await _generateDocumentForProperty(
+            property: property,
+            dioService: dioService,
+            currentUser: currentUser,
+            selectedAgency: selectedAgency,
+            openGeneratedPdf: !isBatchGeneration || generatedCount == 0,
+          );
+          generatedCount += 1;
+        } catch (e) {
+          failedProperties.add('${property.title}: $e');
+        }
+      }
+
+      if (generatedCount == 0) {
+        throw Exception(
+          failedProperties.isNotEmpty
+              ? failedProperties.first
+              : 'Aucun document n\'a pu etre genere',
         );
       }
 
-      final now = DateTime.now();
-      final data = {
-        'property': {
-          'id': widget.property.id,
-          'title': widget.property.title,
-          'propertyCode': widget.property.propertyCode ?? '',
-          'reference': widget.property.propertyCode ?? '',
-          'internalCode': widget.property.internalCode ?? '',
-          'keyNumber': widget.property.keyNumber ?? '',
-          'description': widget.property.description ?? '',
-          'type': widget.property.propertyType.name,
-          'transactionType': widget.property.transactionType.name,
-          'status': widget.property.status.name,
-          'price': propertyPrice,
-          'netSellerPrice': widget.property.netSellerPrice,
-          'agencyFeesIncludedPrice': widget.property.agencyFeesIncludedPrice,
-          'monthlyRent': widget.property.monthlyRent,
-          'monthlyCharges': widget.property.monthlyCharges,
-          'propertyTax': widget.property.propertyTax,
-          'housingTax': widget.property.housingTax,
-          'agencyCommission': widget.property.agencyCommission,
-          'securityDeposit': widget.property.securityDeposit,
-          'rentalAgencyFees': widget.property.rentalAgencyFees,
-          'minRent': widget.property.minRent,
-          'maxRent': widget.property.maxRent,
-          'rentalType': widget.property.rentalType ?? '',
-          'rentalDuration': widget.property.rentalDuration,
-          'averageAnnualCharges': widget.property.averageAnnualCharges,
-          'chargeDetails': widget.property.chargeDetails ?? '',
-          'hotWaterType': widget.property.hotWaterType ?? '',
-          'zoneTendue': widget.property.zoneTendue,
-          'interdictionLouer': widget.property.interdictionLouer,
-          'beddingsCount': widget.property.beddingsCount,
-          'minOccupants': widget.property.minOccupants,
-          'maxOccupants': widget.property.maxOccupants,
-          'tenantPercentageRent': widget.property.tenantPercentageRent,
-          'tenantSelectionFees': widget.property.tenantSelectionFees,
-          'leaseWritingFees': widget.property.leaseWritingFees,
-          'fileFees': widget.property.fileFees,
-          'inventoryFees': widget.property.inventoryFees,
-          'otherAgencyFees': widget.property.otherAgencyFees,
-          'autoCalculateTenantFees': widget.property.autoCalculateTenantFees,
-          'percentageBasedCalculation':
-              widget.property.percentageBasedCalculation,
-          'landlordPercentageRent': widget.property.landlordPercentageRent,
-          'landlordSelectionFees': widget.property.landlordSelectionFees,
-          'landlordLeaseWritingFees': widget.property.landlordLeaseWritingFees,
-          'landlordFileFees': widget.property.landlordFileFees,
-          'landlordInventoryFees': widget.property.landlordInventoryFees,
-          'landlordOtherAgencyFees': widget.property.landlordOtherAgencyFees,
-          'landlordTotalFees': widget.property.landlordTotalFees,
-          'autoCalculateLandlordFees':
-              widget.property.autoCalculateLandlordFees,
-          'landlordPercentageBasedCalculation':
-              widget.property.landlordPercentageBasedCalculation,
-          'livingArea': widget.property.livingArea?.toString() ?? '',
-          'landArea': widget.property.landArea?.toString() ?? '',
-          'totalArea': widget.property.totalArea,
-          'livingRoomArea': widget.property.livingRoomArea,
-          'terraceArea': widget.property.terraceArea,
-          'gardenArea': widget.property.gardenArea,
-          'cadastralArea': widget.property.cadastralArea,
-          'totalFloorArea': widget.property.totalFloorArea,
-          'groundFootprintArea': widget.property.groundFootprintArea,
-          'groundFootprint': widget.property.groundFootprint,
-          'maxHeight': widget.property.maxHeight,
-          'setbackDistance': widget.property.setbackDistance,
-          'zoneAArea': widget.property.zoneAArea,
-          'rooms': widget.property.roomsCount?.toString() ?? '',
-          'bedrooms': widget.property.bedroomsCount?.toString() ?? '',
-          'bathrooms': widget.property.bathroomsCount?.toString() ?? '',
-          'roomsCount': widget.property.roomsCount,
-          'bedroomsCount': widget.property.bedroomsCount,
-          'bathroomsCount': widget.property.bathroomsCount,
-          'showerRoomsCount': widget.property.showerRoomsCount,
-          'toiletsCount': widget.property.toiletsCount,
-          'floor': widget.property.floor?.toString() ?? '',
-          'buildingFloorsCount': widget.property.buildingFloorsCount,
-          'orientation': widget.property.orientation ?? '',
-          'constructionYear':
-              widget.property.constructionYear?.toString() ?? '',
-          'constructionType': widget.property.constructionType ?? '',
-          'heatingType': widget.property.heatingType ?? '',
-          'kitchenType': widget.property.kitchenType ?? '',
-          'floorAlias': widget.property.floorAlias ?? '',
-          'view': widget.property.view ?? '',
-          'exposure': widget.property.exposure ?? '',
-          'generalCondition': widget.property.generalCondition ?? '',
-          'isCoProperty': widget.property.isCoProperty,
-          'lotsCount': widget.property.lotsCount,
-          'coproAnnualChargesQuota': widget.property.coproAnnualChargesQuota,
-          'coproTotalLots': widget.property.coproTotalLots,
-          'ongoingProcedures': widget.property.ongoingProcedures ?? '',
-          'nominationType': widget.property.nominationType ?? '',
-          'hasBackupPlan': widget.property.hasBackupPlan,
-          'isCarrezLaw': widget.property.isCarrezLaw,
-          'energyLabel': widget.property.energyLabel,
-          'climateLabel': widget.property.climateLabel,
-          'energyCostMinMax': widget.property.energyCostMinMax,
-          'energyReferenceYear': widget.property.energyReferenceYear,
-          'energyDiagnosis': widget.property.energyLabel,
-          'authorizedActivity': widget.property.authorizedActivity ?? '',
-          'legalForm': widget.property.legalForm ?? '',
-          'leaseType': widget.property.leaseType ?? '',
-          'chargePeriodicity': widget.property.chargePeriodicity ?? '',
-          'rentPeriodicity': widget.property.rentPeriodicity ?? '',
-          'paymentFrequency': widget.property.paymentFrequency ?? '',
-          'propertyTaxChargedToTenant':
-              widget.property.propertyTaxChargedToTenant,
-          'sector': widget.property.sector ?? '',
-          'publicTown': widget.property.publicTown ?? '',
-          'publicPostalCode': widget.property.publicPostalCode ?? '',
-          'propertyNature': widget.property.propertyNature ?? '',
-          'availableDate': _formatIsoDate(widget.property.availableDate),
-          'reducedFeesDate': _formatIsoDate(widget.property.reducedFeesDate),
-          'listedDate': _formatIsoDate(widget.property.listedDate),
-          'soldDate': _formatIsoDate(widget.property.soldDate),
-          'mandateType': widget.property.mandateType ?? '',
-          'mandateNumber': widget.property.mandateNumber ?? '',
-          'mandateStartDate': _formatIsoDate(widget.property.mandateStartDate),
-          'mandateEndDate': _formatIsoDate(widget.property.mandateEndDate),
-          'landRegistryReference': widget.property.landRegistryReference ?? '',
-          'lotNumber': widget.property.lotNumber ?? '',
-          'privateComment': widget.property.privateComment ?? '',
-          'isSignboardDisplayed': widget.property.isSignboardDisplayed,
-          'isWindowDisplayEnabled': widget.property.isWindowDisplayEnabled,
-          'owner': widget.property.owner ?? '',
-          'buyerContact': widget.property.buyerContact ?? '',
-          'ownerContactId': widget.property.ownerContactId ?? '',
-          'notaryContactId': widget.property.notaryContactId ?? '',
-          'syndicContactId': widget.property.syndicContactId ?? '',
-          'salesOrigin': widget.property.salesOrigin ?? '',
-          'saleReason': widget.property.saleReason ?? '',
-          'agencyId': widget.property.agencyId ?? '',
-          'negotiatorUserId': widget.property.negotiatorUserId,
-          'address': {
-            'street': widget.property.address.street ?? '',
-            'city': widget.property.address.city ?? '',
-            'postalCode': widget.property.address.postalCode ?? '',
-            'zipCode': widget.property.address.postalCode ?? '',
-            'district': widget.property.address.district ?? '',
-            'country': widget.property.address.country ?? '',
-          },
-          'medias': widget.property.medias
-              .map(
-                (media) => {
-                  'id': media.id,
-                  'url': media.url,
-                  'type': media.type.name,
-                  'description': media.description ?? '',
-                  'order': media.order,
-                },
-              )
-              .toList(),
-        },
-        'date': {
-          'today': now.toIso8601String().substring(0, 10),
-          'now': now.toIso8601String().substring(0, 16).replaceAll('T', ' '),
-          'year': now.year,
-          'month': now.month,
-          'day': now.day,
-        },
-        'agency': {
-          'id': selectedAgency?.id ?? '',
-          'code': selectedAgency?.code ?? '',
-          'name': selectedAgency?.legalName ?? '',
-          'logo': _resolveLogoUrl(selectedAgency?.logoUrl) ?? '',
-          'logoUrl': _resolveLogoUrl(selectedAgency?.logoUrl) ?? '',
-          'email': selectedAgency?.email ?? '',
-          'phone': selectedAgency?.phone ?? '',
-          'address': selectedAgency?.address.toString() ?? '',
-          'website': selectedAgency?.website ?? '',
-          'siret': selectedAgency?.businessId ?? '',
-          'businessId': selectedAgency?.businessId ?? '',
-          'establishmentId': selectedAgency?.establishmentId ?? '',
-          'legalForm': selectedAgency?.legalForm ?? '',
-          'nafApeCode': selectedAgency?.nafApeCode ?? '',
-          'managerName': selectedAgency?.managerName ?? '',
-          'vatIntraCommunity': selectedAgency?.vatIntraCommunity ?? '',
-          'geographicArea': selectedAgency?.geographicArea ?? '',
-          'brandColor': selectedAgency?.brandColor ?? '',
-        },
-        'agent': {
-          'id': currentUser?.id ?? '',
-          'firstName': currentUser?.firstName ?? '',
-          'lastName': currentUser?.lastName ?? '',
-          'fullName': currentUser?.fullName ?? '',
-          'email': currentUser?.email ?? '',
-          'phone': currentUser?.phoneNumber ?? '',
-          'title': currentUser?.role?.displayName ?? '',
-          'role': currentUser?.role?.name ?? '',
-          'civility': currentUser?.civility.name ?? '',
-        },
-      };
+      if (mounted) {
+        Navigator.of(context).pop();
+        final isBatch = _effectiveProperties.length > 1;
+        final hasFailures = failedProperties.isNotEmpty;
+        final message = !isBatch
+            ? 'Document généré avec succès'
+            : hasFailures
+            ? '$generatedCount/${_effectiveProperties.length} documents générés (premier ouvert)'
+            : '${_effectiveProperties.length} documents générés (premier ouvert)';
 
-      // Appeler l'API de génération avec authentification via documentsClient
-      final response = await dioService.documentsClient.post(
-        ApiConstants.documentGenerateEndpoint,
-        data: {
-          'templateId': _selectedTemplateId,
-          'data': data,
-          'propertyId': widget.property.id,
-        },
-      );
-
-      if (response.data['success'] == true) {
-        final fileUrl = response.data['data']['fileUrl'];
-
-        // Télécharger et ouvrir le PDF
-        await _downloadAndOpenPdf(fileUrl);
-
-        if (mounted) {
-          Navigator.of(context).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Document généré avec succès'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      } else {
-        throw Exception(response.data['message'] ?? 'Erreur de génération');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: hasFailures ? Colors.orange : Colors.green,
+          ),
+        );
       }
     } catch (e) {
       setState(() {
@@ -558,6 +377,244 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
       setState(() {
         _isGenerating = false;
       });
+    }
+  }
+
+  Future<void> _generateDocumentForProperty({
+    required Property property,
+    required DioService dioService,
+    required dynamic currentUser,
+    required agency_entity.Agency? selectedAgency,
+    required bool openGeneratedPdf,
+  }) async {
+    // Préparer les données du bien
+    final priceValue = property.netSellerPrice ?? property.monthlyRent ?? 0;
+    final propertyPrice = priceValue
+        .toStringAsFixed(0)
+        .replaceAllMapped(
+          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]} ',
+        );
+
+    debugPrint(
+      'DEBUG PRICE: transactionType=${property.transactionType.name}, netSellerPrice=${property.netSellerPrice}, monthlyRent=${property.monthlyRent}, finalPrice=$propertyPrice',
+    );
+    debugPrint(
+      'DEBUG PROPERTY: id=${property.id}, title=${property.title}, mediasCount=${property.medias.length}',
+    );
+    if (property.medias.isNotEmpty) {
+      debugPrint('DEBUG FIRST MEDIA: url=${property.medias.first.url}');
+    }
+
+    final now = DateTime.now();
+    final data = {
+      'property': {
+        'id': property.id,
+        'title': property.title,
+        'propertyCode': property.propertyCode ?? '',
+        'reference': property.propertyCode ?? '',
+        'internalCode': property.internalCode ?? '',
+        'keyNumber': property.keyNumber ?? '',
+        'description': property.description ?? '',
+        'type': property.propertyType.name,
+        'transactionType': property.transactionType.name,
+        'status': property.status.name,
+        'price': propertyPrice,
+        'netSellerPrice': property.netSellerPrice,
+        'agencyFeesIncludedPrice': property.agencyFeesIncludedPrice,
+        'monthlyRent': property.monthlyRent,
+        'monthlyCharges': property.monthlyCharges,
+        'propertyTax': property.propertyTax,
+        'housingTax': property.housingTax,
+        'agencyCommission': property.agencyCommission,
+        'securityDeposit': property.securityDeposit,
+        'rentalAgencyFees': property.rentalAgencyFees,
+        'minRent': property.minRent,
+        'maxRent': property.maxRent,
+        'rentalType': property.rentalType ?? '',
+        'rentalDuration': property.rentalDuration,
+        'averageAnnualCharges': property.averageAnnualCharges,
+        'chargeDetails': property.chargeDetails ?? '',
+        'hotWaterType': property.hotWaterType ?? '',
+        'zoneTendue': property.zoneTendue,
+        'interdictionLouer': property.interdictionLouer,
+        'beddingsCount': property.beddingsCount,
+        'minOccupants': property.minOccupants,
+        'maxOccupants': property.maxOccupants,
+        'tenantPercentageRent': property.tenantPercentageRent,
+        'tenantSelectionFees': property.tenantSelectionFees,
+        'leaseWritingFees': property.leaseWritingFees,
+        'fileFees': property.fileFees,
+        'inventoryFees': property.inventoryFees,
+        'otherAgencyFees': property.otherAgencyFees,
+        'autoCalculateTenantFees': property.autoCalculateTenantFees,
+        'percentageBasedCalculation': property.percentageBasedCalculation,
+        'landlordPercentageRent': property.landlordPercentageRent,
+        'landlordSelectionFees': property.landlordSelectionFees,
+        'landlordLeaseWritingFees': property.landlordLeaseWritingFees,
+        'landlordFileFees': property.landlordFileFees,
+        'landlordInventoryFees': property.landlordInventoryFees,
+        'landlordOtherAgencyFees': property.landlordOtherAgencyFees,
+        'landlordTotalFees': property.landlordTotalFees,
+        'autoCalculateLandlordFees': property.autoCalculateLandlordFees,
+        'landlordPercentageBasedCalculation':
+            property.landlordPercentageBasedCalculation,
+        'livingArea': property.livingArea?.toString() ?? '',
+        'landArea': property.landArea?.toString() ?? '',
+        'totalArea': property.totalArea,
+        'livingRoomArea': property.livingRoomArea,
+        'terraceArea': property.terraceArea,
+        'gardenArea': property.gardenArea,
+        'cadastralArea': property.cadastralArea,
+        'totalFloorArea': property.totalFloorArea,
+        'groundFootprintArea': property.groundFootprintArea,
+        'groundFootprint': property.groundFootprint,
+        'maxHeight': property.maxHeight,
+        'setbackDistance': property.setbackDistance,
+        'zoneAArea': property.zoneAArea,
+        'rooms': property.roomsCount?.toString() ?? '',
+        'bedrooms': property.bedroomsCount?.toString() ?? '',
+        'bathrooms': property.bathroomsCount?.toString() ?? '',
+        'roomsCount': property.roomsCount,
+        'bedroomsCount': property.bedroomsCount,
+        'bathroomsCount': property.bathroomsCount,
+        'showerRoomsCount': property.showerRoomsCount,
+        'toiletsCount': property.toiletsCount,
+        'floor': property.floor?.toString() ?? '',
+        'buildingFloorsCount': property.buildingFloorsCount,
+        'orientation': property.orientation ?? '',
+        'constructionYear': property.constructionYear?.toString() ?? '',
+        'constructionType': property.constructionType ?? '',
+        'heatingType': property.heatingType ?? '',
+        'kitchenType': property.kitchenType ?? '',
+        'floorAlias': property.floorAlias ?? '',
+        'view': property.view ?? '',
+        'exposure': property.exposure ?? '',
+        'generalCondition': property.generalCondition ?? '',
+        'isCoProperty': property.isCoProperty,
+        'lotsCount': property.lotsCount,
+        'coproAnnualChargesQuota': property.coproAnnualChargesQuota,
+        'coproTotalLots': property.coproTotalLots,
+        'ongoingProcedures': property.ongoingProcedures ?? '',
+        'nominationType': property.nominationType ?? '',
+        'hasBackupPlan': property.hasBackupPlan,
+        'isCarrezLaw': property.isCarrezLaw,
+        'energyLabel': property.energyLabel,
+        'climateLabel': property.climateLabel,
+        'energyCostMinMax': property.energyCostMinMax,
+        'energyReferenceYear': property.energyReferenceYear,
+        'energyDiagnosis': property.energyLabel,
+        'authorizedActivity': property.authorizedActivity ?? '',
+        'legalForm': property.legalForm ?? '',
+        'leaseType': property.leaseType ?? '',
+        'chargePeriodicity': property.chargePeriodicity ?? '',
+        'rentPeriodicity': property.rentPeriodicity ?? '',
+        'paymentFrequency': property.paymentFrequency ?? '',
+        'propertyTaxChargedToTenant': property.propertyTaxChargedToTenant,
+        'sector': property.sector ?? '',
+        'publicTown': property.publicTown ?? '',
+        'publicPostalCode': property.publicPostalCode ?? '',
+        'propertyNature': property.propertyNature ?? '',
+        'availableDate': _formatIsoDate(property.availableDate),
+        'reducedFeesDate': _formatIsoDate(property.reducedFeesDate),
+        'listedDate': _formatIsoDate(property.listedDate),
+        'soldDate': _formatIsoDate(property.soldDate),
+        'mandateType': property.mandateType ?? '',
+        'mandateNumber': property.mandateNumber ?? '',
+        'mandateStartDate': _formatIsoDate(property.mandateStartDate),
+        'mandateEndDate': _formatIsoDate(property.mandateEndDate),
+        'landRegistryReference': property.landRegistryReference ?? '',
+        'lotNumber': property.lotNumber ?? '',
+        'privateComment': property.privateComment ?? '',
+        'isSignboardDisplayed': property.isSignboardDisplayed,
+        'isWindowDisplayEnabled': property.isWindowDisplayEnabled,
+        'owner': property.owner ?? '',
+        'buyerContact': property.buyerContact ?? '',
+        'ownerContactId': property.ownerContactId ?? '',
+        'notaryContactId': property.notaryContactId ?? '',
+        'syndicContactId': property.syndicContactId ?? '',
+        'salesOrigin': property.salesOrigin ?? '',
+        'saleReason': property.saleReason ?? '',
+        'agencyId': property.agencyId ?? '',
+        'negotiatorUserId': property.negotiatorUserId,
+        'address': {
+          'street': property.address.street ?? '',
+          'city': property.address.city ?? '',
+          'postalCode': property.address.postalCode ?? '',
+          'zipCode': property.address.postalCode ?? '',
+          'district': property.address.district ?? '',
+          'country': property.address.country ?? '',
+        },
+        'medias': property.medias
+            .map(
+              (media) => {
+                'id': media.id,
+                'url': media.url,
+                'type': media.type.name,
+                'description': media.description ?? '',
+                'order': media.order,
+              },
+            )
+            .toList(),
+      },
+      'date': {
+        'today': now.toIso8601String().substring(0, 10),
+        'now': now.toIso8601String().substring(0, 16).replaceAll('T', ' '),
+        'year': now.year,
+        'month': now.month,
+        'day': now.day,
+      },
+      'agency': {
+        'id': selectedAgency?.id ?? '',
+        'code': selectedAgency?.code ?? '',
+        'name': selectedAgency?.legalName ?? '',
+        'logo': _resolveLogoUrl(selectedAgency?.logoUrl) ?? '',
+        'logoUrl': _resolveLogoUrl(selectedAgency?.logoUrl) ?? '',
+        'email': selectedAgency?.email ?? '',
+        'phone': selectedAgency?.phone ?? '',
+        'address': selectedAgency?.address.toString() ?? '',
+        'website': selectedAgency?.website ?? '',
+        'siret': selectedAgency?.businessId ?? '',
+        'businessId': selectedAgency?.businessId ?? '',
+        'establishmentId': selectedAgency?.establishmentId ?? '',
+        'legalForm': selectedAgency?.legalForm ?? '',
+        'nafApeCode': selectedAgency?.nafApeCode ?? '',
+        'managerName': selectedAgency?.managerName ?? '',
+        'vatIntraCommunity': selectedAgency?.vatIntraCommunity ?? '',
+        'geographicArea': selectedAgency?.geographicArea ?? '',
+        'brandColor': selectedAgency?.brandColor ?? '',
+      },
+      'agent': {
+        'id': currentUser?.id ?? '',
+        'firstName': currentUser?.firstName ?? '',
+        'lastName': currentUser?.lastName ?? '',
+        'fullName': currentUser?.fullName ?? '',
+        'email': currentUser?.email ?? '',
+        'phone': currentUser?.phoneNumber ?? '',
+        'title': currentUser?.role?.displayName ?? '',
+        'role': currentUser?.role?.name ?? '',
+        'civility': currentUser?.civility.name ?? '',
+      },
+    };
+
+    // Appeler l'API de génération avec authentification via documentsClient
+    final response = await dioService.documentsClient.post(
+      ApiConstants.documentGenerateEndpoint,
+      data: {
+        'templateId': _selectedTemplateId,
+        'data': data,
+        'propertyId': property.id,
+      },
+    );
+
+    if (response.data['success'] == true) {
+      final fileUrl = response.data['data']['fileUrl'];
+
+      if (openGeneratedPdf) {
+        await _downloadAndOpenPdf(fileUrl, property.id);
+      }
+    } else {
+      throw Exception(response.data['message'] ?? 'Erreur de génération');
     }
   }
 
@@ -589,6 +646,27 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
     return agencies.first;
   }
 
+  List<DocumentTemplate> _filterCompatibleTemplates(
+    List<DocumentTemplate> templates,
+  ) {
+    final selectedProperties = _effectiveProperties;
+    return templates.where((template) {
+      return selectedProperties.every(
+        (property) => _isTemplateCompatible(template, property),
+      );
+    }).toList();
+  }
+
+  bool _isTemplateCompatible(DocumentTemplate template, Property property) {
+    final propertyMatches =
+        template.propertyType == null ||
+        template.propertyType == property.propertyType;
+    final transactionMatches =
+        template.transactionType == null ||
+        template.transactionType == property.transactionType;
+    return propertyMatches && transactionMatches;
+  }
+
   String _formatIsoDate(DateTime? date) {
     if (date == null) {
       return '';
@@ -611,12 +689,12 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
     return '$base/$path';
   }
 
-  Future<void> _downloadAndOpenPdf(String fileUrl) async {
+  Future<void> _downloadAndOpenPdf(String fileUrl, String propertyId) async {
     try {
       final dioService = getIt<DioService>();
       final token = await TokenService.getAccessToken();
       final fileName =
-          'document_${widget.property.id}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+          'document_${propertyId}_${DateTime.now().millisecondsSinceEpoch}.pdf';
 
       await PdfHelper.downloadAndOpenPdf(
         fileUrl,

@@ -2,6 +2,7 @@ import '../../../../core/services/dio_service.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../domain/entities/document_template.dart';
 import '../../domain/entities/template_upload_file.dart';
+import '../../../property/domain/entities/property.dart';
 import '../models/document_template_model.dart';
 import 'package:dio/dio.dart';
 
@@ -46,6 +47,8 @@ class DocumentTemplateRemoteDatasource {
     required TemplateUploadFile file,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   }) async {
     try {
       final multipartFile = await _toMultipartFile(file);
@@ -53,6 +56,10 @@ class DocumentTemplateRemoteDatasource {
         'name': name,
         'type': type,
         'category': category.apiValue,
+        if (propertyTypeToApi(propertyType) != null)
+          'propertyType': propertyTypeToApi(propertyType),
+        if (transactionTypeToApi(transactionType) != null)
+          'transactionType': transactionTypeToApi(transactionType),
         if (description != null && description.trim().isNotEmpty)
           'description': description.trim(),
         'htmlFile': multipartFile,
@@ -94,6 +101,8 @@ class DocumentTemplateRemoteDatasource {
     required DocumentTemplateCategory category,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   }) async {
     try {
       final response = await dioService.documentsClient.put(
@@ -103,6 +112,8 @@ class DocumentTemplateRemoteDatasource {
           'description': description,
           'type': type,
           'category': category.apiValue,
+          'propertyType': propertyTypeToApi(propertyType),
+          'transactionType': transactionTypeToApi(transactionType),
         },
       );
 

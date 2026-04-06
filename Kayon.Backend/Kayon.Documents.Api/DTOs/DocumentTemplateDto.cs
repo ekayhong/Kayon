@@ -65,6 +65,18 @@ public class DocumentTemplateDto
     public DocumentTemplateCategory Category { get; set; }
 
     /// <summary>
+    /// Type de bien compatible (optionnel).
+    /// Null = compatible avec tous les types de biens.
+    /// </summary>
+    public string? PropertyType { get; set; }
+
+    /// <summary>
+    /// Type de transaction compatible (optionnel).
+    /// Null = compatible avec tous les types de transactions.
+    /// </summary>
+    public string? TransactionType { get; set; }
+
+    /// <summary>
     /// URL d'accès au fichier template
     /// </summary>
     public string FileUrl { get; set; } = string.Empty;

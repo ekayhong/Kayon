@@ -1,5 +1,6 @@
 import '../entities/document_template.dart';
 import '../entities/template_upload_file.dart';
+import '../../../property/domain/entities/property.dart';
 
 abstract class DocumentTemplateRepository {
   Future<List<DocumentTemplate>> getTemplates();
@@ -10,6 +11,8 @@ abstract class DocumentTemplateRepository {
     required TemplateUploadFile file,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   });
   Future<DocumentTemplate> updateTemplate({
     required String id,
@@ -17,6 +20,8 @@ abstract class DocumentTemplateRepository {
     required DocumentTemplateCategory category,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   });
   Future<DocumentTemplate> updateTemplateHtmlContent({
     required String templateId,

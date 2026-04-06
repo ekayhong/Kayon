@@ -7,6 +7,7 @@ import '../../domain/entities/template_upload_file.dart';
 import '../providers/document_providers.dart';
 import '../widgets/template_variables_help_panel.dart';
 import '../widgets/template_example_dialog.dart';
+import '../../../property/domain/entities/property.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class TemplateCreateScreen extends ConsumerStatefulWidget {
@@ -24,6 +25,8 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
 
   DocumentTemplateCategory _selectedCategory = DocumentTemplateCategory.mandats;
   String _selectedType = 'poster';
+  PropertyType? _selectedPropertyType;
+  TransactionType? _selectedTransactionType;
 
   PlatformFile? _selectedFile;
   Uint8List? _fileBytes;
@@ -216,6 +219,62 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
                       if (value != null) {
                         setState(() => _selectedType = value);
                       }
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<PropertyType?>(
+                    initialValue: _selectedPropertyType,
+                    decoration: const InputDecoration(
+                      labelText: 'Type de bien (optionnel)',
+                      prefixIcon: Icon(Icons.home_work_outlined),
+                    ),
+                    items: [
+                      const DropdownMenuItem<PropertyType?>(
+                        value: null,
+                        child: Text('Tous les biens'),
+                      ),
+                      ...PropertyType.values.map((value) {
+                        return DropdownMenuItem<PropertyType?>(
+                          value: value,
+                          child: Text(_propertyTypeLabel(value)),
+                        );
+                      }),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _selectedPropertyType = value);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: DropdownButtonFormField<TransactionType?>(
+                    initialValue: _selectedTransactionType,
+                    decoration: const InputDecoration(
+                      labelText: 'Type de transaction (optionnel)',
+                      prefixIcon: Icon(Icons.swap_horiz),
+                    ),
+                    items: [
+                      const DropdownMenuItem<TransactionType?>(
+                        value: null,
+                        child: Text('Toutes les transactions'),
+                      ),
+                      ...TransactionType.values.map((value) {
+                        return DropdownMenuItem<TransactionType?>(
+                          value: value,
+                          child: Text(_transactionTypeLabel(value)),
+                        );
+                      }),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _selectedTransactionType = value);
                     },
                   ),
                 ),
@@ -547,6 +606,8 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
             ? null
             : _descriptionController.text.trim(),
         type: _selectedType,
+        propertyType: _selectedPropertyType,
+        transactionType: _selectedTransactionType,
       );
 
       // Invalider le cache pour rafraîchir la liste
@@ -650,5 +711,41 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  String _propertyTypeLabel(PropertyType value) {
+    switch (value) {
+      case PropertyType.apartment:
+        return 'Appartement';
+      case PropertyType.house:
+        return 'Maison';
+      case PropertyType.land:
+        return 'Terrain';
+      case PropertyType.commercial:
+        return 'Commerce';
+      case PropertyType.parking:
+        return 'Parking';
+      case PropertyType.building:
+        return 'Immeuble';
+      case PropertyType.office:
+        return 'Bureau';
+      case PropertyType.other:
+        return 'Autre';
+    }
+  }
+
+  String _transactionTypeLabel(TransactionType value) {
+    switch (value) {
+      case TransactionType.sale:
+        return 'Vente';
+      case TransactionType.rental:
+        return 'Location';
+      case TransactionType.lifeAnnuity:
+        return 'Viager';
+      case TransactionType.bareOwnership:
+        return 'Nue-propriete';
+      case TransactionType.usufructSale:
+        return 'Vente d\'usufruit';
+    }
   }
 }

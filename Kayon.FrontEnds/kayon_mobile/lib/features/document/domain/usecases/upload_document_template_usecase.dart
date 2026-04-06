@@ -1,6 +1,7 @@
 import '../entities/document_template.dart';
 import '../entities/template_upload_file.dart';
 import '../repositories/document_template_repository.dart';
+import '../../../property/domain/entities/property.dart';
 
 class UploadDocumentTemplateUseCase {
   final DocumentTemplateRepository repository;
@@ -13,6 +14,8 @@ class UploadDocumentTemplateUseCase {
     required TemplateUploadFile file,
     String? description,
     String type = 'poster',
+    PropertyType? propertyType,
+    TransactionType? transactionType,
   }) {
     return repository.uploadTemplate(
       name: name,
@@ -20,6 +23,8 @@ class UploadDocumentTemplateUseCase {
       file: file,
       description: description,
       type: type,
+      propertyType: propertyType,
+      transactionType: transactionType,
     );
   }
 }

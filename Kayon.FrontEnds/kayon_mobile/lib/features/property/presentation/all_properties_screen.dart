@@ -641,18 +641,21 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
 
     if (selectedProperties.isEmpty) return;
 
-    // Pour l'instant, on imprime seulement la première propriété sélectionnée
-    final propertyId = selectedProperties.first;
-
-    // Charger le bien complet
-    final propertyAsync = await ref.read(
-      propertyDetailProvider(propertyId).future,
+    final propertyDetails = await Future.wait(
+      selectedProperties.map(
+        (propertyId) => ref.read(propertyDetailProvider(propertyId).future),
+      ),
     );
+
+    final firstProperty = propertyDetails.first;
 
     if (context.mounted) {
       showDialog(
         context: context,
-        builder: (context) => PropertyPrintDialog(property: propertyAsync),
+        builder: (context) => PropertyPrintDialog(
+          property: firstProperty,
+          selectedProperties: propertyDetails,
+        ),
       );
     }
   }

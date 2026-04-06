@@ -1,12 +1,16 @@
 /// Document template entity - Domain layer
 library;
 
+import '../../../property/domain/entities/property.dart';
+
 class DocumentTemplate {
   final String id;
   final String name;
   final String? description;
   final DocumentTemplateCategory category;
   final String type;
+  final PropertyType? propertyType;
+  final TransactionType? transactionType;
   final String fileUrl;
   final int fileSize;
   final DateTime createdAt;
@@ -20,6 +24,8 @@ class DocumentTemplate {
     this.description,
     required this.category,
     required this.type,
+    this.propertyType,
+    this.transactionType,
     required this.fileUrl,
     required this.fileSize,
     required this.createdAt,
@@ -27,6 +33,94 @@ class DocumentTemplate {
     required this.version,
     required this.isActive,
   });
+}
+
+PropertyType? propertyTypeFromApi(String? value) {
+  if (value == null || value.trim().isEmpty) {
+    return null;
+  }
+
+  switch (value.trim().toLowerCase()) {
+    case 'apartment':
+      return PropertyType.apartment;
+    case 'house':
+      return PropertyType.house;
+    case 'land':
+      return PropertyType.land;
+    case 'commercial':
+      return PropertyType.commercial;
+    case 'parking':
+      return PropertyType.parking;
+    case 'building':
+      return PropertyType.building;
+    case 'office':
+      return PropertyType.office;
+    case 'other':
+      return PropertyType.other;
+    default:
+      return null;
+  }
+}
+
+TransactionType? transactionTypeFromApi(String? value) {
+  if (value == null || value.trim().isEmpty) {
+    return null;
+  }
+
+  switch (value.trim().toLowerCase()) {
+    case 'sale':
+      return TransactionType.sale;
+    case 'rental':
+      return TransactionType.rental;
+    case 'lifeannuity':
+      return TransactionType.lifeAnnuity;
+    case 'bareownership':
+      return TransactionType.bareOwnership;
+    case 'usufructsale':
+      return TransactionType.usufructSale;
+    default:
+      return null;
+  }
+}
+
+String? propertyTypeToApi(PropertyType? value) {
+  switch (value) {
+    case PropertyType.apartment:
+      return 'Apartment';
+    case PropertyType.house:
+      return 'House';
+    case PropertyType.land:
+      return 'Land';
+    case PropertyType.commercial:
+      return 'Commercial';
+    case PropertyType.parking:
+      return 'Parking';
+    case PropertyType.building:
+      return 'Building';
+    case PropertyType.office:
+      return 'Office';
+    case PropertyType.other:
+      return 'Other';
+    case null:
+      return null;
+  }
+}
+
+String? transactionTypeToApi(TransactionType? value) {
+  switch (value) {
+    case TransactionType.sale:
+      return 'Sale';
+    case TransactionType.rental:
+      return 'Rental';
+    case TransactionType.lifeAnnuity:
+      return 'LifeAnnuity';
+    case TransactionType.bareOwnership:
+      return 'BareOwnership';
+    case TransactionType.usufructSale:
+      return 'UsufructSale';
+    case null:
+      return null;
+  }
 }
 
 enum DocumentTemplateCategory {

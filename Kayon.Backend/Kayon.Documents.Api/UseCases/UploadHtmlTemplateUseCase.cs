@@ -32,6 +32,8 @@ public class UploadHtmlTemplateUseCase
         string? description,
         string type,
         DocumentTemplateCategory category,
+        string? propertyType,
+        string? transactionType,
         Stream htmlFileStream,
         string fileName,
         string? createdBy,
@@ -69,6 +71,8 @@ public class UploadHtmlTemplateUseCase
                     : description.Trim(),
                 Type = type.Trim(),
                 Category = category,
+                PropertyType = propertyType,
+                TransactionType = transactionType,
                 HtmlUrl = htmlUrl,
                 FileSize = htmlContent.Length,
                 Variables = detectedVariables.Select(v => new TemplateVariable
@@ -84,6 +88,8 @@ public class UploadHtmlTemplateUseCase
                 IsActive = true,
                 Version = 1
             };
+
+            template.NormalizeAndValidateApplicability();
 
             await _repository.CreateAsync(template);
 

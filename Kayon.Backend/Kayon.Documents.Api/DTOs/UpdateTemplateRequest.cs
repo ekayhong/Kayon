@@ -26,4 +26,16 @@ public class UpdateTemplateRequest
     /// Categorie du template
     /// </summary>
     public DocumentTemplateCategory Category { get; set; } = DocumentTemplateCategory.Mandats;
+
+    /// <summary>
+    /// Type de bien compatible (optionnel).
+    /// Null = compatible avec tous les types de biens.
+    /// </summary>
+    public string? PropertyType { get; set; }
+
+    /// <summary>
+    /// Type de transaction compatible (optionnel).
+    /// Null = compatible avec tous les types de transactions.
+    /// </summary>
+    public string? TransactionType { get; set; }
 }
