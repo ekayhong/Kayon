@@ -121,6 +121,7 @@ builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<IMediaService, MediaService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IDeviceTokenService, DeviceTokenService>();
+builder.Services.AddScoped<IUserTablePreferenceService, UserTablePreferenceService>();
 builder.Services.AddScoped<NotificationPushServiceV1>();
 builder.Services.AddScoped<BillingEventHistoryService>();
 builder.Services.AddScoped<Kayon.Api.Services.Dashboard.IDashboardService, Kayon.Api.Services.Dashboard.DashboardService>();

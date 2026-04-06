@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
+import '../../../../core/preferences/table_preferences.dart';
 import '../../../../shared/widgets/contact_reference_badge.dart';
 import '../../domain/entities/contact.dart';
 import '../../../agency/presentation/providers/agency_context_provider.dart';
+import '../../../user/presentation/providers/profile_providers.dart';
 import '../providers/contact_selection_provider.dart';
 import 'contact_datasource.dart';
 
@@ -72,6 +74,10 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
 
   // Métadonnées des colonnes
   Map<String, ColumnMetadata> _columnMetadata = <String, ColumnMetadata>{};
+  List<String> _columnOrder = <String>[];
+
+  String? _sortColumn;
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -151,6 +157,27 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
       'actions': ColumnMetadata('Actions', 90, Alignment.center, false),
     };
 
+    _columnOrder = [
+      'fullName',
+      'roles',
+      'relationStatus',
+      'phone',
+      'email',
+      'agency',
+      'heatScore',
+      'matchScore',
+      'lastInteractionDate',
+      'source',
+      'preferredContactMethod',
+      'tagsCount',
+      'trustScore',
+      'createdAt',
+      'updatedAt',
+      'properties',
+      'deals',
+      'actions',
+    ];
+
     // Écouter le scroll pour afficher/masquer le bouton "Retour en haut"
     _scrollController.addListener(_onScroll);
   }
@@ -184,8 +211,362 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
     super.didChangeDependencies();
     if (!_isInitialized) {
       _initializeDataSource();
+      _loadTablePreferences();
       _isInitialized = true;
     }
+  }
+
+  Future<void> _loadTablePreferences() async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'anonymous';
+    final agencyId = ref.read(currentAgencyProvider);
+    final saved = await TablePreferencesStorage.load(
+      scope: 'contacts',
+      userId: userId,
+      agencyId: agencyId,
+    );
+    if (!mounted || saved == null) {
+      return;
+    }
+
+    final visible = saved['visibleColumns'];
+    if (visible is Map) {
+      for (final entry in visible.entries) {
+        final key = entry.key.toString();
+        if (_visibleColumns.containsKey(key) && entry.value is bool) {
+          _visibleColumns[key] = entry.value as bool;
+        }
+      }
+    }
+
+    final widths = saved['columnWidths'];
+    if (widths is Map) {
+      for (final entry in widths.entries) {
+        final key = entry.key.toString();
+        final value = entry.value;
+        if (_columnMetadata.containsKey(key) && value is num) {
+          final old = _columnMetadata[key]!;
+          final width = value.toDouble().clamp(60.0, 1200.0);
+          _columnMetadata[key] = ColumnMetadata(
+            old.title,
+            width,
+            old.alignment,
+            old.filterable,
+          );
+        }
+      }
+    }
+
+    final sort = saved['sort'];
+    if (sort is Map) {
+      final column = sort['column'];
+      final ascending = sort['ascending'];
+      if (column is String && _columnMetadata.containsKey(column)) {
+        _sortColumn = column;
+      }
+      if (ascending is bool) {
+        _sortAscending = ascending;
+      }
+    }
+
+    final order = saved['columnOrder'];
+    if (order is List) {
+      final parsedOrder = order
+          .whereType<String>()
+          .where(_columnMetadata.containsKey)
+          .toList();
+
+      if (parsedOrder.isNotEmpty) {
+        _columnOrder = parsedOrder;
+      }
+
+      for (final key in _columnMetadata.keys) {
+        if (!_columnOrder.contains(key)) {
+          _columnOrder.add(key);
+        }
+      }
+    }
+
+    setState(() {
+      _applyFilters();
+    });
+  }
+
+  Future<void> _saveTablePreferences() async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'anonymous';
+    final agencyId = ref.read(currentAgencyProvider);
+    await TablePreferencesStorage.save(
+      scope: 'contacts',
+      userId: userId,
+      agencyId: agencyId,
+      payload: {
+        'visibleColumns': _visibleColumns,
+        'columnWidths': {
+          for (final entry in _columnMetadata.entries)
+            entry.key: entry.value.width,
+        },
+        'columnOrder': _columnOrder,
+        'sort': {'column': _sortColumn, 'ascending': _sortAscending},
+      },
+    );
+  }
+
+  void _showPreferencesSavedToast([
+    String message = 'Préférences enregistrées',
+  ]) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(milliseconds: 1200),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _resetTablePreferences() async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'anonymous';
+    final agencyId = ref.read(currentAgencyProvider);
+    await TablePreferencesStorage.clear(
+      scope: 'contacts',
+      userId: userId,
+      agencyId: agencyId,
+    );
+
+    setState(() {
+      _visibleColumns = {
+        'fullName': true,
+        'roles': true,
+        'relationStatus': false,
+        'phone': true,
+        'email': true,
+        'agency': true,
+        'heatScore': true,
+        'matchScore': false,
+        'lastInteractionDate': false,
+        'source': false,
+        'preferredContactMethod': false,
+        'properties': false,
+        'deals': false,
+        'tagsCount': false,
+        'trustScore': false,
+        'createdAt': false,
+        'updatedAt': false,
+        'actions': true,
+      };
+
+      _columnMetadata = {
+        'fullName': ColumnMetadata(
+          'Nom complet',
+          200,
+          Alignment.centerLeft,
+          true,
+        ),
+        'email': ColumnMetadata('Email', 200, Alignment.centerLeft, true),
+        'phone': ColumnMetadata('Téléphone', 140, Alignment.centerLeft, true),
+        'roles': ColumnMetadata('Rôles', 180, Alignment.centerLeft, true),
+        'relationStatus': ColumnMetadata(
+          'Statut relation',
+          150,
+          Alignment.centerLeft,
+          false,
+        ),
+        'source': ColumnMetadata('Source', 140, Alignment.centerLeft, false),
+        'preferredContactMethod': ColumnMetadata(
+          'Contact préféré',
+          150,
+          Alignment.centerLeft,
+          false,
+        ),
+        'trustScore': ColumnMetadata(
+          'Confiance',
+          95,
+          Alignment.centerRight,
+          false,
+        ),
+        'lastInteractionDate': ColumnMetadata(
+          'Dernière interaction',
+          140,
+          Alignment.centerLeft,
+          false,
+        ),
+        'createdAt': ColumnMetadata(
+          'Créé le',
+          110,
+          Alignment.centerLeft,
+          false,
+        ),
+        'updatedAt': ColumnMetadata(
+          'Modifié le',
+          110,
+          Alignment.centerLeft,
+          false,
+        ),
+        'tagsCount': ColumnMetadata('Tags', 80, Alignment.centerRight, false),
+        'properties': ColumnMetadata(
+          'Biens',
+          100,
+          Alignment.centerRight,
+          false,
+        ),
+        'deals': ColumnMetadata('Deals', 100, Alignment.centerRight, false),
+        'heatScore': ColumnMetadata(
+          'Chaleur',
+          110,
+          Alignment.centerRight,
+          true,
+        ),
+        'matchScore': ColumnMetadata('Match', 110, Alignment.centerRight, true),
+        'agency': ColumnMetadata('Agence', 150, Alignment.centerLeft, true),
+        'actions': ColumnMetadata('Actions', 90, Alignment.center, false),
+      };
+
+      _columnOrder = [
+        'fullName',
+        'roles',
+        'relationStatus',
+        'phone',
+        'email',
+        'agency',
+        'heatScore',
+        'matchScore',
+        'lastInteractionDate',
+        'source',
+        'preferredContactMethod',
+        'tagsCount',
+        'trustScore',
+        'createdAt',
+        'updatedAt',
+        'properties',
+        'deals',
+        'actions',
+      ];
+
+      _sortColumn = null;
+      _sortAscending = true;
+      _columnFilters.clear();
+      _initializeDataSource();
+    });
+
+    _showPreferencesSavedToast('Préférences réinitialisées');
+  }
+
+  bool _isColumnSortable(String columnName) {
+    return {
+      'fullName',
+      'email',
+      'phone',
+      'roles',
+      'relationStatus',
+      'agency',
+      'heatScore',
+      'matchScore',
+      'lastInteractionDate',
+      'source',
+      'preferredContactMethod',
+      'properties',
+      'deals',
+      'tagsCount',
+      'trustScore',
+      'createdAt',
+      'updatedAt',
+    }.contains(columnName);
+  }
+
+  void _toggleSort(String columnName) {
+    if (!_isColumnSortable(columnName)) {
+      return;
+    }
+
+    setState(() {
+      if (_sortColumn == columnName) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumn = columnName;
+        _sortAscending = true;
+      }
+      _applyFilters();
+    });
+    _saveTablePreferences();
+  }
+
+  int _compareValues(dynamic left, dynamic right) {
+    if (left == null && right == null) return 0;
+    if (left == null) return -1;
+    if (right == null) return 1;
+
+    if (left is num && right is num) {
+      return left.compareTo(right);
+    }
+
+    if (left is DateTime && right is DateTime) {
+      return left.compareTo(right);
+    }
+
+    return left.toString().toLowerCase().compareTo(
+      right.toString().toLowerCase(),
+    );
+  }
+
+  dynamic _extractSortableContactValue(Contact contact, String columnName) {
+    switch (columnName) {
+      case 'fullName':
+        return contact.fullName;
+      case 'email':
+        return contact.email;
+      case 'phone':
+        return contact.phoneNumbers.isNotEmpty
+            ? contact.phoneNumbers.first
+            : '';
+      case 'roles':
+        return contact.roles.isNotEmpty
+            ? contact.roles.first.toString().split('.').last
+            : '';
+      case 'relationStatus':
+        return contact.relationStatus.toString().split('.').last;
+      case 'agency':
+        return _getAgencyLabel(contact.agencyId);
+      case 'heatScore':
+        return contact.heatScore;
+      case 'matchScore':
+        return contact.matchScore;
+      case 'lastInteractionDate':
+        return contact.lastInteractionDate;
+      case 'source':
+        return contact.source;
+      case 'preferredContactMethod':
+        return contact.preferredContactMethod;
+      case 'properties':
+        return contact.linkedPropertyIds.length;
+      case 'deals':
+        return contact.linkedDealIds.length;
+      case 'tagsCount':
+        return contact.tags.length;
+      case 'trustScore':
+        return contact.trustScore;
+      case 'createdAt':
+        return contact.createdAt;
+      case 'updatedAt':
+        return contact.updatedAt;
+      default:
+        return null;
+    }
+  }
+
+  void _applySort(List<Contact> contacts) {
+    final activeSortColumn = _sortColumn;
+    if (activeSortColumn == null || !_isColumnSortable(activeSortColumn)) {
+      return;
+    }
+
+    contacts.sort((a, b) {
+      final result = _compareValues(
+        _extractSortableContactValue(a, activeSortColumn),
+        _extractSortableContactValue(b, activeSortColumn),
+      );
+      return _sortAscending ? result : -result;
+    });
   }
 
   void _initializeDataSource() {
@@ -330,6 +711,8 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
         return true;
       }).toList();
     }
+
+    _applySort(filteredContacts);
 
     // Recréer le datasource avec les contacts filtrés
     final selectedContactIds = ref.read(contactSelectionProvider);
@@ -766,14 +1149,27 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                 ),
                 const Divider(),
                 Flexible(
-                  child: ListView(
+                  child: ReorderableListView.builder(
                     shrinkWrap: true,
-                    children: _visibleColumns.keys.map((columnName) {
+                    buildDefaultDragHandles: false,
+                    itemCount: _columnOrder.length,
+                    onReorder: (oldIndex, newIndex) {
+                      setDialogState(() {
+                        if (oldIndex < newIndex) {
+                          newIndex -= 1;
+                        }
+                        final moved = _columnOrder.removeAt(oldIndex);
+                        _columnOrder.insert(newIndex, moved);
+                      });
+                    },
+                    itemBuilder: (context, index) {
+                      final columnName = _columnOrder[index];
                       final metadata = _columnMetadata[columnName]!;
                       final isVisible = _visibleColumns[columnName]!;
                       final isLocked = lockedColumns.contains(columnName);
 
                       return ListTile(
+                        key: ValueKey(columnName),
                         dense: true,
                         leading: Checkbox(
                           value: isVisible,
@@ -807,23 +1203,35 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                             ),
                           ],
                         ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.edit, size: 18),
-                          tooltip: isLocked
-                              ? 'Largeur verrouillée'
-                              : 'Modifier la largeur',
-                          onPressed: isLocked
-                              ? null
-                              : () {
-                                  _showColumnWidthDialog(
-                                    columnName,
-                                    metadata,
-                                    setDialogState,
-                                  );
-                                },
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit, size: 18),
+                              tooltip: isLocked
+                                  ? 'Largeur verrouillée'
+                                  : 'Modifier la largeur',
+                              onPressed: isLocked
+                                  ? null
+                                  : () {
+                                      _showColumnWidthDialog(
+                                        columnName,
+                                        metadata,
+                                        setDialogState,
+                                      );
+                                    },
+                            ),
+                            ReorderableDragStartListener(
+                              index: index,
+                              child: const Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Icon(Icons.drag_indicator),
+                              ),
+                            ),
+                          ],
                         ),
                       );
-                    }).toList(),
+                    },
                   ),
                 ),
               ],
@@ -841,6 +1249,8 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                   // Recréer le datasource avec les nouvelles colonnes visibles
                   _initializeDataSource();
                 });
+                _saveTablePreferences();
+                _showPreferencesSavedToast();
               },
               child: const Text('Appliquer'),
             ),
@@ -890,6 +1300,8 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                     metadata.filterable,
                   );
                 });
+                _saveTablePreferences();
+                _showPreferencesSavedToast();
                 Navigator.pop(context);
               }
             },
@@ -1017,6 +1429,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                                 );
                           }
                         });
+                        _saveTablePreferences();
                         return true;
                       },
                       allowSorting: false,
@@ -1083,27 +1496,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
 
     // IMPORTANT: L'ordre DOIT correspondre à l'ordre des cellules dans le datasource!
     // Datasource order: selected, fullName, roles, relationStatus, phone, email, agency, heatScore, matchScore, lastInteractionDate, source, preferredContactMethod, tagsCount, trustScore, createdAt, updatedAt, properties, deals, actions
-    final columnOrder = [
-      'selected',
-      'fullName',
-      'roles',
-      'relationStatus',
-      'phone',
-      'email',
-      'agency',
-      'heatScore',
-      'matchScore',
-      'lastInteractionDate',
-      'source',
-      'preferredContactMethod',
-      'tagsCount',
-      'trustScore',
-      'createdAt',
-      'updatedAt',
-      'properties',
-      'deals',
-      'actions',
-    ];
+    final columnOrder = ['selected', ..._columnOrder];
 
     final columns = <GridColumn>[];
 
@@ -1214,6 +1607,8 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
     }
 
     final scheme = Theme.of(context).colorScheme;
+    final sortable = _isColumnSortable(columnName);
+    final isSorted = _sortColumn == columnName;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1222,7 +1617,32 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(title, style: style, overflow: TextOverflow.ellipsis),
+            child: InkWell(
+              onTap: sortable ? () => _toggleSort(columnName) : null,
+              borderRadius: BorderRadius.circular(4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      style: style,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (isSorted) ...[
+                    const SizedBox(width: 2),
+                    Icon(
+                      _sortAscending
+                          ? Icons.arrow_upward
+                          : Icons.arrow_downward,
+                      size: 12,
+                      color: scheme.primary,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
           const SizedBox(width: 4),
           InkWell(
@@ -1434,6 +1854,11 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
             icon: const Icon(Icons.view_column),
             tooltip: 'Gérer les colonnes',
             onPressed: _showColumnManager,
+          ),
+          IconButton(
+            icon: const Icon(Icons.restore),
+            tooltip: 'Réinitialiser la vue',
+            onPressed: _resetTablePreferences,
           ),
           IconButton(
             icon: const Icon(Icons.refresh),

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
+import 'package:kayon_mobile/core/preferences/table_preferences.dart';
 import 'package:kayon_mobile/shared/widgets/logo_loader.dart';
 import '../../domain/entities/property_list_item.dart';
+import '../../../user/presentation/providers/profile_providers.dart';
 import '../providers/property_selection_provider.dart';
 import 'property_datasource_lazy.dart';
 
@@ -74,6 +76,10 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
 
   // Métadonnées des colonnes
   Map<String, ColumnMetadata> _columnMetadata = <String, ColumnMetadata>{};
+  List<String> _columnOrder = <String>[];
+
+  String? _sortColumn;
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -152,6 +158,24 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       'actions': ColumnMetadata('Actions', 132, Alignment.center, false),
     };
 
+    _columnOrder = [
+      'reference',
+      'transactionType',
+      'status',
+      'type',
+      'price',
+      'city',
+      'postalCode',
+      'livingArea',
+      'roomsCount',
+      'bedroomsCount',
+      'landArea',
+      'agency',
+      'updatedAt',
+      'createdAt',
+      'actions',
+    ];
+
     // Écouter le scroll pour afficher/masquer le bouton "Retour en haut"
     _scrollController.addListener(_onScroll);
   }
@@ -185,8 +209,340 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
     super.didChangeDependencies();
     if (!_isInitialized) {
       _initializeDataSource();
+      _loadTablePreferences();
       _isInitialized = true;
     }
+  }
+
+  Future<void> _loadTablePreferences() async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'anonymous';
+    final saved = await TablePreferencesStorage.load(
+      scope: 'properties',
+      userId: userId,
+      agencyId: null,
+    );
+    if (!mounted || saved == null) {
+      return;
+    }
+
+    final visible = saved['visibleColumns'];
+    if (visible is Map) {
+      for (final entry in visible.entries) {
+        final key = entry.key.toString();
+        if (_visibleColumns.containsKey(key) && entry.value is bool) {
+          _visibleColumns[key] = entry.value as bool;
+        }
+      }
+    }
+
+    final widths = saved['columnWidths'];
+    if (widths is Map) {
+      for (final entry in widths.entries) {
+        final key = entry.key.toString();
+        final value = entry.value;
+        if (_columnMetadata.containsKey(key) && value is num) {
+          final old = _columnMetadata[key]!;
+          final width = value.toDouble().clamp(60.0, 1200.0);
+          _columnMetadata[key] = ColumnMetadata(
+            old.title,
+            width,
+            old.alignment,
+            old.filterable,
+          );
+        }
+      }
+    }
+
+    final sort = saved['sort'];
+    if (sort is Map) {
+      final column = sort['column'];
+      final ascending = sort['ascending'];
+      if (column is String && _columnMetadata.containsKey(column)) {
+        _sortColumn = column;
+      }
+      if (ascending is bool) {
+        _sortAscending = ascending;
+      }
+    }
+
+    final order = saved['columnOrder'];
+    if (order is List) {
+      final parsedOrder = order
+          .whereType<String>()
+          .where(_columnMetadata.containsKey)
+          .toList();
+
+      if (parsedOrder.isNotEmpty) {
+        _columnOrder = parsedOrder;
+      }
+
+      for (final key in _columnMetadata.keys) {
+        if (!_columnOrder.contains(key)) {
+          _columnOrder.add(key);
+        }
+      }
+    }
+
+    setState(() {
+      _applyFilters();
+    });
+  }
+
+  Future<void> _saveTablePreferences() async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'anonymous';
+    await TablePreferencesStorage.save(
+      scope: 'properties',
+      userId: userId,
+      agencyId: null,
+      payload: {
+        'visibleColumns': _visibleColumns,
+        'columnWidths': {
+          for (final entry in _columnMetadata.entries)
+            entry.key: entry.value.width,
+        },
+        'columnOrder': _columnOrder,
+        'sort': {'column': _sortColumn, 'ascending': _sortAscending},
+      },
+    );
+  }
+
+  void _showPreferencesSavedToast([
+    String message = 'Préférences enregistrées',
+  ]) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(milliseconds: 1200),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _resetTablePreferences() async {
+    final userId = ref.read(currentUserProvider)?.id ?? 'anonymous';
+    await TablePreferencesStorage.clear(
+      scope: 'properties',
+      userId: userId,
+      agencyId: null,
+    );
+
+    setState(() {
+      _visibleColumns = {
+        'reference': true,
+        'transactionType': false,
+        'status': true,
+        'type': true,
+        'price': true,
+        'city': true,
+        'postalCode': false,
+        'livingArea': false,
+        'roomsCount': false,
+        'bedroomsCount': false,
+        'landArea': false,
+        'agency': false,
+        'updatedAt': false,
+        'createdAt': false,
+        'actions': true,
+      };
+
+      _columnMetadata = {
+        'reference': ColumnMetadata(
+          'Référence / Titre',
+          280,
+          Alignment.centerLeft,
+          true,
+        ),
+        'type': ColumnMetadata('Type', 120, Alignment.centerLeft, true),
+        'price': ColumnMetadata('Prix', 130, Alignment.centerRight, true),
+        'city': ColumnMetadata('Ville', 150, Alignment.centerLeft, true),
+        'postalCode': ColumnMetadata(
+          'Code Postal',
+          100,
+          Alignment.centerLeft,
+          true,
+        ),
+        'status': ColumnMetadata('Statut', 110, Alignment.centerLeft, true),
+        'transactionType': ColumnMetadata(
+          'Transaction',
+          110,
+          Alignment.centerLeft,
+          true,
+        ),
+        'bedroomsCount': ColumnMetadata(
+          'Chambres',
+          90,
+          Alignment.centerRight,
+          false,
+        ),
+        'roomsCount': ColumnMetadata(
+          'Pièces',
+          80,
+          Alignment.centerRight,
+          false,
+        ),
+        'livingArea': ColumnMetadata(
+          'Surface hab.',
+          110,
+          Alignment.centerRight,
+          false,
+        ),
+        'landArea': ColumnMetadata(
+          'Surface terrain',
+          120,
+          Alignment.centerRight,
+          false,
+        ),
+        'agency': ColumnMetadata('Agence', 170, Alignment.centerLeft, false),
+        'createdAt': ColumnMetadata(
+          'Créé le',
+          110,
+          Alignment.centerLeft,
+          false,
+        ),
+        'updatedAt': ColumnMetadata(
+          'Modifié le',
+          110,
+          Alignment.centerLeft,
+          false,
+        ),
+        'actions': ColumnMetadata('Actions', 132, Alignment.center, false),
+      };
+
+      _columnOrder = [
+        'reference',
+        'transactionType',
+        'status',
+        'type',
+        'price',
+        'city',
+        'postalCode',
+        'livingArea',
+        'roomsCount',
+        'bedroomsCount',
+        'landArea',
+        'agency',
+        'updatedAt',
+        'createdAt',
+        'actions',
+      ];
+
+      _sortColumn = null;
+      _sortAscending = true;
+      _columnFilters.clear();
+      _initializeDataSource();
+    });
+
+    _showPreferencesSavedToast('Préférences réinitialisées');
+  }
+
+  bool _isColumnSortable(String columnName) {
+    return {
+      'reference',
+      'transactionType',
+      'status',
+      'type',
+      'price',
+      'city',
+      'postalCode',
+      'livingArea',
+      'roomsCount',
+      'bedroomsCount',
+      'landArea',
+      'agency',
+      'updatedAt',
+      'createdAt',
+    }.contains(columnName);
+  }
+
+  void _toggleSort(String columnName) {
+    if (!_isColumnSortable(columnName)) {
+      return;
+    }
+
+    setState(() {
+      if (_sortColumn == columnName) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumn = columnName;
+        _sortAscending = true;
+      }
+      _applyFilters();
+    });
+    _saveTablePreferences();
+  }
+
+  int _compareValues(dynamic left, dynamic right) {
+    if (left == null && right == null) return 0;
+    if (left == null) return -1;
+    if (right == null) return 1;
+
+    if (left is num && right is num) {
+      return left.compareTo(right);
+    }
+
+    if (left is DateTime && right is DateTime) {
+      return left.compareTo(right);
+    }
+
+    return left.toString().toLowerCase().compareTo(
+      right.toString().toLowerCase(),
+    );
+  }
+
+  dynamic _extractSortablePropertyValue(
+    PropertyListItem property,
+    String columnName,
+  ) {
+    switch (columnName) {
+      case 'reference':
+        return property.displayReference;
+      case 'transactionType':
+        return property.transactionType;
+      case 'status':
+        return property.status;
+      case 'type':
+        return property.propertyType;
+      case 'price':
+        return property.price;
+      case 'city':
+        return property.city;
+      case 'postalCode':
+        return property.postalCode;
+      case 'livingArea':
+        return property.livingArea;
+      case 'roomsCount':
+        return property.roomsCount;
+      case 'bedroomsCount':
+        return property.bedroomsCount;
+      case 'landArea':
+        return property.landArea;
+      case 'agency':
+        return property.agencyId;
+      case 'updatedAt':
+        return property.updatedAt;
+      case 'createdAt':
+        return property.createdAt;
+      default:
+        return null;
+    }
+  }
+
+  void _applySort(List<PropertyListItem> properties) {
+    final activeSortColumn = _sortColumn;
+    if (activeSortColumn == null || !_isColumnSortable(activeSortColumn)) {
+      return;
+    }
+
+    properties.sort((a, b) {
+      final result = _compareValues(
+        _extractSortablePropertyValue(a, activeSortColumn),
+        _extractSortablePropertyValue(b, activeSortColumn),
+      );
+      return _sortAscending ? result : -result;
+    });
   }
 
   void _initializeDataSource() {
@@ -405,6 +761,8 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
         return selectedTypes.contains(property.transactionType);
       }).toList();
     }
+
+    _applySort(filteredProperties);
 
     _dataSource!.updateProperties(filteredProperties);
   }
@@ -850,14 +1208,27 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                 ),
                 const Divider(),
                 Flexible(
-                  child: ListView(
+                  child: ReorderableListView.builder(
                     shrinkWrap: true,
-                    children: _visibleColumns.keys.map((columnName) {
+                    buildDefaultDragHandles: false,
+                    itemCount: _columnOrder.length,
+                    onReorder: (oldIndex, newIndex) {
+                      setDialogState(() {
+                        if (oldIndex < newIndex) {
+                          newIndex -= 1;
+                        }
+                        final moved = _columnOrder.removeAt(oldIndex);
+                        _columnOrder.insert(newIndex, moved);
+                      });
+                    },
+                    itemBuilder: (context, index) {
+                      final columnName = _columnOrder[index];
                       final metadata = _columnMetadata[columnName]!;
                       final isVisible = _visibleColumns[columnName]!;
                       final isLocked = lockedColumns.contains(columnName);
 
                       return ListTile(
+                        key: ValueKey(columnName),
                         dense: true,
                         leading: Checkbox(
                           value: isVisible,
@@ -891,23 +1262,35 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                             ),
                           ],
                         ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.edit, size: 18),
-                          tooltip: isLocked
-                              ? 'Largeur verrouillée'
-                              : 'Modifier la largeur',
-                          onPressed: isLocked
-                              ? null
-                              : () {
-                                  _showColumnWidthDialog(
-                                    columnName,
-                                    metadata,
-                                    setDialogState,
-                                  );
-                                },
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit, size: 18),
+                              tooltip: isLocked
+                                  ? 'Largeur verrouillée'
+                                  : 'Modifier la largeur',
+                              onPressed: isLocked
+                                  ? null
+                                  : () {
+                                      _showColumnWidthDialog(
+                                        columnName,
+                                        metadata,
+                                        setDialogState,
+                                      );
+                                    },
+                            ),
+                            ReorderableDragStartListener(
+                              index: index,
+                              child: const Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Icon(Icons.drag_indicator),
+                              ),
+                            ),
+                          ],
                         ),
                       );
-                    }).toList(),
+                    },
                   ),
                 ),
               ],
@@ -925,6 +1308,8 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                   // Recréer le datasource avec les nouvelles colonnes visibles
                   _initializeDataSource();
                 });
+                _saveTablePreferences();
+                _showPreferencesSavedToast();
               },
               child: const Text('Appliquer'),
             ),
@@ -974,6 +1359,8 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                     metadata.filterable,
                   );
                 });
+                _saveTablePreferences();
+                _showPreferencesSavedToast();
                 Navigator.pop(context);
               }
             },
@@ -1109,6 +1496,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                                 );
                           }
                         });
+                        _saveTablePreferences();
                         return true;
                       },
                       allowSorting: false,
@@ -1173,24 +1561,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
     // IMPORTANT: L'ordre DOIT correspondre à l'ordre des cellules dans le datasource!
     // Datasource order: selected, puis colonnes explicites ci-dessous
     // Nous devons donc respecter l'ordre défini ci-dessous
-    final columnOrder = [
-      'selected',
-      'reference',
-      'transactionType',
-      'status',
-      'type',
-      'price',
-      'city',
-      'postalCode',
-      'livingArea',
-      'roomsCount',
-      'bedroomsCount',
-      'landArea',
-      'agency',
-      'updatedAt',
-      'createdAt',
-      'actions',
-    ];
+    final columnOrder = ['selected', ..._columnOrder];
 
     final columns = <GridColumn>[];
 
@@ -1301,6 +1672,8 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
     }
 
     final scheme = Theme.of(context).colorScheme;
+    final sortable = _isColumnSortable(columnName);
+    final isSorted = _sortColumn == columnName;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1309,7 +1682,32 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(title, style: style, overflow: TextOverflow.ellipsis),
+            child: InkWell(
+              onTap: sortable ? () => _toggleSort(columnName) : null,
+              borderRadius: BorderRadius.circular(4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      style: style,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (isSorted) ...[
+                    const SizedBox(width: 2),
+                    Icon(
+                      _sortAscending
+                          ? Icons.arrow_upward
+                          : Icons.arrow_downward,
+                      size: 12,
+                      color: scheme.primary,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
           const SizedBox(width: 4),
           InkWell(
@@ -1510,6 +1908,11 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
             icon: const Icon(Icons.view_column),
             tooltip: 'Gérer les colonnes',
             onPressed: _showColumnManager,
+          ),
+          IconButton(
+            icon: const Icon(Icons.restore),
+            tooltip: 'Réinitialiser la vue',
+            onPressed: _resetTablePreferences,
           ),
           IconButton(
             icon: const Icon(Icons.refresh),

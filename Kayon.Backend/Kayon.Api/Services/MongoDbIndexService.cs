@@ -31,6 +31,9 @@ public static class MongoDbIndexService
         
         // Indices pour Contact
         await CreateContactIndicesAsync(database);
+
+        // Indices pour UserTablePreference
+        await CreateUserTablePreferenceIndicesAsync(database);
     }
 
     private static async Task CreateUserIndicesAsync(IMongoDatabase database)
@@ -313,5 +316,35 @@ public static class MongoDbIndexService
         {
             Console.WriteLine("⚠️ Index unique contactCode non créé: doublons détectés (E11000). Nettoyez les doublons puis redémarrez.");
         }
+    }
+
+    private static async Task CreateUserTablePreferenceIndicesAsync(IMongoDatabase database)
+    {
+        var collection = database.GetCollection<UserTablePreference>(
+            MongoDbSettings.Collections.UserTablePreferences);
+
+        var uniqueByScopeAndAgency = new CreateIndexModel<UserTablePreference>(
+            Builders<UserTablePreference>.IndexKeys
+                .Ascending(x => x.UserId)
+                .Ascending(x => x.Scope)
+                .Ascending(x => x.AgencyId),
+            new CreateIndexOptions
+            {
+                Name = "idx_user_table_pref_user_scope_agency_unique",
+                Unique = true
+            }
+        );
+
+        var updatedAtIndex = new CreateIndexModel<UserTablePreference>(
+            Builders<UserTablePreference>.IndexKeys
+                .Descending(x => x.UpdatedAtUtc),
+            new CreateIndexOptions
+            {
+                Name = "idx_user_table_pref_updatedAt"
+            }
+        );
+
+        await collection.Indexes.CreateOneAsync(uniqueByScopeAndAgency);
+        await collection.Indexes.CreateOneAsync(updatedAtIndex);
     }
 }

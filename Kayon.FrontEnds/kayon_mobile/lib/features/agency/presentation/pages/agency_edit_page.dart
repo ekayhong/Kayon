@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
 import 'dart:io';
-import 'dart:typed_data';
 import '../../../../core/services/dio_service.dart';
 import '../../../../core/services/token_service.dart';
 import '../../../../core/di/service_locator.dart';

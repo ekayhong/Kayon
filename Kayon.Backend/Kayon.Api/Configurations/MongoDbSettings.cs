@@ -95,5 +95,11 @@ public class MongoDbSettings
         /// Stocke : contrats, modèles, documents légaux
         /// </summary>
         public const string Documents = "documents";
+
+        /// <summary>
+        /// Collection des préférences de table par utilisateur
+        /// Stocke : visibilité, largeur, tri et ordre des colonnes
+        /// </summary>
+        public const string UserTablePreferences = "userTablePreferences";
     }
 }

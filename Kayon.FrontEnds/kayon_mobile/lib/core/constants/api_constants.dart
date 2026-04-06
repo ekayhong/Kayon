@@ -179,6 +179,9 @@ class ApiConstants {
       '/notifications/unread-count';
   static const String notificationsDevicesEndpoint = '/notifications/devices';
 
+  // User table preferences endpoints
+  static const String userTablePreferencesEndpoint = '/user-table-preferences';
+
   // Documents endpoints
   static const String documentTemplatesEndpoint = '/documents/templates';
   static const String documentGenerateEndpoint = '/documents/generate';
