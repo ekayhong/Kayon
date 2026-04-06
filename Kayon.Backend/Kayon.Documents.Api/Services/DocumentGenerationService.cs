@@ -402,6 +402,12 @@ public class DocumentGenerationService : IDocumentGenerationService
         string agencyId,
         string? generatedBy)
     {
+        Dictionary<string, object>? agencyScope = null;
+        if (data.TryGetValue("agency", out var existingAgencyValue) && existingAgencyValue is Dictionary<string, object> existingAgencyScope)
+        {
+            agencyScope = existingAgencyScope;
+        }
+
         if (IsMissingScope(data, "agency"))
         {
             var agency = await _agenciesCollection
@@ -432,7 +438,7 @@ public class DocumentGenerationService : IDocumentGenerationService
                     normalizedLogoUrl = defaultLogo;
                 }
 
-                data["agency"] = new Dictionary<string, object>
+                agencyScope = new Dictionary<string, object>
                 {
                     ["name"] = GetString(agency, "legalName", "name"),
                     ["logo"] = normalizedLogo,
@@ -449,6 +455,63 @@ public class DocumentGenerationService : IDocumentGenerationService
                     agencyId, rawLogo, normalizedLogo, rawLogoUrl, normalizedLogoUrl, 
                     string.IsNullOrWhiteSpace(rawLogo) && string.IsNullOrWhiteSpace(rawLogoUrl));
             }
+        }
+
+        if (agencyScope != null)
+        {
+            var currentLogo = GetString(agencyScope, "logo", "logoUrl");
+            var currentLogoUrl = GetString(agencyScope, "logoUrl", "logo");
+
+            if (string.IsNullOrWhiteSpace(currentLogo) || string.IsNullOrWhiteSpace(currentLogoUrl))
+            {
+                var agency = await _agenciesCollection
+                    .Find(BuildIdFilter(agencyId))
+                    .FirstOrDefaultAsync();
+
+                if (agency != null)
+                {
+                    var addressText = string.Empty;
+                    if (agency.TryGetValue("address", out var addressValue) && addressValue.IsBsonDocument)
+                    {
+                        addressText = FormatAddress(addressValue.AsBsonDocument);
+                    }
+
+                    var rawLogo = GetString(agency, "logo", "logoUrl");
+                    var rawLogoUrl = GetString(agency, "logoUrl", "logo");
+                    var normalizedLogo = NormalizeLogoUrlForPdf(rawLogo, data);
+                    var normalizedLogoUrl = NormalizeLogoUrlForPdf(rawLogoUrl, data);
+
+                    const string defaultLogo = "https://via.placeholder.com/200x80/0066CC/FFFFFF?text=LOGO";
+                    if (string.IsNullOrWhiteSpace(normalizedLogo))
+                    {
+                        normalizedLogo = defaultLogo;
+                    }
+                    if (string.IsNullOrWhiteSpace(normalizedLogoUrl))
+                    {
+                        normalizedLogoUrl = defaultLogo;
+                    }
+
+                    agencyScope["name"] = GetString(agency, "legalName", "name");
+                    agencyScope["logo"] = normalizedLogo;
+                    agencyScope["logoUrl"] = normalizedLogoUrl;
+                    agencyScope["email"] = GetString(agency, "email");
+                    agencyScope["phone"] = GetString(agency, "phone");
+                    agencyScope["address"] = addressText;
+                    agencyScope["website"] = GetString(agency, "website");
+                    agencyScope["siret"] = GetString(agency, "businessId", "siret");
+
+                    _logger.LogInformation(
+                        "Agency scope logo alias ensured. AgencyId={AgencyId}, Logo={Logo}, LogoUrl={LogoUrl}",
+                        agencyId,
+                        normalizedLogo,
+                        normalizedLogoUrl);
+                }
+            }
+        }
+
+        if (agencyScope != null)
+        {
+            data["agency"] = agencyScope;
         }
 
         if (IsMissingScope(data, "agent") && !string.IsNullOrWhiteSpace(generatedBy))
@@ -513,6 +576,25 @@ public class DocumentGenerationService : IDocumentGenerationService
         foreach (var key in keys)
         {
             if (!doc.TryGetValue(key, out var value) || value.IsBsonNull)
+            {
+                continue;
+            }
+
+            var text = value.ToString();
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                return text;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static string GetString(Dictionary<string, object> dict, params string[] keys)
+    {
+        foreach (var key in keys)
+        {
+            if (!dict.TryGetValue(key, out var value) || value is null)
             {
                 continue;
             }

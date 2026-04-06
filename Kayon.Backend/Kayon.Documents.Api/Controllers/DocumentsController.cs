@@ -921,7 +921,7 @@ public class DocumentsController : ControllerBase
             {
                 DocumentId = generatedDoc.Id ?? string.Empty,
                 Status = generatedDoc.Status,
-                FileUrl = generatedDoc.FileUrl ?? string.Empty,
+                FileUrl = BuildDocumentDownloadUrl(generatedDoc.Id),
                 FileName = generatedDoc.Name,
                 FileSize = generatedDoc.FileSize,
                 ErrorMessage = generatedDoc.ErrorMessage ?? string.Empty
@@ -970,7 +970,7 @@ public class DocumentsController : ControllerBase
                 Id = d.Id,
                 TemplateName = d.TemplateId,
                 Name = d.Name,
-                FileUrl = d.FileUrl,
+                FileUrl = BuildDocumentDownloadUrl(d.Id),
                 FileSize = d.FileSize,
                 Status = d.Status,
                 ErrorMessage = d.ErrorMessage,
@@ -1096,6 +1096,31 @@ public class DocumentsController : ControllerBase
         
         return relativePath;
     }
+
+            private string BuildDocumentDownloadUrl(string? documentId)
+            {
+                if (string.IsNullOrWhiteSpace(documentId))
+                {
+                    return string.Empty;
+                }
+
+                var request = HttpContext?.Request;
+                if (request != null)
+                {
+                    var scheme = request.Headers["X-Forwarded-Proto"].FirstOrDefault();
+                    var host = request.Headers["X-Forwarded-Host"].FirstOrDefault();
+
+                    scheme = string.IsNullOrWhiteSpace(scheme) ? request.Scheme : scheme;
+                    host = string.IsNullOrWhiteSpace(host) ? request.Host.Value : host;
+
+                    if (!string.IsNullOrWhiteSpace(host))
+                    {
+                        return $"{scheme}://{host}{request.PathBase}/api/documents/download/{documentId}";
+                    }
+                }
+
+                return $"/api/documents/download/{documentId}";
+            }
 
     /// <summary>
     /// Retourne le nom du mois en français (compatible avec globalization-invariant mode)
