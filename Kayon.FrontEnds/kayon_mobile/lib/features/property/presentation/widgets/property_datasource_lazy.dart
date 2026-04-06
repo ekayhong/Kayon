@@ -13,6 +13,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     required this.onSelectionChanged,
     required this.colorScheme,
     required this.visibleColumns,
+    required this.columnOrder,
     required this.getCellValue,
     this.onLoadMore,
     this.onSocial,
@@ -28,6 +29,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
   final Function(Set<String>)? onSelectionChanged;
   final ColorScheme colorScheme;
   final Map<String, bool> visibleColumns;
+  final List<String> columnOrder;
   final dynamic Function(PropertyListItem, String) getCellValue;
   final Future<List<PropertyListItem>> Function(int pageIndex)? onLoadMore;
   final Function(PropertyListItem)? onSocial;
@@ -59,31 +61,11 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     // Créer le row seulement si pas en cache
     final property = properties[index];
 
-    // IMPORTANT: L'ordre DOIT correspondre à l'ordre dans _buildColumns!
-    // Même ordre: selected, reference, transactionType, status, type, price, city, postalCode, livingArea, roomsCount, bedroomsCount, landArea, agency, updatedAt, createdAt, actions
-    final columnOrder = [
-      'reference',
-      'transactionType',
-      'status',
-      'type',
-      'price',
-      'city',
-      'postalCode',
-      'livingArea',
-      'roomsCount',
-      'bedroomsCount',
-      'landArea',
-      'agency',
-      'updatedAt',
-      'createdAt',
-      'actions',
-    ];
-
     final cells = <DataGridCell>[
       DataGridCell<String>(columnName: 'selected', value: property.id),
     ];
 
-    // Ajouter les cellules dans l'ordre exact
+    // Ajouter les cellules dans le meme ordre que les colonnes du grid.
     for (final columnName in columnOrder) {
       if (columnName == 'actions') {
         // Pour la colonne actions, passer la propriété complète

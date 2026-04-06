@@ -571,6 +571,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       onLoadMore: widget.onLoadMore,
       onSocial: widget.onSocial,
       visibleColumns: _visibleColumns,
+      columnOrder: _columnOrder,
       getCellValue: _getCellValue,
       onEdit: widget.onEdit,
       onArchive: widget.onArchive,
