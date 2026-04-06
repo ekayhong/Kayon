@@ -1,9 +1,12 @@
 using Kayon.Api.Models;
 using Kayon.Api.Services;
 using Kayon.Api.DTOs;
+using Kayon.Api.Configurations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
+using Azure.Storage.Blobs;
 
 namespace Kayon.Api.Controllers
 {
@@ -19,6 +22,7 @@ namespace Kayon.Api.Controllers
         private readonly IUserAgencyService _userAgencyService;
         private readonly IAgencyOnboardingService _agencyOnboardingService;
         private readonly IFileStorage _fileStorage;
+        private readonly StorageSettings _storageSettings;
         private readonly ILogger<AgenciesController> _logger;
 
         public AgenciesController(
@@ -27,6 +31,7 @@ namespace Kayon.Api.Controllers
             IUserAgencyService userAgencyService,
             IAgencyOnboardingService agencyOnboardingService,
             IFileStorage fileStorage,
+            IOptions<StorageSettings> storageOptions,
             ILogger<AgenciesController> logger)
         {
             _agencyService = agencyService;
@@ -34,6 +39,7 @@ namespace Kayon.Api.Controllers
             _userAgencyService = userAgencyService;
             _agencyOnboardingService = agencyOnboardingService;
             _fileStorage = fileStorage;
+            _storageSettings = storageOptions.Value;
             _logger = logger;
         }
             [HttpPost("{agencyId}/users")]
@@ -208,29 +214,38 @@ namespace Kayon.Api.Controllers
         {
             try
             {
-                var agency = await _agencyService.GetByIdAsync(id);
-                if (agency == null)
+                // Prefer direct storage lookup so logo display does not depend on Mongo metadata.
+                var directLogoUrl = await ResolveLogoUrlFromStorageAsync(id);
+                if (!string.IsNullOrWhiteSpace(directLogoUrl))
                 {
-                    return NotFound(new { message = "Agency not found" });
+                    return Redirect(directLogoUrl);
                 }
 
-                if (string.IsNullOrWhiteSpace(agency.LogoUrl))
+                // Legacy fallback: try metadata from agency document.
+                try
                 {
-                    return NotFound(new { message = "No logo for this agency" });
+                    var agency = await _agencyService.GetByIdAsync(id);
+                    if (agency != null && !string.IsNullOrWhiteSpace(agency.LogoUrl))
+                    {
+                        if (agency.LogoUrl.StartsWith("/", StringComparison.Ordinal))
+                        {
+                            return Redirect(agency.LogoUrl);
+                        }
+
+                        if (Uri.TryCreate(agency.LogoUrl, UriKind.Absolute, out _))
+                        {
+                            return Redirect(agency.LogoUrl);
+                        }
+
+                        return Redirect($"/uploads/{agency.LogoUrl.TrimStart('/')}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to read agency metadata while resolving logo for agency {AgencyId}", id);
                 }
 
-                // Normalize relative URLs (legacy data) to a route served by static files.
-                if (agency.LogoUrl.StartsWith("/", StringComparison.Ordinal))
-                {
-                    return Redirect(agency.LogoUrl);
-                }
-
-                if (Uri.TryCreate(agency.LogoUrl, UriKind.Absolute, out _))
-                {
-                    return Redirect(agency.LogoUrl);
-                }
-
-                return Redirect($"/uploads/{agency.LogoUrl.TrimStart('/')}");
+                return NotFound(new { message = "No logo for this agency" });
             }
             catch (Exception ex)
             {
@@ -238,6 +253,62 @@ namespace Kayon.Api.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError,
                     new { message = "Error retrieving logo" });
             }
+        }
+
+        private async Task<string?> ResolveLogoUrlFromStorageAsync(string agencyId)
+        {
+            var extensions = new[] { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg" };
+
+            if (_storageSettings.Provider.Equals("AzureBlob", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(_storageSettings.AzureConnectionString) ||
+                    string.IsNullOrWhiteSpace(_storageSettings.AzureContainer))
+                {
+                    return null;
+                }
+
+                var container = new BlobContainerClient(
+                    _storageSettings.AzureConnectionString,
+                    _storageSettings.AzureContainer);
+
+                foreach (var ext in extensions)
+                {
+                    var blobName = $"agencies/{agencyId}/logo{ext}";
+                    var blobClient = container.GetBlobClient(blobName);
+                    if ((await blobClient.ExistsAsync()).Value)
+                    {
+                        if (blobClient.CanGenerateSasUri)
+                        {
+                            var sas = blobClient.GenerateSasUri(
+                                Azure.Storage.Sas.BlobSasPermissions.Read,
+                                DateTimeOffset.UtcNow.AddHours(1));
+                            return sas.ToString();
+                        }
+
+                        return blobClient.Uri.ToString();
+                    }
+                }
+
+                return null;
+            }
+
+            var rootPath = _storageSettings.LocalRootPath;
+            if (string.IsNullOrWhiteSpace(rootPath))
+            {
+                return null;
+            }
+
+            foreach (var ext in extensions)
+            {
+                var relativePath = $"agencies/{agencyId}/logo{ext}";
+                var fullPath = Path.Combine(rootPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
+                if (System.IO.File.Exists(fullPath))
+                {
+                    return $"/uploads/{relativePath}";
+                }
+            }
+
+            return null;
         }
 
         [HttpPost("{id}/logo")]
