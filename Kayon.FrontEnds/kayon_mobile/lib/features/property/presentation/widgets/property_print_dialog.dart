@@ -591,9 +591,9 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
         'fullName': currentUser?.fullName ?? '',
         'email': currentUser?.email ?? '',
         'phone': currentUser?.phoneNumber ?? '',
-        'title': currentUser?.role?.displayName ?? '',
-        'role': currentUser?.role?.name ?? '',
-        'civility': currentUser?.civility.name ?? '',
+        'title': _safeRoleDisplayName(currentUser?.role),
+        'role': _safeEnumLikeName(currentUser?.role),
+        'civility': _safeEnumLikeName(currentUser?.civility),
       },
     };
 
@@ -687,6 +687,49 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
     final base = ApiConstants.baseUrl.replaceFirst(RegExp(r'/api$'), '');
     final path = trimmed.replaceFirst(RegExp(r'^/+'), '');
     return '$base/$path';
+  }
+
+  String _safeRoleDisplayName(dynamic role) {
+    if (role == null) {
+      return '';
+    }
+
+    try {
+      final displayName = role.displayName;
+      if (displayName is String && displayName.trim().isNotEmpty) {
+        return displayName;
+      }
+    } catch (_) {
+      // Fallback handled below.
+    }
+
+    return _safeEnumLikeName(role);
+  }
+
+  String _safeEnumLikeName(dynamic value) {
+    if (value == null) {
+      return '';
+    }
+
+    try {
+      if (value is Enum) {
+        return value.name;
+      }
+    } catch (_) {
+      // Ignore and fallback below.
+    }
+
+    try {
+      final name = value.name;
+      if (name is String && name.trim().isNotEmpty) {
+        return name;
+      }
+    } catch (_) {
+      // Ignore and fallback below.
+    }
+
+    final asString = value.toString();
+    return asString == 'null' ? '' : asString;
   }
 
   Future<void> _downloadAndOpenPdf(String fileUrl, String propertyId) async {
