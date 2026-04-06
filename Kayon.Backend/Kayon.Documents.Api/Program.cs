@@ -13,6 +13,7 @@ using Kayon.Documents.Api.Repositories;
 using Kayon.Documents.Api.UseCases;
 using FluentValidation;
 using Serilog;
+using Microsoft.AspNetCore.HttpOverrides;
 
 
 Console.WriteLine("=== DEMARRAGE Kayon.Documents.Api ===");
@@ -150,6 +151,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
+builder.Services.AddHttpContextAccessor();
+
 // Configuration CORS pour Flutter/Web
 builder.Services.AddCors(options =>
 {
@@ -276,6 +279,14 @@ if (app.Environment.IsDevelopment() || app.Environment.IsProduction())
 
 // CORS - doit être avant Authentication
 app.UseCors("DefaultPolicy");
+
+// Reverse proxy support (X-Forwarded-Host / X-Forwarded-Proto)
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor
+        | ForwardedHeaders.XForwardedProto
+        | ForwardedHeaders.XForwardedHost
+});
 
 // Protection super-admin pour endpoints sensibles sans JWT
 app.UseMiddleware<SuperAdminMiddleware>();

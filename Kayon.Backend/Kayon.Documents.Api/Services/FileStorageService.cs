@@ -1,5 +1,6 @@
 using Kayon.Documents.Api.Configurations;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Http;
 
 namespace Kayon.Documents.Api.Services;
 
@@ -38,13 +39,16 @@ public class LocalFileStorageService : IFileStorageService
 {
     private readonly StorageSettings _settings;
     private readonly ILogger<LocalFileStorageService> _logger;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     public LocalFileStorageService(
         IOptions<StorageSettings> settings,
-        ILogger<LocalFileStorageService> logger)
+        ILogger<LocalFileStorageService> logger,
+        IHttpContextAccessor httpContextAccessor)
     {
         _settings = settings.Value;
         _logger = logger;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     /// <summary>
@@ -133,6 +137,63 @@ public class LocalFileStorageService : IFileStorageService
     public string GetPublicUrl(string filePath)
     {
         var sanitizedPath = filePath.Replace("\\", "/");
-        return $"{_settings.PublicBaseUrl.TrimEnd('/')}/{sanitizedPath.TrimStart('/')}";
+
+        var baseUrl = ResolvePublicBaseUrl();
+        var baseHasDocumentsSegment = baseUrl.TrimEnd('/').EndsWith("/documents", StringComparison.OrdinalIgnoreCase);
+        if (baseHasDocumentsSegment && sanitizedPath.StartsWith("documents/", StringComparison.OrdinalIgnoreCase))
+        {
+            sanitizedPath = sanitizedPath.Substring("documents/".Length);
+        }
+
+        return $"{baseUrl.TrimEnd('/')}/{sanitizedPath.TrimStart('/')}";
+    }
+
+    private string ResolvePublicBaseUrl()
+    {
+        var configuredBaseUrl = (_settings.PublicBaseUrl ?? string.Empty).Trim();
+
+        // If configured value targets localhost, prefer the incoming request host/scheme.
+        if (!IsLocalhostUrl(configuredBaseUrl))
+        {
+            return configuredBaseUrl;
+        }
+
+        var httpContext = _httpContextAccessor.HttpContext;
+        if (httpContext == null)
+        {
+            return configuredBaseUrl;
+        }
+
+        var request = httpContext.Request;
+        var forwardedProto = request.Headers["X-Forwarded-Proto"].FirstOrDefault();
+        var forwardedHost = request.Headers["X-Forwarded-Host"].FirstOrDefault();
+
+        var scheme = string.IsNullOrWhiteSpace(forwardedProto) ? request.Scheme : forwardedProto;
+        var host = string.IsNullOrWhiteSpace(forwardedHost) ? request.Host.Value : forwardedHost;
+
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            return configuredBaseUrl;
+        }
+
+        return $"{scheme}://{host}/documents";
+    }
+
+    private static bool IsLocalhostUrl(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return true;
+        }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return true;
+        }
+
+        var host = uri.Host;
+        return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || host.Equals("::1", StringComparison.OrdinalIgnoreCase);
     }
 }
