@@ -452,6 +452,32 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
     _showPreferencesSavedToast('Préférences réinitialisées');
   }
 
+  Future<void> _confirmAndResetTablePreferences() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Réinitialiser la vue ?'),
+        content: const Text(
+          'Cette action va réinitialiser les colonnes, tailles, tri et filtres de la table.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Réinitialiser'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _resetTablePreferences();
+    }
+  }
+
   bool _isColumnSortable(String columnName) {
     return {
       'fullName',
@@ -1858,7 +1884,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
           IconButton(
             icon: const Icon(Icons.restore),
             tooltip: 'Réinitialiser la vue',
-            onPressed: _resetTablePreferences,
+            onPressed: _confirmAndResetTablePreferences,
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
