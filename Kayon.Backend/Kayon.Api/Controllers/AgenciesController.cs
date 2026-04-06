@@ -409,41 +409,28 @@ namespace Kayon.Api.Controllers
 
                 _logger.LogInformation($"File saved successfully, URL: {logoUrl}");
 
-                // Mettre à jour uniquement le champ logoUrl
-                bool updated;
+                // Persistance metadata en best-effort uniquement.
+                // Le logo doit rester utilisable meme si Mongo refuse certaines operations.
+                string? warning = null;
                 try
                 {
-                    updated = await TryPersistAgencyLogoUrlAsync(id, logoUrl);
+                    var updated = await TryPersistAgencyLogoUrlAsync(id, logoUrl);
+                    if (!updated)
+                    {
+                        warning = "Logo uploaded but agency metadata not updated";
+                    }
                 }
                 catch (Exception persistEx)
                 {
-                    _logger.LogError(persistEx,
+                    _logger.LogWarning(persistEx,
                         "Logo uploaded but metadata persistence failed for agency {AgencyId}",
                         id);
-                    return Ok(new
-                    {
-                        logoUrl,
-                        warning = "Logo uploaded but metadata update failed"
-                    });
-                }
-                if (!updated)
-                {
-                    _logger.LogWarning("Agency {AgencyId} not found while updating logo URL", id);
-                    try
-                    {
-                        await _fileStorage.DeleteByUrlAsync(logoUrl, CancellationToken.None);
-                    }
-                    catch (Exception cleanupEx)
-                    {
-                        _logger.LogWarning(cleanupEx, "Failed to cleanup uploaded logo for agency {AgencyId}", id);
-                    }
-
-                    return NotFound(new { message = "Agency not found" });
+                    warning = "Logo uploaded but metadata update failed";
                 }
 
                 _logger.LogInformation($"Logo uploaded successfully for agency {id}");
 
-                return Ok(new { logoUrl });
+                return Ok(new { logoUrl, warning });
             }
             catch (Exception ex)
             {
@@ -507,41 +494,27 @@ namespace Kayon.Api.Controllers
 
                     _logger.LogInformation($"File saved successfully, URL: {logoUrl}");
 
-                    // Mettre à jour uniquement le champ logoUrl
-                    bool updated;
+                    // Persistance metadata en best-effort uniquement.
+                    string? warning = null;
                     try
                     {
-                        updated = await TryPersistAgencyLogoUrlAsync(id, logoUrl);
+                        var updated = await TryPersistAgencyLogoUrlAsync(id, logoUrl);
+                        if (!updated)
+                        {
+                            warning = "Logo uploaded but agency metadata not updated";
+                        }
                     }
                     catch (Exception persistEx)
                     {
-                        _logger.LogError(persistEx,
+                        _logger.LogWarning(persistEx,
                             "Logo uploaded (raw) but metadata persistence failed for agency {AgencyId}",
                             id);
-                        return Ok(new
-                        {
-                            logoUrl,
-                            warning = "Logo uploaded but metadata update failed"
-                        });
-                    }
-                    if (!updated)
-                    {
-                        _logger.LogWarning("Agency {AgencyId} not found while updating logo URL", id);
-                        try
-                        {
-                            await _fileStorage.DeleteByUrlAsync(logoUrl, CancellationToken.None);
-                        }
-                        catch (Exception cleanupEx)
-                        {
-                            _logger.LogWarning(cleanupEx, "Failed to cleanup uploaded logo for agency {AgencyId}", id);
-                        }
-
-                        return NotFound(new { message = "Agency not found" });
+                        warning = "Logo uploaded but metadata update failed";
                     }
 
                     _logger.LogInformation($"Logo uploaded successfully for agency {id}");
 
-                    return Ok(new { logoUrl });
+                    return Ok(new { logoUrl, warning });
                 }
             }
             catch (Exception ex)
