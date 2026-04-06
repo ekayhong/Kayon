@@ -22,7 +22,14 @@ export const documentsService = {
 
   async updateTemplate(
     id: string,
-    payload: { name: string; description?: string; type: string; category: string },
+    payload: {
+      name: string
+      description?: string
+      type: string
+      category: string
+      propertyType?: string
+      transactionType?: string
+    },
   ): Promise<void> {
     await documentsClient.put(`/api/documents/templates/${id}`, payload)
   },

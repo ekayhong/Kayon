@@ -69,6 +69,8 @@ export interface DocumentTemplate {
   description?: string
   type: string
   category: string
+  propertyType?: string
+  transactionType?: string
   isGlobal: boolean
   isActive: boolean
   agencyId?: string

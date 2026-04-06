@@ -12,7 +12,14 @@ const filterCategory = ref('')
 const showUpload = ref(false)
 const uploading = ref(false)
 const uploadError = ref('')
-const uploadForm = ref({ name: '', description: '', type: 'Mandat', category: 'Mandats' })
+const uploadForm = ref({
+  name: '',
+  description: '',
+  type: 'Mandat',
+  category: 'Mandats',
+  propertyType: '',
+  transactionType: '',
+})
 const htmlFile = ref<File | null>(null)
 
 const deleteTarget = ref<DocumentTemplate | null>(null)
@@ -21,8 +28,36 @@ const deleting = ref(false)
 const editTarget = ref<DocumentTemplate | null>(null)
 const savingEdit = ref(false)
 const editError = ref('')
-const editForm = ref({ name: '', description: '', type: '', category: '' })
+const editForm = ref({
+  name: '',
+  description: '',
+  type: '',
+  category: '',
+  propertyType: '',
+  transactionType: '',
+})
 const editHtmlFile = ref<File | null>(null)
+
+const propertyTypeOptions = [
+  { value: '', label: 'Tous les types de biens' },
+  { value: 'Apartment', label: 'Appartement' },
+  { value: 'House', label: 'Maison' },
+  { value: 'Land', label: 'Terrain' },
+  { value: 'Commercial', label: 'Commerce' },
+  { value: 'Parking', label: 'Parking' },
+  { value: 'Building', label: 'Immeuble' },
+  { value: 'Office', label: 'Bureau' },
+  { value: 'Other', label: 'Autre' },
+]
+
+const transactionTypeOptions = [
+  { value: '', label: 'Toutes les transactions' },
+  { value: 'Sale', label: 'Vente' },
+  { value: 'Rental', label: 'Location' },
+  { value: 'LifeAnnuity', label: 'Viager' },
+  { value: 'BareOwnership', label: 'Nue-propriete' },
+  { value: 'UsufructSale', label: 'Vente d\'usufruit' },
+]
 
 const categories = computed(() => {
   const cats = new Set(templates.value.map((t) => t.category).filter(Boolean))
@@ -61,11 +96,20 @@ async function upload() {
     fd.append('description', uploadForm.value.description)
     fd.append('type', uploadForm.value.type)
     fd.append('category', uploadForm.value.category)
+    if (uploadForm.value.propertyType) fd.append('propertyType', uploadForm.value.propertyType)
+    if (uploadForm.value.transactionType) fd.append('transactionType', uploadForm.value.transactionType)
     fd.append('htmlFile', htmlFile.value)
     await documentsService.uploadTemplate(fd)
     showUpload.value = false
     htmlFile.value = null
-    uploadForm.value = { name: '', description: '', type: 'Mandat', category: 'Mandats' }
+    uploadForm.value = {
+      name: '',
+      description: '',
+      type: 'Mandat',
+      category: 'Mandats',
+      propertyType: '',
+      transactionType: '',
+    }
     await load()
   } catch (e: any) {
     uploadError.value = e.response?.data?.message ?? "Erreur lors de l'upload"
@@ -94,6 +138,8 @@ function openEdit(template: DocumentTemplate) {
     description: template.description ?? '',
     type: template.type,
     category: template.category,
+    propertyType: template.propertyType ?? '',
+    transactionType: template.transactionType ?? '',
   }
 }
 
@@ -115,6 +161,8 @@ async function saveEdit() {
       description: editForm.value.description.trim() || undefined,
       type: editForm.value.type.trim(),
       category: editForm.value.category.trim(),
+      propertyType: editForm.value.propertyType || undefined,
+      transactionType: editForm.value.transactionType || undefined,
     })
 
     if (editHtmlFile.value) {
@@ -185,6 +233,24 @@ onMounted(load)
         <div class="form-group">
           <label class="form-label">Description</label>
           <input v-model="uploadForm.description" class="form-input" type="text" placeholder="Description optionnelle" />
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:1rem;">
+        <div class="form-group">
+          <label class="form-label">Type de bien (optionnel)</label>
+          <select v-model="uploadForm.propertyType" class="form-input">
+            <option v-for="opt in propertyTypeOptions" :key="opt.value || 'all-property'" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type de transaction (optionnel)</label>
+          <select v-model="uploadForm.transactionType" class="form-input">
+            <option v-for="opt in transactionTypeOptions" :key="opt.value || 'all-transaction'" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
         </div>
       </div>
       <div class="form-group" style="margin-top:1rem;margin-bottom:1.25rem;">
@@ -295,6 +361,22 @@ onMounted(load)
         <div class="form-group" style="margin-bottom:0.75rem;">
           <label class="form-label">Catégorie *</label>
           <input v-model="editForm.category" class="form-input" type="text" />
+        </div>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label class="form-label">Type de bien (optionnel)</label>
+          <select v-model="editForm.propertyType" class="form-input">
+            <option v-for="opt in propertyTypeOptions" :key="`edit-${opt.value || 'all-property'}`" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label class="form-label">Type de transaction (optionnel)</label>
+          <select v-model="editForm.transactionType" class="form-input">
+            <option v-for="opt in transactionTypeOptions" :key="`edit-${opt.value || 'all-transaction'}`" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
         </div>
         <div class="form-group">
           <label class="form-label">Description</label>
