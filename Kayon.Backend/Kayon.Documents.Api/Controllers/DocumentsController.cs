@@ -340,7 +340,7 @@ public class DocumentsController : ControllerBase
                 ["agency"] = new
                 {
                     name = "Kayon Immobilier",
-                    logo = "https://via.placeholder.com/200x80?text=Kayon",
+                    logo = BuildInlinePreviewLogoDataUri(),
                     email = "contact@kayon.com",
                     phone = "01 23 45 67 89",
                     address = "10 avenue des Champs-Élysées, 75008 Paris",
@@ -1121,6 +1121,13 @@ public class DocumentsController : ControllerBase
 
                 return $"/api/documents/download/{documentId}";
             }
+
+    private static string BuildInlinePreviewLogoDataUri()
+    {
+        // Keep preview logo fully offline to avoid broken rendering when external HTTP calls are blocked.
+        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='80' viewBox='0 0 200 80'><rect width='200' height='80' rx='10' fill='#0f172a'/><text x='100' y='50' fill='white' font-size='28' font-family='Segoe UI, Arial, sans-serif' text-anchor='middle' dominant-baseline='middle'>Kayon</text></svg>";
+        return $"data:image/svg+xml;charset=utf-8,{Uri.EscapeDataString(svg)}";
+    }
 
     /// <summary>
     /// Retourne le nom du mois en français (compatible avec globalization-invariant mode)
