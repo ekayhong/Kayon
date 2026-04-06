@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
+import 'dart:typed_data';
 
 class ImagePickerWidget extends StatelessWidget {
   final String? imageUrl;
   final File? imageFile;
+  final Uint8List? imageBytes;
   final VoidCallback onPickImage;
   final VoidCallback? onRemoveImage;
   final String label;
@@ -14,6 +16,7 @@ class ImagePickerWidget extends StatelessWidget {
     super.key,
     this.imageUrl,
     this.imageFile,
+    this.imageBytes,
     required this.onPickImage,
     this.onRemoveImage,
     this.label = 'Ajouter une image',
@@ -23,7 +26,8 @@ class ImagePickerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = imageUrl != null || imageFile != null;
+    final hasImage =
+        imageUrl != null || imageFile != null || imageBytes != null;
 
     return Column(
       children: [
@@ -46,7 +50,9 @@ class ImagePickerWidget extends StatelessWidget {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: imageFile != null
+                        child: imageBytes != null
+                            ? Image.memory(imageBytes!, fit: BoxFit.cover)
+                            : imageFile != null
                             ? Image.file(imageFile!, fit: BoxFit.cover)
                             : Image.network(
                                 imageUrl!,

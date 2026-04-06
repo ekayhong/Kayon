@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
 import 'dart:io';
+import 'dart:typed_data';
 import '../../../../core/services/dio_service.dart';
 import '../../../../core/services/token_service.dart';
 import '../../../../core/di/service_locator.dart';
@@ -23,7 +24,6 @@ class AgencyEditPage extends ConsumerStatefulWidget {
 
 class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
   final _formKey = GlobalKey<FormState>();
-  final _imagePicker = ImagePicker();
 
   late TextEditingController _legalNameController;
   late TextEditingController _emailController;
@@ -31,6 +31,8 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
   late TextEditingController _websiteController;
 
   File? _logoFile;
+  Uint8List? _logoBytes;
+  String? _pickedLogoFileName;
   String? _currentLogoUrl;
   bool _isUploadingLogo = false;
   bool _isSaving = false;
@@ -57,21 +59,47 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
 
   Future<void> _pickLogo() async {
     try {
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true,
       );
 
-      if (image != null) {
-        setState(() {
-          _logoFile = File(image.path);
-        });
-
-        // Upload immédiatement
-        await _uploadLogo();
+      if (result == null || result.files.isEmpty) {
+        return;
       }
+
+      final picked = result.files.first;
+      if (kIsWeb) {
+        if (picked.bytes == null) {
+          throw Exception('Web upload requires file bytes.');
+        }
+
+        setState(() {
+          _logoBytes = picked.bytes;
+          _logoFile = null;
+          _pickedLogoFileName = picked.name;
+        });
+      } else {
+        if (picked.path != null && picked.path!.isNotEmpty) {
+          setState(() {
+            _logoFile = File(picked.path!);
+            _logoBytes = null;
+            _pickedLogoFileName = picked.name;
+          });
+        } else if (picked.bytes != null) {
+          setState(() {
+            _logoBytes = picked.bytes;
+            _logoFile = null;
+            _pickedLogoFileName = picked.name;
+          });
+        } else {
+          throw Exception('Aucun contenu de fichier disponible.');
+        }
+      }
+
+      // Upload immédiatement
+      await _uploadLogo();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -85,7 +113,7 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
   }
 
   Future<void> _uploadLogo() async {
-    if (_logoFile == null) return;
+    if (_logoFile == null && _logoBytes == null) return;
 
     setState(() {
       _isUploadingLogo = true;
@@ -96,20 +124,25 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
       final dioService = getIt<DioService>();
       final token = await TokenService.getAccessToken();
 
-      // Lire les bytes du fichier
-      final bytes = await _logoFile!.readAsBytes();
+      // Lire les bytes du fichier (web: memoire, mobile: fichier local)
+      final bytes = _logoBytes ?? await _logoFile!.readAsBytes();
 
       // Extraire l'extension et le nom du fichier
-      final path = _logoFile!.path;
-      final fileName = path.split('/').last.split('\\').last;
+      final path = _logoFile?.path;
+      final fileName =
+          _pickedLogoFileName ??
+          (path != null ? path.split('/').last.split('\\').last : 'logo.jpg');
       final lastDotIndex = fileName.lastIndexOf('.');
       final extension = lastDotIndex != -1
           ? fileName.substring(lastDotIndex)
           : '.jpg';
 
-      final response = kIsWeb
-          ? await _uploadLogoWeb(dioService.client, bytes, extension, token)
-          : await _uploadLogoMobile(dioService.client, bytes, extension, token);
+      final response = await _uploadLogoMultipart(
+        dioService.client,
+        bytes,
+        extension,
+        token,
+      );
 
       if (response.data is Map && response.data?['logoUrl'] != null) {
         final cacheBuster = DateTime.now().millisecondsSinceEpoch;
@@ -120,6 +153,8 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
           _currentLogoUrl =
               (response.data?['logoUrl'] as String?) ?? fallbackLogoEndpoint;
           _logoFile = null;
+          _logoBytes = null;
+          _pickedLogoFileName = null;
         });
 
         // Rafraîchir les données de l'agence
@@ -150,39 +185,7 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
     }
   }
 
-  Future<Response> _uploadLogoWeb(
-    Dio dio,
-    List<int> bytes,
-    String extension,
-    String? token,
-  ) async {
-    // Sur le web, utiliser l'endpoint spécial qui accepte les bytes bruts
-    return dio.post(
-      '${ApiConstants.baseUrl}/agencies/${widget.agency.id}/logo-raw',
-      data: bytes,
-      options: Options(
-        contentType: _getContentType(extension),
-        headers: {if (token != null) 'Authorization': 'Bearer $token'},
-      ),
-    );
-  }
-
-  String _getContentType(String extension) {
-    switch (extension.toLowerCase()) {
-      case '.png':
-        return 'image/png';
-      case '.gif':
-        return 'image/gif';
-      case '.svg':
-        return 'image/svg+xml';
-      case '.webp':
-        return 'image/webp';
-      default:
-        return 'image/jpeg';
-    }
-  }
-
-  Future<Response> _uploadLogoMobile(
+  Future<Response> _uploadLogoMultipart(
     Dio dio,
     List<int> bytes,
     String extension,
@@ -223,6 +226,8 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
 
       setState(() {
         _logoFile = null;
+        _logoBytes = null;
+        _pickedLogoFileName = null;
         _currentLogoUrl = null;
       });
 
@@ -346,10 +351,16 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
             // Logo
             Center(
               child: ImagePickerWidget(
-                imageUrl: _logoFile == null ? _currentLogoUrl : null,
-                imageFile: _logoFile,
+                imageUrl: (_logoFile == null && _logoBytes == null)
+                    ? _currentLogoUrl
+                    : null,
+                imageFile: kIsWeb ? null : _logoFile,
+                imageBytes: _logoBytes,
                 onPickImage: _pickLogo,
-                onRemoveImage: _currentLogoUrl != null || _logoFile != null
+                onRemoveImage:
+                    _currentLogoUrl != null ||
+                        _logoFile != null ||
+                        _logoBytes != null
                     ? _removeLogo
                     : null,
                 label: 'Logo de l\'agence',
