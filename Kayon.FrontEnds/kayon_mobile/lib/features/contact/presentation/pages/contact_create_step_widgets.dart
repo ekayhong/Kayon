@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../shared/widgets/property_link_section.dart';
+import '../../../transaction/presentation/widgets/transaction_create_drawer.dart';
 import '../../domain/entities/contact.dart';
 import '../providers/contact_providers.dart';
 import '../../../../shared/widgets/thousands_separator_formatter.dart';
@@ -208,14 +209,26 @@ class StepLiaisons extends StatelessWidget {
   final ValueChanged<List<String>> onLinkedPropertyIdsChanged;
   final List<String> linkedDealIds;
   final ValueChanged<List<String>> onLinkedDealIdsChanged;
+  final String? contactId;
+  final String? contactLabel;
+  final String? contactAgencyId;
+  final VoidCallback? onDealCreated;
 
   const StepLiaisons({
     required this.linkedPropertyIds,
     required this.onLinkedPropertyIdsChanged,
     required this.linkedDealIds,
     required this.onLinkedDealIdsChanged,
+    this.contactId,
+    this.contactLabel,
+    this.contactAgencyId,
+    this.onDealCreated,
     super.key,
   });
+
+  bool get _canCreateDeal {
+    return (contactId ?? '').trim().isNotEmpty;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -234,9 +247,17 @@ class StepLiaisons extends StatelessWidget {
             '${linkedDealIds.length} deal(s) lié(s)',
             style: const TextStyle(color: Colors.grey),
           ),
+          if (!_canCreateDeal)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'Enregistrez d\'abord le contact pour créer un deal lié.',
+                style: TextStyle(color: Colors.orange),
+              ),
+            ),
           const SizedBox(height: 8),
           ElevatedButton.icon(
-            onPressed: () => _showCreateDealDialog(context),
+            onPressed: _canCreateDeal ? () => _openCreateDeal(context) : null,
             icon: const Icon(Icons.add),
             label: const Text('Créer un deal'),
           ),
@@ -245,39 +266,21 @@ class StepLiaisons extends StatelessWidget {
     );
   }
 
-  void _showCreateDealDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Créer un deal'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'La fonctionnalité de gestion des deals est en cours de développement.',
-              style: TextStyle(fontSize: 14),
-            ),
-            SizedBox(height: 16),
-            Text(
-              'Prochainement, vous pourrez :',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Text('• Créer des deals liés aux contacts'),
-            Text('• Suivre le pipeline de vente'),
-            Text('• Gérer les offres et négociations'),
-            Text('• Suivre les commissions'),
-          ],
+  Future<void> _openCreateDeal(BuildContext context) async {
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TransactionCreateDrawer(
+          initialContactId: contactId,
+          initialContactLabel: contactLabel,
+          initialContactAgencyId: contactAgencyId,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Compris'),
-          ),
-        ],
       ),
     );
+
+    if (created == true) {
+      onDealCreated?.call();
+    }
   }
 }
 

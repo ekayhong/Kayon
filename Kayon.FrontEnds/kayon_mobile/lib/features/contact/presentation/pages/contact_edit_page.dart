@@ -83,6 +83,8 @@ class _ContactEditPageState extends ConsumerState<ContactEditPage> {
       final useCase = ref.read(getContactByIdUseCaseProvider);
       final contact = await useCase(widget.contact.id);
       setState(() {
+        linkedPropertyIds = List.from(contact.linkedPropertyIds);
+        linkedDealIds = List.from(contact.linkedDealIds);
         interactions = List.from(contact.interactions);
         isLoading = false;
       });
@@ -182,7 +184,7 @@ class _ContactEditPageState extends ConsumerState<ContactEditPage> {
   }
 
   Future<void> _openCreateDeal() async {
-    await Navigator.push(
+    final created = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => TransactionCreateDrawer(
@@ -192,6 +194,12 @@ class _ContactEditPageState extends ConsumerState<ContactEditPage> {
         ),
       ),
     );
+
+    if (created == true) {
+      await _loadContactDetails();
+      ref.invalidate(contactDetailProvider(widget.contact.id));
+      ref.invalidate(contactsProvider);
+    }
   }
 
   @override
@@ -332,6 +340,14 @@ class _ContactEditPageState extends ConsumerState<ContactEditPage> {
                     linkedDealIds: linkedDealIds,
                     onLinkedDealIdsChanged: (ids) =>
                         setState(() => linkedDealIds = ids),
+                    contactId: widget.contact.id,
+                    contactLabel: widget.contact.fullName,
+                    contactAgencyId: widget.contact.agencyId,
+                    onDealCreated: () {
+                      _loadContactDetails();
+                      ref.invalidate(contactDetailProvider(widget.contact.id));
+                      ref.invalidate(contactsProvider);
+                    },
                   ),
                   isActive: _step >= 2,
                 ),

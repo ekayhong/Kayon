@@ -351,6 +351,9 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                           linkedDealIds: linkedDealIds,
                           onLinkedDealIdsChanged: (ids) =>
                               setState(() => linkedDealIds = ids),
+                          contactId: null,
+                          contactLabel: null,
+                          contactAgencyId: null,
                         ),
                         isActive: _step >= 2,
                       ),
