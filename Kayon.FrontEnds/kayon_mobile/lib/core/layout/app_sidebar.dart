@@ -204,11 +204,28 @@ class _AppSidebarState extends State<AppSidebar>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (widget.isDesktop && widget.onToggleCollapse != null)
-                    FilledButton.tonalIcon(
-                      onPressed: widget.onToggleCollapse,
-                      icon: Icon(collapseIcon, size: 18),
-                      label: Text(showLabels ? 'Réduire' : 'Étendre'),
-                    ),
+                    showLabels
+                        ? FilledButton.tonalIcon(
+                            onPressed: widget.onToggleCollapse,
+                            icon: Icon(collapseIcon, size: 18),
+                            label: const Text('Réduire'),
+                          )
+                        : Tooltip(
+                            message: 'Étendre la sidebar',
+                            child: IconButton.filledTonal(
+                              onPressed: widget.onToggleCollapse,
+                              icon: Icon(collapseIcon, size: 20),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 40,
+                                height: 40,
+                              ),
+                              style: IconButton.styleFrom(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
                 ],
               ),
             ),
