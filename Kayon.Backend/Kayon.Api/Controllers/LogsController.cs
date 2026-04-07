@@ -25,9 +25,11 @@ public class LogsController(
         [FromQuery] string? search = null,
         [FromQuery] int take = 100)
     {
-        var appId        = configuration["ApplicationInsights:AppId"];
-        var tenantId     = configuration["ApplicationInsights:TenantId"];
-        var clientId     = configuration["ApplicationInsights:ClientId"];
+        var connectionString = configuration["ApplicationInsights:ConnectionString"];
+        var configuredAppId = configuration["ApplicationInsights:AppId"];
+        var appId = ResolveAppId(connectionString, configuredAppId);
+        var tenantId = configuration["ApplicationInsights:TenantId"];
+        var clientId = configuration["ApplicationInsights:ClientId"];
         var clientSecret = configuration["ApplicationInsights:ClientSecret"];
 
         // App Insights doit être configuré (AppId obligatoire)
@@ -111,6 +113,27 @@ public class LogsController(
             logger.LogError(ex, "Erreur logs App Insights");
             return StatusCode(500, new { error = ex.Message, detail = ex.InnerException?.Message });
         }
+    }
+
+    private static string? ResolveAppId(string? connectionString, string? configuredAppId)
+    {
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            foreach (var segment in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var parts = segment.Split('=', 2, StringSplitOptions.TrimEntries);
+                if (parts.Length == 2 && parts[0].Equals("ApplicationId", StringComparison.OrdinalIgnoreCase))
+                {
+                    var applicationId = parts[1].Trim();
+                    if (!string.IsNullOrWhiteSpace(applicationId))
+                    {
+                        return applicationId;
+                    }
+                }
+            }
+        }
+
+        return configuredAppId?.Trim();
     }
 
     private async Task<string> GetTokenAsync(string tenantId, string? clientId, string? clientSecret)
