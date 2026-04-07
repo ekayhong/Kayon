@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import 'package:kayon_mobile/core/preferences/table_preferences.dart';
 import 'package:kayon_mobile/shared/widgets/logo_loader.dart';
+import 'package:kayon_mobile/shared/widgets/agency_identity_badge.dart';
 import '../../domain/entities/property_list_item.dart';
+import '../../../agency/presentation/providers/agency_context_provider.dart';
 import '../../../user/presentation/providers/profile_providers.dart';
 import '../providers/property_selection_provider.dart';
 import 'property_datasource_lazy.dart';
@@ -55,6 +57,8 @@ class PropertyDataTableView extends ConsumerStatefulWidget {
 class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
     with AutomaticKeepAliveClientMixin {
   PropertyLazyLoadingDataSource? _dataSource;
+  Map<String, String> _agencyNamesById = const <String, String>{};
+  Map<String, String> _agencyBrandColorsById = const <String, String>{};
   final DataGridController _dataGridController = DataGridController();
   final ScrollController _scrollController = ScrollController();
   bool _isInitialized = false;
@@ -98,7 +102,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       'roomsCount': false,
       'bedroomsCount': false,
       'landArea': false,
-      'agency': false,
+      'agency': true,
       'updatedAt': false,
       'createdAt': false,
       'actions': true,
@@ -342,7 +346,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
         'roomsCount': false,
         'bedroomsCount': false,
         'landArea': false,
-        'agency': false,
+        'agency': true,
         'updatedAt': false,
         'createdAt': false,
         'actions': true,
@@ -546,7 +550,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       case 'landArea':
         return property.landArea;
       case 'agency':
-        return property.agencyId;
+        return property.agencyId ?? '-';
       case 'updatedAt':
         return property.updatedAt;
       case 'createdAt':
@@ -599,6 +603,8 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       visibleColumns: _visibleColumns,
       columnOrder: _columnOrder,
       getCellValue: _getCellValue,
+      agencyNamesById: _agencyNamesById,
+      agencyBrandColorsById: _agencyBrandColorsById,
       onEdit: widget.onEdit,
       onArchive: widget.onArchive,
     );
@@ -658,6 +664,57 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
   String _getPropertyTypeLabel(String? type) {
     if (type == null || type.isEmpty) return '-';
     return _getDisplayPropertyType(type);
+  }
+
+  bool _isSameMap(Map<String, String> a, Map<String, String> b) {
+    if (identical(a, b)) {
+      return true;
+    }
+
+    if (a.length != b.length) {
+      return false;
+    }
+
+    for (final entry in a.entries) {
+      if (b[entry.key] != entry.value) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  String _getAgencyLabel(String? agencyId) {
+    if (agencyId == null || agencyId.trim().isEmpty) {
+      return 'Agence inconnue';
+    }
+
+    return _agencyNamesById[agencyId] ?? agencyId;
+  }
+
+  Color _getAgencyColor(String? agencyId) {
+    if (agencyId == null || agencyId.trim().isEmpty) {
+      return Theme.of(context).colorScheme.outlineVariant;
+    }
+
+    final brandColor = _agencyBrandColorsById[agencyId];
+    if (brandColor == null || brandColor.trim().isEmpty) {
+      return Theme.of(context).colorScheme.primary;
+    }
+
+    try {
+      final hex = brandColor.replaceAll('#', '');
+      if (hex.length == 6) {
+        return Color(int.parse('FF$hex', radix: 16));
+      }
+      if (hex.length == 8) {
+        return Color(int.parse(hex, radix: 16));
+      }
+    } catch (_) {
+      // Fallback below.
+    }
+
+    return Theme.of(context).colorScheme.primary;
   }
 
   Color _getStatusColor(String status) {
@@ -792,6 +849,23 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
     _applySort(filteredProperties);
 
     _dataSource!.updateProperties(filteredProperties);
+  }
+
+  void _syncAgencyVisuals(
+    Map<String, String> namesById,
+    Map<String, String> brandColorsById,
+  ) {
+    if (_isSameMap(_agencyNamesById, namesById) &&
+        _isSameMap(_agencyBrandColorsById, brandColorsById)) {
+      return;
+    }
+
+    _agencyNamesById = namesById;
+    _agencyBrandColorsById = brandColorsById;
+    _dataSource?.updateAgencyVisuals(
+      agencyNamesById: _agencyNamesById,
+      agencyBrandColorsById: _agencyBrandColorsById,
+    );
   }
 
   void _showColumnFilter(String columnName, String columnTitle) {
@@ -1412,6 +1486,19 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
   @override
   Widget build(BuildContext context) {
     super.build(context); // Important pour AutomaticKeepAliveClientMixin
+
+    final agenciesAsync = ref.watch(userAgenciesProvider);
+    agenciesAsync.whenData((agencies) {
+      final latestAgencyNamesById = <String, String>{};
+      final latestAgencyBrandColorsById = <String, String>{};
+
+      for (final agency in agencies) {
+        latestAgencyNamesById[agency.id] = agency.legalName;
+        latestAgencyBrandColorsById[agency.id] = agency.brandColor;
+      }
+
+      _syncAgencyVisuals(latestAgencyNamesById, latestAgencyBrandColorsById);
+    });
 
     if (_dataSource == null) {
       return const Center(child: LogoLoader());
@@ -2200,6 +2287,8 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
 
   Widget _buildMobilePropertyCard(PropertyListItem property, bool isSelected) {
     final scheme = Theme.of(context).colorScheme;
+    final agencyLabel = _getAgencyLabel(property.agencyId);
+    final agencyColor = _getAgencyColor(property.agencyId);
     return RepaintBoundary(
       child: InkWell(
         onTap: () => widget.onPropertyTap?.call(property),
@@ -2268,6 +2357,16 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: AgencyIdentityBadge(
+                        label: agencyLabel,
+                        color: agencyColor,
+                        compact: true,
+                        maxWidth: 160,
+                      ),
                     ),
                   ],
                 ),

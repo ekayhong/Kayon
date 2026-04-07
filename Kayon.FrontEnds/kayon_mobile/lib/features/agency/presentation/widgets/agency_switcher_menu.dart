@@ -167,6 +167,8 @@ class AgencySwitcherMenu {
     Agency? selectedAgency,
     double width,
   ) {
+    final canSwitchAgency = agencies.length > 1;
+
     return Material(
       elevation: 16,
       borderRadius: BorderRadius.circular(20),
@@ -232,18 +234,19 @@ class AgencySwitcherMenu {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    InkWell(
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        ref.read(currentAgencyProvider.notifier).selectAll();
-                      },
-                      child: _CompactAgencyTile(
-                        title: 'Toutes les agences',
-                        subtitle: '${agencies.length} agences',
-                        color: null,
-                        isSelected: selectedAgency == null,
+                    if (canSwitchAgency)
+                      InkWell(
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          ref.read(currentAgencyProvider.notifier).selectAll();
+                        },
+                        child: _CompactAgencyTile(
+                          title: 'Toutes les agences',
+                          subtitle: '${agencies.length} agences',
+                          color: null,
+                          isSelected: selectedAgency == null,
+                        ),
                       ),
-                    ),
                     ...agencies.map(
                       (agency) => InkWell(
                         onTap: () {

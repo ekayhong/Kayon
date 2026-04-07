@@ -19,16 +19,19 @@ class AgencyCardWidget extends ConsumerWidget {
 
     return agenciesAsync.when(
       data: (agencies) {
+        final canChangeAgency = agencies.length > 1;
         final selectedAgency = currentAgencyId != null
             ? agencies.firstWhere(
                 (a) => a.id == currentAgencyId,
                 orElse: () => agencies.first,
               )
-            : null;
+            : (agencies.isNotEmpty ? agencies.first : null);
 
         return GestureDetector(
-          onTap: () =>
-              _showAgencySwitcher(context, ref, agencies, selectedAgency),
+          onTap: canChangeAgency
+              ? () =>
+                    _showAgencySwitcher(context, ref, agencies, selectedAgency)
+              : null,
           child: Container(
             margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: Stack(
@@ -80,7 +83,7 @@ class AgencyCardWidget extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              selectedAgency?.legalName ?? 'Toutes les agences',
+                              selectedAgency?.legalName ?? 'Agence',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -89,11 +92,24 @@ class AgencyCardWidget extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
+                            const SizedBox(height: 2),
+                            Text(
+                              canChangeAgency
+                                  ? '${agencies.length} agences disponibles'
+                                  : 'Accès agence unique',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // Bouton changer
+                      // Bouton d'action contextuel
                       Align(
                         alignment: Alignment.centerRight,
                         child: Container(
@@ -114,8 +130,18 @@ class AgencyCardWidget extends ConsumerWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (canChangeAgency) ...[
+                                Icon(
+                                  Icons.swap_horiz_rounded,
+                                  size: 14,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 6),
+                              ],
                               Text(
-                                'Changer',
+                                canChangeAgency
+                                    ? 'Changer d\'agence'
+                                    : 'Agence unique',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -124,7 +150,9 @@ class AgencyCardWidget extends ConsumerWidget {
                               ),
                               const SizedBox(width: 6),
                               Icon(
-                                Icons.chevron_right,
+                                canChangeAgency
+                                    ? Icons.chevron_right
+                                    : Icons.lock_outline_rounded,
                                 size: 16,
                                 color: scheme.onSurfaceVariant,
                               ),

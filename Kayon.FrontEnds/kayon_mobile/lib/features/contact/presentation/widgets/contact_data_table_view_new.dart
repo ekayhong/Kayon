@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import '../../../../core/preferences/table_preferences.dart';
+import '../../../../shared/widgets/agency_identity_badge.dart';
 import '../../../../shared/widgets/contact_reference_badge.dart';
 import '../../domain/entities/contact.dart';
 import '../../../agency/presentation/providers/agency_context_provider.dart';
@@ -53,6 +54,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
     with AutomaticKeepAliveClientMixin {
   ContactDataSource? _dataSource;
   Map<String, String> _agencyNamesById = const <String, String>{};
+  Map<String, String> _agencyBrandColorsById = const <String, String>{};
   final DataGridController _dataGridController = DataGridController();
   final ScrollController _scrollController = ScrollController();
   bool _isInitialized = false;
@@ -616,6 +618,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
       },
       colorScheme: Theme.of(context).colorScheme,
       agencyNamesById: _agencyNamesById,
+      agencyBrandColorsById: _agencyBrandColorsById,
       onEdit: widget.onEdit,
       onArchive: widget.onArchive,
     );
@@ -755,6 +758,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
       },
       colorScheme: Theme.of(context).colorScheme,
       agencyNamesById: _agencyNamesById,
+      agencyBrandColorsById: _agencyBrandColorsById,
       onEdit: widget.onEdit,
       onArchive: widget.onArchive,
     );
@@ -834,13 +838,37 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
     return _agencyNamesById[agencyId] ?? agencyId;
   }
 
-  Map<String, String> _buildAgencyNamesById() {
-    final agenciesAsync = ref.watch(userAgenciesProvider);
-    return agenciesAsync.maybeWhen(
-      data: (agencies) => {
-        for (final agency in agencies) agency.id: agency.legalName,
-      },
-      orElse: () => const <String, String>{},
+  Color _getAgencyBrandColor(String agencyId) {
+    final colorValue = _agencyBrandColorsById[agencyId] ?? '#3B82F6';
+    try {
+      final hex = colorValue.replaceAll('#', '');
+      if (hex.length == 6) {
+        return Color(int.parse('FF$hex', radix: 16));
+      }
+      if (hex.length == 8) {
+        return Color(int.parse(hex, radix: 16));
+      }
+    } catch (_) {
+      // Fallback below.
+    }
+
+    return Theme.of(context).colorScheme.primary;
+  }
+
+  void _syncAgencyVisuals(
+    Map<String, String> namesById,
+    Map<String, String> brandColorsById,
+  ) {
+    if (_isSameMap(_agencyNamesById, namesById) &&
+        _isSameMap(_agencyBrandColorsById, brandColorsById)) {
+      return;
+    }
+
+    _agencyNamesById = namesById;
+    _agencyBrandColorsById = brandColorsById;
+    _dataSource?.updateAgencyVisuals(
+      agencyNamesById: _agencyNamesById,
+      agencyBrandColorsById: _agencyBrandColorsById,
     );
   }
 
@@ -1353,17 +1381,18 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
   Widget build(BuildContext context) {
     super.build(context); // Important pour AutomaticKeepAliveClientMixin
 
-    final latestAgencyMap = _buildAgencyNamesById();
-    if (!_isSameMap(_agencyNamesById, latestAgencyMap)) {
-      _agencyNamesById = latestAgencyMap;
-      if (_dataSource != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            _applyFilters();
-          }
-        });
+    final agenciesAsync = ref.watch(userAgenciesProvider);
+    agenciesAsync.whenData((agencies) {
+      final latestAgencyNamesById = <String, String>{};
+      final latestAgencyBrandColorsById = <String, String>{};
+
+      for (final agency in agencies) {
+        latestAgencyNamesById[agency.id] = agency.legalName;
+        latestAgencyBrandColorsById[agency.id] = agency.brandColor;
       }
-    }
+
+      _syncAgencyVisuals(latestAgencyNamesById, latestAgencyBrandColorsById);
+    });
 
     if (_dataSource == null) {
       return const Center(child: CircularProgressIndicator());
@@ -2139,6 +2168,8 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
 
   Widget _buildMobileContactCard(Contact contact, bool isSelected) {
     final scheme = Theme.of(context).colorScheme;
+    final agencyLabel = _getAgencyLabel(contact.agencyId);
+    final agencyColor = _getAgencyBrandColor(contact.agencyId);
     return RepaintBoundary(
       child: InkWell(
         onTap: () => widget.onContactTap?.call(contact),
@@ -2187,6 +2218,16 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                         compact: true,
                       ),
                     ],
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: AgencyIdentityBadge(
+                        label: agencyLabel,
+                        color: agencyColor,
+                        compact: true,
+                        maxWidth: 160,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       contact.email,

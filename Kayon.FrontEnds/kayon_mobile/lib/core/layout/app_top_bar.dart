@@ -32,6 +32,7 @@ class AppTopBar extends ConsumerWidget {
     final isMobile = Breakpoints.isMobile(context);
     final showMenu =
         onProfile != null && onSettings != null && onLogout != null;
+    final scheme = Theme.of(context).colorScheme;
     ref.watch(authNotifierProvider);
     final user = ref.read(authNotifierProvider.notifier).currentUser;
     final userInitial = user?.firstName.substring(0, 1).toUpperCase() ?? 'U';
@@ -39,6 +40,8 @@ class AppTopBar extends ConsumerWidget {
     return AppBar(
       automaticallyImplyLeading: false,
       elevation: 0,
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
       toolbarHeight: isMobile ? 64 : kToolbarHeight,
       titleSpacing: isMobile ? 16 : NavigationToolbar.kMiddleSpacing,
       title: isMobile && !showTitleOnMobile
@@ -51,23 +54,36 @@ class AppTopBar extends ConsumerWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
-                    color:
-                        Theme.of(context).appBarTheme.titleTextStyle?.color ??
-                        Theme.of(context).colorScheme.onSurface,
+                    color: scheme.onSurface,
                   ),
                 ),
               ],
             )
-          : Text(
-              title,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 20,
-                color:
-                    Theme.of(context).appBarTheme.titleTextStyle?.color ??
-                    Theme.of(context).colorScheme.onSurface,
+          : Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  color: scheme.onSurface,
+                ),
               ),
             ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          height: 1,
+          color: scheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
       actions: [
         if (onNotifications != null)
           Padding(
@@ -78,22 +94,25 @@ class AppTopBar extends ConsumerWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Theme.of(context).dividerColor,
+                    color: scheme.outlineVariant.withValues(alpha: 0.4),
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
                 child: Center(
-                  child: _NotificationBell(count: notificationCount),
+                  child: _NotificationBell(
+                    count: notificationCount,
+                    iconColor: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -108,6 +127,7 @@ class AppTopBar extends ConsumerWidget {
             ),
             child: PopupMenuButton<_UserMenuAction>(
               offset: Offset(0, isMobile ? 52 : 56),
+              color: scheme.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -130,7 +150,7 @@ class AppTopBar extends ConsumerWidget {
                     children: [
                       Icon(Icons.person_outline, size: 20),
                       SizedBox(width: 12),
-                      Text('Edit profile'),
+                      Text('Mon profil'),
                     ],
                   ),
                 ),
@@ -141,7 +161,7 @@ class AppTopBar extends ConsumerWidget {
                     children: [
                       Icon(Icons.settings_outlined, size: 20),
                       SizedBox(width: 12),
-                      Text('Settings'),
+                      Text('Paramètres'),
                     ],
                   ),
                 ),
@@ -152,7 +172,10 @@ class AppTopBar extends ConsumerWidget {
                     children: [
                       Icon(Icons.logout, size: 20, color: Colors.red),
                       SizedBox(width: 12),
-                      Text('Logout', style: TextStyle(color: Colors.red)),
+                      Text(
+                        'Se déconnecter',
+                        style: TextStyle(color: Colors.red),
+                      ),
                     ],
                   ),
                 ),
@@ -238,16 +261,17 @@ class _HoverZoomContainerState extends State<_HoverZoomContainer>
 enum _UserMenuAction { profile, settings, logout }
 
 class _NotificationBell extends StatelessWidget {
-  const _NotificationBell({required this.count});
+  const _NotificationBell({required this.count, required this.iconColor});
 
   final int count;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Icon(Icons.notifications_none_rounded),
+        Icon(Icons.notifications_none_rounded, color: iconColor),
         if (count > 0)
           Positioned(
             right: -2,
@@ -288,6 +312,7 @@ class _UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final hasAvatar = avatarUrl != null && avatarUrl!.trim().isNotEmpty;
 
     return Container(
@@ -295,14 +320,17 @@ class _UserAvatar extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
         shape: BoxShape.circle,
-        border: Border.all(color: Theme.of(context).dividerColor, width: 1.2),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.4),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),

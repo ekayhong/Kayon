@@ -31,8 +31,6 @@ RUN chmod +x /init-config.sh
 
 # Choix de la config selon la variable d'env KAYON_ENV (local ou prod)
 ENV KAYON_ENV=prod
-CMD ["/bin/sh", "-c", \
-    "if [ \"$KAYON_ENV\" = 'local' ]; then cp /usr/share/nginx/html/config.local.js /usr/share/nginx/html/config.js; fi; nginx -g 'daemon off;'"
-]
+CMD ["/bin/sh", "-c", "if [ \"$KAYON_ENV\" = 'local' ]; then cp /usr/share/nginx/html/config.local.js /usr/share/nginx/html/config.js; fi; nginx -g 'daemon off;'"]
 
 EXPOSE 80

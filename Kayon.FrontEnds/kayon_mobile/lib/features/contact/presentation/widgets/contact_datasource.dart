@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import '../../domain/entities/contact.dart';
 import '../../../../shared/widgets/actions_column_widget.dart';
+import '../../../../shared/widgets/agency_identity_badge.dart';
 
 class ContactDataSource extends DataGridSource {
   ContactDataSource({
@@ -11,6 +12,7 @@ class ContactDataSource extends DataGridSource {
     required this.onSelectionChanged,
     required this.colorScheme,
     this.agencyNamesById = const <String, String>{},
+    this.agencyBrandColorsById = const <String, String>{},
     this.onEdit,
     this.onArchive,
   }) {
@@ -24,7 +26,8 @@ class ContactDataSource extends DataGridSource {
   final Set<String> selectedContactIds;
   final Function(Set<String>)? onSelectionChanged;
   final ColorScheme colorScheme;
-  final Map<String, String> agencyNamesById;
+  Map<String, String> agencyNamesById;
+  Map<String, String> agencyBrandColorsById;
   final Function(Contact)? onEdit;
   final Function(Contact)? onArchive;
 
@@ -154,31 +157,49 @@ class ContactDataSource extends DataGridSource {
           );
         }
 
-        if (cell.columnName == 'agency') {
-          final agencyId = cell.value.toString();
-          final agencyLabel = agencyNamesById[agencyId] ?? agencyId;
+        if (cell.columnName == 'fullName') {
+          final agencyColor = _resolveAgencyColor(contact.agencyId);
           return Container(
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.all(8.0),
             child: Row(
               children: [
                 Container(
-                  width: 12,
-                  height: 12,
+                  width: 4,
+                  height: 28,
                   decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    shape: BoxShape.circle,
+                    color: agencyColor,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    agencyLabel,
-                    style: TextStyle(color: colorScheme.onSurface),
+                    cell.value.toString(),
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
+            ),
+          );
+        }
+
+        if (cell.columnName == 'agency') {
+          final agencyId = cell.value.toString();
+          final agencyLabel = agencyNamesById[agencyId] ?? agencyId;
+          final agencyColor = _resolveAgencyColor(agencyId);
+          return Container(
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.all(8.0),
+            child: AgencyIdentityBadge(
+              label: agencyLabel,
+              color: agencyColor,
+              compact: true,
+              maxWidth: 160,
             ),
           );
         }
@@ -331,5 +352,35 @@ class ContactDataSource extends DataGridSource {
     _contacts = contacts;
     _buildDataGridRows();
     notifyListeners();
+  }
+
+  void updateAgencyVisuals({
+    required Map<String, String> agencyNamesById,
+    required Map<String, String> agencyBrandColorsById,
+  }) {
+    this.agencyNamesById = agencyNamesById;
+    this.agencyBrandColorsById = agencyBrandColorsById;
+    notifyListeners();
+  }
+
+  Color _resolveAgencyColor(String agencyId) {
+    final brandColor = agencyBrandColorsById[agencyId];
+    if (brandColor == null || brandColor.trim().isEmpty) {
+      return colorScheme.primary;
+    }
+
+    try {
+      final hex = brandColor.replaceAll('#', '');
+      if (hex.length == 6) {
+        return Color(int.parse('FF$hex', radix: 16));
+      }
+      if (hex.length == 8) {
+        return Color(int.parse(hex, radix: 16));
+      }
+    } catch (_) {
+      // Fallback below.
+    }
+
+    return colorScheme.primary;
   }
 }

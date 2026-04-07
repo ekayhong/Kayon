@@ -430,6 +430,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
         return agenciesAsync.when(
           data: (agencies) {
+            if (agencies.length <= 1) {
+              return const SizedBox.shrink();
+            }
+
             final selectedAgency = currentAgencyId != null
                 ? agencies.firstWhere(
                     (a) => a.id == currentAgencyId,

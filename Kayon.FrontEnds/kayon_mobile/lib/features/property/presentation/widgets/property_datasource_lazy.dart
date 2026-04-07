@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import '../../domain/entities/property_list_item.dart';
 import '../../../../shared/widgets/actions_column_widget.dart';
+import '../../../../shared/widgets/agency_identity_badge.dart';
 
 /// Datasource optimisé pour le chargement infini avec scrolling virtuel
 /// Utilise le lazy loading pour éviter de créer tous les DataGridRow d'un coup
@@ -15,11 +16,15 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     required this.visibleColumns,
     required this.columnOrder,
     required this.getCellValue,
+    required Map<String, String> agencyNamesById,
+    required Map<String, String> agencyBrandColorsById,
     this.onLoadMore,
     this.onSocial,
     this.onEdit,
     this.onArchive,
-  }) : _selectedPropertyIds = selectedPropertyIds {
+  }) : _selectedPropertyIds = selectedPropertyIds,
+       _agencyNamesById = agencyNamesById,
+       _agencyBrandColorsById = agencyBrandColorsById {
     properties = List.from(initialProperties);
   }
 
@@ -31,6 +36,8 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
   final Map<String, bool> visibleColumns;
   final List<String> columnOrder;
   final dynamic Function(PropertyListItem, String) getCellValue;
+  Map<String, String> _agencyNamesById;
+  Map<String, String> _agencyBrandColorsById;
   final Future<List<PropertyListItem>> Function(int pageIndex)? onLoadMore;
   final Function(PropertyListItem)? onSocial;
   final Function(PropertyListItem)? onEdit;
@@ -122,6 +129,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
 
           case 'reference':
             final property = value as PropertyListItem;
+            final agencyColor = _resolveAgencyColor(property.agencyId);
             return RepaintBoundary(
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -129,29 +137,45 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
                   vertical: 8,
                 ),
                 alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      property.displayReference,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w400,
+                    Container(
+                      width: 4,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: agencyColor,
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      property.title,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            property.displayReference,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w400,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            property.title,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -246,6 +270,21 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
               isCompact: false,
             );
 
+          case 'agency':
+            final agencyId = value as String?;
+            final agencyLabel = _resolveAgencyLabel(agencyId);
+            final agencyColor = _resolveAgencyColor(agencyId);
+            return Container(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: AgencyIdentityBadge(
+                label: agencyLabel,
+                color: agencyColor,
+                compact: true,
+                maxWidth: 160,
+              ),
+            );
+
           default:
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -289,5 +328,47 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     properties = [...properties, ...newProperties];
     _rowCache.clear(); // Vider le cache
     notifyListeners();
+  }
+
+  void updateAgencyVisuals({
+    required Map<String, String> agencyNamesById,
+    required Map<String, String> agencyBrandColorsById,
+  }) {
+    _agencyNamesById = agencyNamesById;
+    _agencyBrandColorsById = agencyBrandColorsById;
+    notifyListeners();
+  }
+
+  String _resolveAgencyLabel(String? agencyId) {
+    if (agencyId == null || agencyId.trim().isEmpty) {
+      return 'Agence inconnue';
+    }
+
+    return _agencyNamesById[agencyId] ?? agencyId;
+  }
+
+  Color _resolveAgencyColor(String? agencyId) {
+    if (agencyId == null || agencyId.trim().isEmpty) {
+      return colorScheme.outlineVariant;
+    }
+
+    final brandColor = _agencyBrandColorsById[agencyId];
+    if (brandColor == null || brandColor.trim().isEmpty) {
+      return colorScheme.primary;
+    }
+
+    try {
+      final hex = brandColor.replaceAll('#', '');
+      if (hex.length == 6) {
+        return Color(int.parse('FF$hex', radix: 16));
+      }
+      if (hex.length == 8) {
+        return Color(int.parse(hex, radix: 16));
+      }
+    } catch (_) {
+      // Fallback below.
+    }
+
+    return colorScheme.primary;
   }
 }
