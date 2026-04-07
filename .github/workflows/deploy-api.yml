@@ -57,8 +57,8 @@ jobs:
             --resource-group ${{ env.RESOURCE_GROUP }} \
             --image ${{ env.IMAGE }}:${{ github.sha }} \
             --set-env-vars \
-              ApplicationInsights__ConnectionString=${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }} \
-              ApplicationInsights__AppId=${{ secrets.APPLICATIONINSIGHTS_APPID }} \
-              ApplicationInsights__TenantId=${{ secrets.APPLICATIONINSIGHTS_TENANTID }} \
-              ApplicationInsights__ClientId=${{ secrets.APPLICATIONINSIGHTS_CLIENTID }} \
-              ApplicationInsights__ClientSecret=${{ secrets.APPLICATIONINSIGHTS_CLIENTSECRET }}
+              "ApplicationInsights__ConnectionString=${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}" \
+              "ApplicationInsights__AppId=${{ secrets.APPLICATIONINSIGHTS_APPID }}" \
+              "ApplicationInsights__TenantId=${{ secrets.APPLICATIONINSIGHTS_TENANTID }}" \
+              "ApplicationInsights__ClientId=${{ secrets.APPLICATIONINSIGHTS_CLIENTID }}" \
+              "ApplicationInsights__ClientSecret=${{ secrets.APPLICATIONINSIGHTS_CLIENTSECRET }}"
