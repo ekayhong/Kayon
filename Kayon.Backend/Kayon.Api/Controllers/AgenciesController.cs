@@ -118,6 +118,7 @@ namespace Kayon.Api.Controllers
         }
 
         [HttpGet("{id}/users")]
+        [Authorize]
         public async Task<ActionResult> GetAgencyUsers(
             string id,
             [FromQuery] int page = 1,

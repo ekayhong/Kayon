@@ -2,9 +2,9 @@ import apiClient from './client'
 import type { Agency, PagedResult } from '@/types'
 
 export const agenciesService = {
-  async getAll(page = 1, pageSize = 100): Promise<PagedResult<Agency>> {
+  async getAll(page = 1, pageSize = 100, search?: string): Promise<PagedResult<Agency>> {
     const { data } = await apiClient.get<PagedResult<Agency> | Agency[] | null | undefined>('/api/agencies', {
-      params: { page, pageSize },
+      params: { page, pageSize, search },
     })
     if (!data) {
       return { items: [], totalCount: 0, page: 1, pageSize: 0 }

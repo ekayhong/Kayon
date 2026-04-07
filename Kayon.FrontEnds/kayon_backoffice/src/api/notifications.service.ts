@@ -1,5 +1,11 @@
 import apiClient from './client'
-import type { UserNotification, CreateNotificationRequest, PagedResult } from '@/types'
+import type {
+  UserNotification,
+  CreateNotificationRequest,
+  CreateTargetedNotificationRequest,
+  NotificationDispatchResult,
+  PagedResult,
+} from '@/types'
 
 export const notificationsService = {
   async getAll(page = 1, pageSize = 20): Promise<PagedResult<UserNotification>> {
@@ -11,6 +17,11 @@ export const notificationsService = {
 
   async create(request: CreateNotificationRequest): Promise<UserNotification> {
     const { data } = await apiClient.post<UserNotification>('/api/notifications', request)
+    return data
+  },
+
+  async dispatch(request: CreateTargetedNotificationRequest): Promise<NotificationDispatchResult> {
+    const { data } = await apiClient.post<NotificationDispatchResult>('/api/notifications/dispatch', request)
     return data
   },
 

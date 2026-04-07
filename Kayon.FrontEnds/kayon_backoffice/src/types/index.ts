@@ -29,6 +29,7 @@ export interface PagedResult<T> {
 // ── Agency ────────────────────────────────────────────────────
 export interface Agency {
   id: string
+  code?: string
   legalName: string
   email?: string
   phone?: string
@@ -97,6 +98,21 @@ export interface CreateNotificationRequest {
   message: string
   type?: string
   actionUrl?: string
+}
+
+export interface CreateTargetedNotificationRequest {
+  title: string
+  message: string
+  type?: string
+  actionUrl?: string
+  sendToAll: boolean
+  userIds?: string[]
+}
+
+export interface NotificationDispatchResult {
+  createdCount: number
+  skippedCount: number
+  skippedUserIds: string[]
 }
 
 // ── Dashboard Stats ───────────────────────────────────────────

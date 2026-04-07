@@ -87,6 +87,103 @@ public class NotificationsController : ControllerBase
         return Ok(created);
     }
 
+    [HttpPost("dispatch")]
+    [Authorize(Roles = nameof(UserRole.SuperAdmin))]
+    public async Task<ActionResult> Dispatch(
+        [FromBody] CreateTargetedNotificationRequest request)
+    {
+        var senderUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(senderUserId))
+            return Unauthorized("Utilisateur non authentifie");
+
+        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
+            return BadRequest("Title and message are required.");
+
+        var hasExplicitUserIds = false;
+        if (request.UserIds != null)
+        {
+            foreach (var userId in request.UserIds)
+            {
+                if (!string.IsNullOrWhiteSpace(userId))
+                {
+                    hasExplicitUserIds = true;
+                    break;
+                }
+            }
+        }
+
+        if (request.SendToAll && hasExplicitUserIds)
+            return BadRequest("Invalid target mode: sendToAll cannot be combined with userIds.");
+
+        if (!request.SendToAll && !hasExplicitUserIds)
+            return BadRequest("Invalid target mode: provide userIds or set sendToAll to true.");
+
+        var targetUserIds = new HashSet<string>(StringComparer.Ordinal);
+
+        if (request.SendToAll)
+        {
+            var allUsers = await _userService.GetAllAsync();
+            foreach (var user in allUsers)
+            {
+                if (!string.IsNullOrWhiteSpace(user.Id) && user.IsActive && !user.IsDeleted)
+                {
+                    targetUserIds.Add(user.Id);
+                }
+            }
+        }
+
+        if (request.UserIds != null)
+        {
+            foreach (var userId in request.UserIds)
+            {
+                var normalized = userId?.Trim();
+                if (!string.IsNullOrWhiteSpace(normalized))
+                {
+                    targetUserIds.Add(normalized);
+                }
+            }
+        }
+
+        if (targetUserIds.Count == 0)
+            return BadRequest("No target users were provided.");
+
+        var skippedUserIds = new List<string>();
+        var createdCount = 0;
+        var notificationType = string.IsNullOrWhiteSpace(request.Type) ? "info" : request.Type;
+
+        foreach (var targetUserId in targetUserIds)
+        {
+            try
+            {
+                _ = await _userService.GetByIdAsync(targetUserId);
+            }
+            catch (KeyNotFoundException)
+            {
+                skippedUserIds.Add(targetUserId);
+                continue;
+            }
+
+            var notification = new UserNotification
+            {
+                UserId = targetUserId,
+                Type = notificationType,
+                Title = request.Title,
+                Message = request.Message,
+                ActionUrl = request.ActionUrl
+            };
+
+            await _notificationService.CreateAsync(notification);
+            createdCount++;
+        }
+
+        return Ok(new
+        {
+            createdCount,
+            skippedCount = skippedUserIds.Count,
+            skippedUserIds
+        });
+    }
+
     [HttpPost("{id}/read")]
     public async Task<ActionResult> MarkAsRead(string id)
     {
