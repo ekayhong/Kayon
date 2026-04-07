@@ -205,10 +205,16 @@ class NotificationNotifier extends ChangeNotifier {
   Future<void> connectRealtime() async {
     try {
       await _realtimeService.connect();
+      await loadUnreadCount();
       debugPrint('[NotificationNotifier] Connected to real-time service');
     } catch (e) {
       debugPrint('[NotificationNotifier] Error connecting to real-time: $e');
     }
+  }
+
+  /// Refresh unread count from the server.
+  Future<void> refreshUnreadCount() async {
+    await loadUnreadCount();
   }
 
   /// Disconnect from real-time notifications

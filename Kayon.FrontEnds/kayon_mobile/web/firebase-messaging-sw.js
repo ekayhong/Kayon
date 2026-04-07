@@ -20,17 +20,17 @@ const messaging = firebase.messaging();
 // Handle background messages
 messaging.onBackgroundMessage((payload) => {
   console.log('[firebase-messaging-sw.js] Received background message ', payload);
-  
-  // Handle data-only messages
-  if (!payload.notification) {
-    console.log('[firebase-messaging-sw.js] Data-only message received');
-    return;
-  }
-  
-  const notificationTitle = payload.notification.title || 'Notification';
+  const notificationTitle =
+    (payload.notification && payload.notification.title) ||
+    (payload.data && (payload.data.title || payload.data.Title)) ||
+    'Notification';
   const notificationOptions = {
-    body: payload.notification.body || '',
-    icon: '/icons/Icon-192.png'
+    body:
+      (payload.notification && payload.notification.body) ||
+      (payload.data && (payload.data.body || payload.data.message || payload.data.Message)) ||
+      '',
+    icon: '/icons/Icon-192.png',
+    data: payload.data || {}
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);

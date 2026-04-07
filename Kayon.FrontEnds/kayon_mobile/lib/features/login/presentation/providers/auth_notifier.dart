@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
 import '../../../user/data/models/user_model.dart';
 import '../../../../core/services/secure_storage_service.dart';
+import '../../../../core/services/firebase_messaging_service.dart';
 import '../../../notification/presentation/notifiers/notification_notifier.dart';
 import '../../data/models/auth_state.dart';
 import '../../domain/usecases/auth_usecases.dart';
@@ -32,6 +33,8 @@ class AuthNotifier extends Notifier<AuthState> {
       try {
         final notificationNotifier = GetIt.instance<NotificationNotifier>();
         await notificationNotifier.connectRealtime();
+        await FirebaseMessagingService.instance
+            .registerCurrentTokenIfAuthenticated();
       } catch (e) {
         // Non-critical: real-time notifications connection failed
         debugPrint('Warning: Failed to connect to real-time notifications: $e');
@@ -59,6 +62,8 @@ class AuthNotifier extends Notifier<AuthState> {
       try {
         final notificationNotifier = GetIt.instance<NotificationNotifier>();
         await notificationNotifier.connectRealtime();
+        await FirebaseMessagingService.instance
+            .registerCurrentTokenIfAuthenticated();
       } catch (e) {
         // Non-critical: real-time notifications connection failed
         debugPrint(

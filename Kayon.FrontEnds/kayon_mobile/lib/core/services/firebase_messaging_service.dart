@@ -5,7 +5,9 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import '../constants/api_constants.dart';
+import 'browser_notifications.dart';
 import '../../features/notification/domain/repositories/notification_repository.dart';
+import '../../features/notification/presentation/notifiers/notification_notifier.dart';
 import 'local_notifications_service.dart';
 import 'token_service.dart';
 
@@ -149,11 +151,16 @@ class FirebaseMessagingService {
     debugPrint('[FCM Foreground] Body: ${message.notification?.body}');
     debugPrint('[FCM Foreground] Data: ${message.data}');
 
-    // Show local notification when app is in foreground
     final title = message.notification?.title ?? 'Nouvelle notification';
     final body = message.notification?.body ?? '';
 
-    await LocalNotificationsService.instance.show(title: title, body: body);
+    if (kIsWeb) {
+      await showBrowserNotification(title: title, body: body);
+    } else {
+      // Show local notification when app is in foreground
+      await LocalNotificationsService.instance.show(title: title, body: body);
+    }
+    await _refreshUnreadCountIfPossible();
   }
 
   void _handleNotificationTap(RemoteMessage message) {
@@ -191,6 +198,37 @@ class FirebaseMessagingService {
     } catch (e) {
       debugPrint('[FCM] Error registering token with backend: $e');
     }
+  }
+
+  Future<void> _refreshUnreadCountIfPossible() async {
+    try {
+      final accessToken = await TokenService.getAccessToken();
+      if (accessToken == null || accessToken.isEmpty) {
+        return;
+      }
+
+      if (!GetIt.instance.isRegistered<NotificationNotifier>()) {
+        return;
+      }
+
+      await GetIt.instance<NotificationNotifier>().refreshUnreadCount();
+    } catch (e) {
+      debugPrint('[FCM] Error refreshing unread count after push: $e');
+    }
+  }
+
+  /// Re-register the current FCM token after login if the app started before authentication.
+  Future<void> registerCurrentTokenIfAuthenticated() async {
+    final token = _fcmToken ?? await _messaging.getToken();
+    if (token == null || token.isEmpty) {
+      return;
+    }
+
+    _fcmToken = token;
+    await _registerTokenWithBackend(
+      token,
+      Platform.isAndroid ? 'android' : 'ios',
+    );
   }
 
   /// Unregister the current FCM token from the backend
