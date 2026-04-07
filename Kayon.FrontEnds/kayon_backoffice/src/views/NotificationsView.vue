@@ -18,7 +18,7 @@ const form = ref({
   title: '',
   message: '',
   type: 'info',
-  audience: 'self',
+  audience: 'all',
   userIdsText: '',
   agencyQuery: '',
   selectedAgencyIds: [] as string[],
@@ -245,47 +245,38 @@ async function send() {
 
   sending.value = true; sendError.value = ''
   try {
-    if (form.value.audience === 'self') {
-      await notificationsService.create({
-        title: form.value.title,
-        message: form.value.message,
-        type: form.value.type,
-      })
-      success.value = 'Notification envoyée à votre compte'
-    } else {
-      let targetedUserIds: string[] | undefined = userIds
+    let targetedUserIds: string[] | undefined = userIds
 
-      if (form.value.audience === 'agencies') {
-        const ids = new Set<string>()
-        for (const agencyId of form.value.selectedAgencyIds) {
-          const agencyUserIds = await loadAllUserIdsForAgency(agencyId)
-          for (const id of agencyUserIds) ids.add(id)
-        }
-        targetedUserIds = Array.from(ids)
-
-        if (targetedUserIds.length === 0) {
-          sendError.value = 'Aucun utilisateur actif trouvé dans les agences sélectionnées'
-          sending.value = false
-          return
-        }
+    if (form.value.audience === 'agencies') {
+      const ids = new Set<string>()
+      for (const agencyId of form.value.selectedAgencyIds) {
+        const agencyUserIds = await loadAllUserIdsForAgency(agencyId)
+        for (const id of agencyUserIds) ids.add(id)
       }
+      targetedUserIds = Array.from(ids)
 
-      const result = await notificationsService.dispatch({
-        title: form.value.title,
-        message: form.value.message,
-        type: form.value.type,
-        sendToAll: form.value.audience === 'all',
-        userIds: form.value.audience === 'all' ? undefined : targetedUserIds,
-      })
-
-      success.value = `Diffusion terminée: ${result.createdCount} envoyée(s), ${result.skippedCount} ignorée(s)`
+      if (targetedUserIds.length === 0) {
+        sendError.value = 'Aucun utilisateur actif trouvé dans les agences sélectionnées'
+        sending.value = false
+        return
+      }
     }
+
+    const result = await notificationsService.dispatch({
+      title: form.value.title,
+      message: form.value.message,
+      type: form.value.type,
+      sendToAll: form.value.audience === 'all',
+      userIds: form.value.audience === 'all' ? undefined : targetedUserIds,
+    })
+
+    success.value = `Diffusion terminée: ${result.createdCount} envoyée(s), ${result.skippedCount} ignorée(s)`
 
     form.value = {
       title: '',
       message: '',
       type: 'info',
-      audience: 'self',
+      audience: 'all',
       userIdsText: '',
       agencyQuery: '',
       selectedAgencyIds: [],
@@ -362,7 +353,6 @@ watch(
       <div class="form-group" style="margin-bottom:1rem;">
         <label class="form-label">Audience</label>
         <select v-model="form.audience" class="form-input">
-          <option value="self">Moi uniquement (test)</option>
           <option value="all">Tous les utilisateurs</option>
           <option value="users">Un ou plusieurs utilisateurs</option>
           <option value="agencies">Par agence</option>

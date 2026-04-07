@@ -661,6 +661,8 @@ public class AuthController : ControllerBase
             new(ClaimTypes.NameIdentifier, user.Id),
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Name, user.FullName),
+            // Claim role standard pour [Authorize(Roles = ...)]
+            new(ClaimTypes.Role, user.Role.ToString()),
             // "role" en minuscules pour le BackOffice (SuperAdmin → "superadmin")
             new("role", user.Role == UserRole.SuperAdmin ? "superadmin" : user.Role.ToString()),
             new("FirstName", user.FirstName),
