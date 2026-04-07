@@ -1541,7 +1541,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                       },
                       gridLinesVisibility: GridLinesVisibility.horizontal,
                       headerGridLinesVisibility: GridLinesVisibility.horizontal,
-                      selectionMode: SelectionMode.multiple,
+                      selectionMode: SelectionMode.single,
                     ),
                   ),
                 ),
