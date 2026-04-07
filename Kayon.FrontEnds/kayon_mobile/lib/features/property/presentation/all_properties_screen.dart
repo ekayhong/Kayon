@@ -118,31 +118,6 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
 
     final isDesktop = MediaQuery.of(context).size.width > 900;
 
-    ref.listen(currentAgencyProvider, (previous, next) {
-      if (previous != next) {
-        ref.read(allPropertiesPaginationProvider.notifier).reset();
-      }
-    });
-
-    ref.listen(transactionFiltersProvider, (previous, next) {
-      if (previous != next) {
-        ref.read(allPropertiesPaginationProvider.notifier).reset();
-      }
-    });
-
-    ref.listen(propertyTypeFiltersProvider, (previous, next) {
-      if (previous != next) {
-        ref.read(allPropertiesPaginationProvider.notifier).reset();
-      }
-    });
-
-    ref.listen(propertyTableFiltersProvider, (previous, next) {
-      if (previous != next) {
-        ref.read(allPropertiesPaginationProvider.notifier).reset();
-        ref.read(propertySelectionProvider.notifier).clearSelection();
-      }
-    });
-
     final properties = List<dynamic>.from(paginationState.properties);
     final totalCount = paginationState.totalCount;
 

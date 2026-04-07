@@ -458,6 +458,30 @@ class AllPropertiesPaginationNotifier
 
   @override
   PropertyPaginationState build() {
+    ref.listen(currentAgencyProvider, (previous, next) {
+      if (previous != next) {
+        reset();
+      }
+    });
+
+    ref.listen(transactionFiltersProvider, (previous, next) {
+      if (previous != next) {
+        reset();
+      }
+    });
+
+    ref.listen(propertyTypeFiltersProvider, (previous, next) {
+      if (previous != next) {
+        reset();
+      }
+    });
+
+    ref.listen(propertyTableFiltersProvider, (previous, next) {
+      if (previous != next) {
+        reset();
+      }
+    });
+
     // Charger automatiquement la première page au démarrage
     Future.microtask(() => loadFirstPage());
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/address.dart';
 import '../../domain/usecases/agency_usecases.dart';
+import '../providers/agency_context_provider.dart';
 import '../providers/agency_providers.dart';
 
 class AgencyCreatePage extends ConsumerStatefulWidget {
@@ -200,6 +201,8 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
       final createdAgency = await CreateAgency(repository)(agency);
 
       ref.invalidate(agenciesProvider);
+      ref.refreshAgencies();
+      ref.read(currentAgencyProvider.notifier).selectAgency(createdAgency.id);
 
       setState(() => isSaving = false);
 

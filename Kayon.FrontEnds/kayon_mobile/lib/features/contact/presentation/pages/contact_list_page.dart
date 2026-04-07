@@ -66,19 +66,6 @@ class _ContactListPageState extends ConsumerState<ContactListPage> {
     final selectedContactId = ref.watch(selectedContactIdProvider);
     final isDesktop = MediaQuery.of(context).size.width > 900;
 
-    // Recharger quand l'agence change
-    ref.listen(currentAgencyProvider, (previous, next) {
-      if (previous != next) {
-        ref.read(contactPaginationProvider.notifier).reset();
-      }
-    });
-
-    ref.listen(contactTypeFiltersProvider, (previous, next) {
-      if (previous != next) {
-        ref.read(contactPaginationProvider.notifier).reset();
-      }
-    });
-
     return Row(
       children: [
         Expanded(
