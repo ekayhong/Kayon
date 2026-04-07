@@ -210,7 +210,10 @@ class ApiConstants {
         .toString();
   }
 
-  static const String fcmWebVapidKey = 'REPLACE_ME_FIREBASE_VAPID_KEY';
+  static const String fcmWebVapidKey = String.fromEnvironment(
+    'FCM_WEB_VAPID_KEY',
+    defaultValue: 'REPLACE_ME_FIREBASE_VAPID_KEY',
+  );
 
   // Billing endpoints
   static const String plansEndpoint = '/billing/plans';

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
+import '../constants/api_constants.dart';
 import '../../features/notification/domain/repositories/notification_repository.dart';
 import 'local_notifications_service.dart';
 import 'token_service.dart';
@@ -40,28 +41,39 @@ class FirebaseMessagingService {
 
   Future<void> _initializeWeb() async {
     try {
-      // For web, we need to use the VAPID key from Firebase Console
-      // Go to: Project Settings > Cloud Messaging > Web Push certificates
-      // For now, skip VAPID key as it requires proper Firebase project setup
-      debugPrint(
-        '[FCM Web] Skipping token registration for web (VAPID key needed)',
-      );
+      final settings = await _requestPermission();
+      if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+          settings.authorizationStatus != AuthorizationStatus.provisional) {
+        debugPrint('[FCM Web] Notification permission denied');
+        return;
+      }
 
-      // Note: To enable web notifications, you need to:
-      // 1. Generate a Web Push certificate in Firebase Console
-      // 2. Replace the vapidKey below with your actual key
+      final vapidKey = ApiConstants.fcmWebVapidKey.trim();
+      if (vapidKey.isEmpty || vapidKey.startsWith('REPLACE_ME_')) {
+        debugPrint('[FCM Web] Missing VAPID key, token registration skipped');
+        return;
+      }
 
-      // Uncomment and configure when ready:
-      // const vapidKey = 'YOUR_VAPID_KEY_HERE';
-      // final token = await _messaging.getToken(vapidKey: vapidKey);
-      // if (token != null) {
-      //   _fcmToken = token;
-      //   debugPrint('[FCM Web] Token: $token');
-      //   await _registerTokenWithBackend(token, 'web');
-      // }
+      final token = await _messaging.getToken(vapidKey: vapidKey);
+      if (token != null && token.isNotEmpty) {
+        _fcmToken = token;
+        debugPrint('[FCM Web] Token registered');
+        await _registerTokenWithBackend(token, 'web');
+      } else {
+        debugPrint('[FCM Web] Empty token received');
+      }
+
+      _messaging.onTokenRefresh.listen((newToken) {
+        _fcmToken = newToken;
+        debugPrint('[FCM Web] Token refreshed');
+        _registerTokenWithBackend(newToken, 'web');
+      });
 
       // Handle foreground messages
       FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
+
+      // Handle notification taps from browser notifications
+      FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationTap);
     } catch (e) {
       debugPrint('[FCM Web] Error initializing: $e');
     }
