@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/layout/app_shell_scope.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../property/domain/entities/property_list_item.dart';
 import '../../../contact/domain/entities/contact.dart';
 import '../../../transaction/domain/entities/transaction.dart';
+import '../../../property/presentation/all_properties_screen.dart';
+import '../../../contact/presentation/pages/contact_list_page.dart';
 import '../../../property/presentation/providers/property_providers.dart';
 import '../../../contact/presentation/providers/contact_providers.dart';
 import '../../../transaction/presentation/providers/transaction_providers.dart';
-import 'global_search_delegate.dart';
 
 class HeroSearchBar extends ConsumerStatefulWidget {
   const HeroSearchBar({super.key});
@@ -197,6 +199,29 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
     );
   }
 
+  void _openSection(int tabIndex) {
+    setState(() {
+      _showSuggestions = false;
+    });
+    _animationController?.reverse();
+    _focusNode.unfocus();
+    AppShellScope.of(context)?.navigateToIndex(tabIndex);
+  }
+
+  void _openProperty(PropertyListItem property) {
+    ref.read(selectedPropertyIdProvider.notifier).setPropertyId(property.id);
+    _openSection(1);
+  }
+
+  void _openContact(Contact contact) {
+    ref.read(selectedContactIdProvider.notifier).setContactId(contact.id);
+    _openSection(2);
+  }
+
+  void _openTransaction() {
+    _openSection(3);
+  }
+
   Widget _buildLiveSuggestions() {
     final propertiesAsync = ref.watch(allPropertiesProvider);
     final contactsAsync = ref.watch(contactsProvider);
@@ -258,6 +283,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
                     p.title,
                     '${p.displayLocation} • ${p.displayPrice}',
                     AppColors.deepBlue,
+                    () => _openProperty(p),
                   ),
                 ),
                 Padding(
@@ -267,11 +293,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
                   ),
                   child: TextButton.icon(
                     onPressed: () {
-                      showSearch(
-                        context: context,
-                        delegate: GlobalSearchDelegate(ref),
-                        query: _query,
-                      );
+                      _openSection(1);
                     },
                     icon: const Icon(Icons.arrow_forward, size: 16),
                     label: Text(
@@ -317,6 +339,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
                     c.fullName,
                     c.email,
                     AppColors.gold,
+                    () => _openContact(c),
                   ),
                 ),
                 Padding(
@@ -326,11 +349,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
                   ),
                   child: TextButton.icon(
                     onPressed: () {
-                      showSearch(
-                        context: context,
-                        delegate: GlobalSearchDelegate(ref),
-                        query: _query,
-                      );
+                      _openSection(2);
                     },
                     icon: const Icon(Icons.arrow_forward, size: 16),
                     label: Text(
@@ -374,6 +393,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
                     t.reference,
                     '${t.type} • ${t.financieres.prixVenteTTC.toStringAsFixed(0)}€',
                     Colors.green,
+                    _openTransaction,
                   ),
                 ),
                 Padding(
@@ -383,11 +403,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
                   ),
                   child: TextButton.icon(
                     onPressed: () {
-                      showSearch(
-                        context: context,
-                        delegate: GlobalSearchDelegate(ref),
-                        query: _query,
-                      );
+                      _openSection(3);
                     },
                     icon: const Icon(Icons.arrow_forward, size: 16),
                     label: Text(
@@ -410,6 +426,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
     String title,
     String subtitle,
     Color color,
+    VoidCallback onTap,
   ) {
     return ListTile(
       dense: true,
@@ -421,7 +438,7 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar>
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 12),
       ),
-      onTap: () {},
+      onTap: onTap,
     );
   }
 

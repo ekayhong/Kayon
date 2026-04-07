@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppShellController {
   final ValueNotifier<Widget?> topBarOverride = ValueNotifier<Widget?>(null);
+  void Function(int index)? _onNavigateToIndex;
 
   void setTopBar(Widget? topBar) {
     topBarOverride.value = topBar;
@@ -9,6 +10,23 @@ class AppShellController {
 
   void clearTopBar() {
     topBarOverride.value = null;
+  }
+
+  void bindNavigateToIndex(void Function(int index) handler) {
+    _onNavigateToIndex = handler;
+  }
+
+  void clearNavigateToIndexHandler() {
+    _onNavigateToIndex = null;
+  }
+
+  bool navigateToIndex(int index) {
+    final handler = _onNavigateToIndex;
+    if (handler == null) {
+      return false;
+    }
+    handler(index);
+    return true;
   }
 
   void dispose() {

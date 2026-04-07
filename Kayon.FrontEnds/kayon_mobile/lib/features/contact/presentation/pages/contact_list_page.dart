@@ -9,7 +9,6 @@ import '../widgets/modern_contact_filters_panel.dart';
 import '../widgets/contact_quick_preview.dart';
 import 'contact_create_page.dart';
 import 'contact_edit_page.dart';
-import '../../../agency/presentation/providers/agency_context_provider.dart';
 
 final selectedContactIdProvider =
     NotifierProvider<SelectedContactIdNotifier, String?>(

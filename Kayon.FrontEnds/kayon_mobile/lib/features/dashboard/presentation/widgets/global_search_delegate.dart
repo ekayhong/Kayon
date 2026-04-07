@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/layout/app_shell_scope.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../property/domain/entities/property_list_item.dart';
 import '../../../contact/domain/entities/contact.dart';
 import '../../../transaction/domain/entities/transaction.dart';
+import '../../../property/presentation/all_properties_screen.dart';
+import '../../../contact/presentation/pages/contact_list_page.dart';
 import '../../../property/presentation/providers/property_providers.dart';
 import '../../../contact/presentation/providers/contact_providers.dart';
 import '../../../transaction/presentation/providers/transaction_providers.dart';
@@ -53,19 +56,30 @@ class GlobalSearchDelegate extends SearchDelegate<void> {
   }
 
   @override
-  Widget buildResults(BuildContext context) =>
-      _SearchResultsWidget(ref: ref, query: query);
+  Widget buildResults(BuildContext context) => _SearchResultsWidget(
+    ref: ref,
+    query: query,
+    onCloseSearch: () => close(context, null),
+  );
 
   @override
-  Widget buildSuggestions(BuildContext context) =>
-      _SearchResultsWidget(ref: ref, query: query);
+  Widget buildSuggestions(BuildContext context) => _SearchResultsWidget(
+    ref: ref,
+    query: query,
+    onCloseSearch: () => close(context, null),
+  );
 }
 
 class _SearchResultsWidget extends ConsumerStatefulWidget {
   final WidgetRef ref;
   final String query;
+  final VoidCallback? onCloseSearch;
 
-  const _SearchResultsWidget({required this.ref, required this.query});
+  const _SearchResultsWidget({
+    required this.ref,
+    required this.query,
+    this.onCloseSearch,
+  });
 
   @override
   ConsumerState<_SearchResultsWidget> createState() =>
@@ -148,6 +162,32 @@ class _SearchResultsWidgetState extends ConsumerState<_SearchResultsWidget>
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, _) => const Center(child: Text('Erreur de chargement')),
     );
+  }
+
+  void _openSection(int tabIndex) {
+    widget.onCloseSearch?.call();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppShellScope.of(context)?.navigateToIndex(tabIndex);
+    });
+  }
+
+  void _openProperty(PropertyListItem property) {
+    widget.ref
+        .read(selectedPropertyIdProvider.notifier)
+        .setPropertyId(property.id);
+    _openSection(1);
+  }
+
+  void _openContact(Contact contact) {
+    widget.ref
+        .read(selectedContactIdProvider.notifier)
+        .setContactId(contact.id);
+    _openSection(2);
+  }
+
+  void _openTransaction() {
+    _openSection(3);
   }
 
   Widget _buildTabView() {
@@ -242,7 +282,7 @@ class _SearchResultsWidgetState extends ConsumerState<_SearchResultsWidget>
         Container(
           padding: const EdgeInsets.all(16),
           child: TextButton.icon(
-            onPressed: () {},
+            onPressed: () => _openSection(1),
             icon: const Icon(Icons.arrow_forward),
             label: Text('Voir tous les biens (${_properties.length})'),
           ),
@@ -267,7 +307,7 @@ class _SearchResultsWidgetState extends ConsumerState<_SearchResultsWidget>
         Container(
           padding: const EdgeInsets.all(16),
           child: TextButton.icon(
-            onPressed: () {},
+            onPressed: () => _openSection(2),
             icon: const Icon(Icons.arrow_forward),
             label: Text('Voir tous les contacts (${_contacts.length})'),
           ),
@@ -292,7 +332,7 @@ class _SearchResultsWidgetState extends ConsumerState<_SearchResultsWidget>
         Container(
           padding: const EdgeInsets.all(16),
           child: TextButton.icon(
-            onPressed: () {},
+            onPressed: _openTransaction,
             icon: const Icon(Icons.arrow_forward),
             label: Text(
               'Voir toutes les transactions (${_transactions.length})',
@@ -316,7 +356,7 @@ class _SearchResultsWidgetState extends ConsumerState<_SearchResultsWidget>
         overflow: TextOverflow.ellipsis,
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () {},
+      onTap: () => _openProperty(property),
     );
   }
 
@@ -353,7 +393,7 @@ class _SearchResultsWidgetState extends ConsumerState<_SearchResultsWidget>
           const Icon(Icons.chevron_right),
         ],
       ),
-      onTap: () {},
+      onTap: () => _openContact(contact),
     );
   }
 
@@ -374,7 +414,7 @@ class _SearchResultsWidgetState extends ConsumerState<_SearchResultsWidget>
         overflow: TextOverflow.ellipsis,
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () {},
+      onTap: _openTransaction,
     );
   }
 

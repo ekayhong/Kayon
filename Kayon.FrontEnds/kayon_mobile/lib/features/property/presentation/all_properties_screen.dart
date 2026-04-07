@@ -11,7 +11,6 @@ import 'widgets/modern_property_filters_panel.dart';
 import '../domain/entities/property.dart';
 import '../../../shared/widgets/kayon_loading_indicator.dart';
 import '../../../core/debug/performance_overlay.dart' as debug;
-import '../../agency/presentation/providers/agency_context_provider.dart';
 import 'property_detail_screen.dart';
 import 'property_create_page.dart';
 

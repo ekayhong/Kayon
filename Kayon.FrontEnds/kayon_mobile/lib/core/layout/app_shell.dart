@@ -205,10 +205,34 @@ class _AppShellState extends ConsumerState<AppShell> {
       appNavItems.length,
       (_) => GlobalKey<NavigatorState>(),
     );
+    _shellController.bindNavigateToIndex(_navigateToIndex);
     _selectedIndex = widget.initialIndex < appNavItems.length
         ? widget.initialIndex
         : 0;
     _loadSidebarPreference();
+  }
+
+  void _navigateToIndex(int index) {
+    if (index < 0 || index >= appNavItems.length) {
+      return;
+    }
+
+    _shellController.clearTopBar();
+
+    final navigator = _navigatorKeys[index].currentState;
+    navigator?.popUntil((route) => route.isFirst);
+
+    _refreshDataForIndex(index);
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _selectedIndex = index;
+      _isSettingsOpen = false;
+      _bottomHighlightEnabled = true;
+    });
   }
 
   Future<void> _loadSidebarPreference() async {
@@ -275,6 +299,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   void dispose() {
+    _shellController.clearNavigateToIndexHandler();
     _shellController.dispose();
     super.dispose();
   }
@@ -303,22 +328,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             ? () => setState(() => _sidebarCollapsed = !_sidebarCollapsed)
             : null,
         onDestinationSelected: (index) {
-          _shellController.clearTopBar();
-
-          // Quand on clique sur un item de la sidebar,
-          // on remet toujours la pile de cet onglet sur son écran racine.
-          final navigator = _navigatorKeys[index].currentState;
-          navigator?.popUntil((route) => route.isFirst);
-
-          // Rafraîchir les données selon l'onglet sélectionné
-          _refreshDataForIndex(index);
-
-          // _applyFilterForIndex(index); // provider manquant, désactivé
-
-          setState(() {
-            _selectedIndex = index;
-            _isSettingsOpen = false;
-          });
+          _navigateToIndex(index);
         },
       ),
     );
@@ -555,18 +565,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: () {
-                        _shellController.clearTopBar();
-                        final navigator = _navigatorKeys[index].currentState;
-                        navigator?.popUntil((route) => route.isFirst);
-                        _refreshDataForIndex(index);
-                        if (!_bottomHighlightEnabled) {
-                          setState(() {
-                            _bottomHighlightEnabled = true;
-                            _selectedIndex = index;
-                          });
-                        } else {
-                          setState(() => _selectedIndex = index);
-                        }
+                        _navigateToIndex(index);
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -671,7 +670,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               title: const Text('Agence'),
               onTap: () {
                 Navigator.pop(context);
-                setState(() => _selectedIndex = 4);
+                _navigateToIndex(4);
               },
             ),
             ListTile(
@@ -679,7 +678,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               title: const Text('Documents'),
               onTap: () {
                 Navigator.pop(context);
-                setState(() => _selectedIndex = 5);
+                _navigateToIndex(5);
               },
             ),
             ListTile(
@@ -687,7 +686,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               title: const Text('Outils'),
               onTap: () {
                 Navigator.pop(context);
-                setState(() => _selectedIndex = 6);
+                _navigateToIndex(6);
               },
             ),
           ],
