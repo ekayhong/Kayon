@@ -193,7 +193,7 @@ public class LogsController(
                 if (nsMap.TryGetValue(source, out var ns))
                 {
                     // Supporte à la fois les logs applicatifs (SourceContext) et les logs infra (cloud_RoleName).
-                    filters.Add($"(cloud_RoleName == '{source}' or tostring(customDimensions.SourceContext) startswith '{ns}')");
+                    filters.Add($"(tolower(cloud_RoleName) startswith '{source.ToLowerInvariant()}' or tostring(customDimensions.SourceContext) startswith '{ns}')");
                 }
             }
         }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import apiClient from '@/api/client'
 import AppSelect from '@/components/AppSelect.vue'
 
@@ -64,6 +64,30 @@ const levelMap: Record<string, string> = {
 }
 
 const levelCls = (l: string) => levelMap[l] ?? 'badge-gray'
+
+const hasActiveFilters = computed(() =>
+  Boolean(sourceFilter.value || levelFilter.value || search.value)
+)
+
+const emptyStateText = computed(() => {
+  if (!configured.value) return 'Configurez Application Insights'
+  if (levelFilter.value === 'Error' || levelFilter.value === 'Critical') {
+    return `Aucun log ${levelFilter.value} trouvé sur la période (essayez "Tous les niveaux")`
+  }
+  if (hasActiveFilters.value) {
+    return 'Aucun log ne correspond aux filtres actuels'
+  }
+  return 'Aucun log trouvé'
+})
+
+const activeFilterBadges = computed(() => {
+  const badges: string[] = []
+  if (sourceFilter.value) badges.push(`API: ${sourceFilter.value}`)
+  if (levelFilter.value) badges.push(`Niveau: ${levelFilter.value}`)
+  if (search.value) badges.push(`Recherche: ${search.value}`)
+  if (take.value !== 100) badges.push(`Limite: ${take.value}`)
+  return badges
+})
 
 async function load() {
   loading.value = true; error.value = ''
@@ -222,6 +246,13 @@ async function triggerPurge() {
       />
     </div>
 
+    <div v-if="activeFilterBadges.length" class="active-filters">
+      <span class="active-filters-label">Filtres actifs :</span>
+      <span v-for="badge in activeFilterBadges" :key="badge" class="active-filter-chip">
+        {{ badge }}
+      </span>
+    </div>
+
     <div v-if="loading && logs.length === 0" class="loading-text">Chargement...</div>
     <div v-else class="table-wrap">
       <table>
@@ -252,7 +283,7 @@ async function triggerPurge() {
               <div class="empty-state">
                 <div class="empty-state-icon">📋</div>
                 <div class="empty-state-text">
-                  {{ configured ? 'Aucun log trouvé' : 'Configurez Application Insights' }}
+                  {{ emptyStateText }}
                 </div>
               </div>
             </td>
@@ -271,6 +302,25 @@ async function triggerPurge() {
   align-items: center; margin-bottom: 1.5rem;
 }
 .search-input { flex: 1; min-width: 180px; }
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+.active-filters-label {
+  font-size: 0.78rem;
+  color: var(--text-3);
+}
+.active-filter-chip {
+  font-size: 0.74rem;
+  color: var(--text-2);
+  background: var(--surface-2, #f5f6f8);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+}
 .log-msg {
   font-family: 'Menlo', 'Consolas', monospace;
   font-size: 0.8rem;
