@@ -25,12 +25,14 @@ final currentAgencyProvider = NotifierProvider<CurrentAgencyNotifier, String?>(
 );
 
 class CurrentAgencyNotifier extends Notifier<String?> {
+  bool _userSelectionCommitted = false;
+
   @override
   String? build() {
-    // Auto-select if only one agency
+    // Auto-select only on initial boot when user hasn't made a choice yet.
     ref.listen(userAgenciesProvider, (_, next) {
       next.whenData((agencies) {
-        if (agencies.length == 1 && state == null) {
+        if (!_userSelectionCommitted && agencies.length == 1 && state == null) {
           state = agencies.first.id;
         }
       });
@@ -40,11 +42,13 @@ class CurrentAgencyNotifier extends Notifier<String?> {
 
   /// Sélectionne une agence spécifique
   void selectAgency(String? agencyId) {
+    _userSelectionCommitted = true;
     state = agencyId;
   }
 
   /// Sélectionne "Tous"
   void selectAll() {
+    _userSelectionCommitted = true;
     state = null;
   }
 
