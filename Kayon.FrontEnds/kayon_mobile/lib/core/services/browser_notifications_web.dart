@@ -26,7 +26,6 @@ Future<void> showBrowserNotificationImpl({
   );
 
   notification.onClick.listen((_) {
-    html.window.focus();
     notification.close();
   });
 }
