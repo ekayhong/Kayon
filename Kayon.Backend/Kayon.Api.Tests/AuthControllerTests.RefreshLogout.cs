@@ -12,6 +12,8 @@ using Kayon.Api.Models;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using System.Collections.Generic;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 namespace Kayon.Api.Tests
 {
@@ -20,6 +22,9 @@ namespace Kayon.Api.Tests
         private readonly Mock<IUserService> _userServiceMock;
         private readonly Mock<IOptions<JwtSettings>> _jwtSettingsMock;
         private readonly Mock<ILogger<AuthController>> _loggerMock;
+        private readonly Mock<IAltchaService> _altchaServiceMock;
+        private readonly IMemoryCache _cache;
+        private readonly Mock<IConfiguration> _configurationMock;
         private readonly AuthController _controller;
 
         public AuthControllerRefreshLogoutTests()
@@ -35,7 +40,16 @@ namespace Kayon.Api.Tests
                 RefreshTokenExpirationInDays = 7 
             });
             _loggerMock = new Mock<ILogger<AuthController>>();
-            _controller = new AuthController(_userServiceMock.Object, _jwtSettingsMock.Object, _loggerMock.Object);
+            _altchaServiceMock = new Mock<IAltchaService>();
+            _cache = new MemoryCache(new MemoryCacheOptions());
+            _configurationMock = new Mock<IConfiguration>();
+            _controller = new AuthController(
+                _userServiceMock.Object,
+                _jwtSettingsMock.Object,
+                _loggerMock.Object,
+                _altchaServiceMock.Object,
+                _cache,
+                _configurationMock.Object);
         }
 
         [Fact]

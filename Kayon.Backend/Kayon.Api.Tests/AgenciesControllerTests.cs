@@ -3,11 +3,16 @@ using Moq;
 using Kayon.Api.Controllers;
 using Kayon.Api.Services;
 using Kayon.Api.Models;
+using Kayon.Api.Configurations;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
+using System.IO;
+using System.Threading;
 
 #nullable enable
 
@@ -17,13 +22,35 @@ namespace Kayon.Api.Tests
     {
         private readonly Mock<IAgencyService> _mockAgencyService;
         private readonly Mock<IUserService> _mockUserService;
+        private readonly Mock<IUserAgencyService> _mockUserAgencyService;
+        private readonly Mock<IAgencyOnboardingService> _mockAgencyOnboardingService;
+        private readonly Mock<IFileStorage> _mockFileStorage;
+        private readonly Mock<IOptions<StorageSettings>> _mockStorageOptions;
+        private readonly Mock<ILogger<AgenciesController>> _mockLogger;
         private readonly AgenciesController _controller;
 
         public AgenciesControllerTests()
         {
             _mockAgencyService = new Mock<IAgencyService>();
             _mockUserService = new Mock<IUserService>();
-            _controller = new AgenciesController(_mockAgencyService.Object, _mockUserService.Object);
+            _mockUserAgencyService = new Mock<IUserAgencyService>();
+            _mockAgencyOnboardingService = new Mock<IAgencyOnboardingService>();
+            _mockFileStorage = new Mock<IFileStorage>();
+            _mockStorageOptions = new Mock<IOptions<StorageSettings>>();
+            _mockLogger = new Mock<ILogger<AgenciesController>>();
+
+            _mockStorageOptions
+                .Setup(x => x.Value)
+                .Returns(new StorageSettings());
+
+            _controller = new AgenciesController(
+                _mockAgencyService.Object,
+                _mockUserService.Object,
+                _mockUserAgencyService.Object,
+                _mockAgencyOnboardingService.Object,
+                _mockFileStorage.Object,
+                _mockStorageOptions.Object,
+                _mockLogger.Object);
         }
 
         #region GetAll Tests
@@ -130,24 +157,16 @@ namespace Kayon.Api.Tests
         #region Create Tests
 
         [Fact]
-        public async Task Create_WithValidUser_CreatesAgencyAndUpdatesUserRole()
+        public async Task Create_WithValidUser_CreatesAgencyViaOnboarding()
         {
             // Arrange
             var userId = "user123";
-            var user = new User 
-            { 
-                Id = userId, 
-                Email = "test@test.com", 
-                FirstName = "Test",
-                LastName = "User",
-                Role = UserRole.Secretary 
-            };
             var agency = new Agency { LegalName = "New Agency", Phone = "123", Email = "a@a.com", Address = new Address() };
-            var createdAgency = new Agency { Id = "1", LegalName = "New Agency", Phone = "123", Email = "a@a.com", Address = new Address(), AdminId = userId };
+            var createdAgency = new Agency { Id = "1", LegalName = "New Agency", Phone = "123", Email = "a@a.com", Address = new Address() };
 
-            _mockUserService.Setup(s => s.GetByIdAsync(userId)).ReturnsAsync(user);
-            _mockUserService.Setup(s => s.UpdateAsync(userId, It.IsAny<User>())).ReturnsAsync(true);
-            _mockAgencyService.Setup(s => s.CreateAsync(It.IsAny<Agency>())).ReturnsAsync(createdAgency);
+            _mockAgencyOnboardingService
+                .Setup(s => s.CreateAgencyWithOnboardingAsync(userId, agency))
+                .ReturnsAsync(createdAgency);
 
             // Simuler un utilisateur authentifié
             var claims = new List<Claim> { new Claim(ClaimTypes.NameIdentifier, userId) };
@@ -164,8 +183,10 @@ namespace Kayon.Api.Tests
             // Assert
             var createdResult = Assert.IsType<CreatedAtActionResult>(result.Result);
             var returnedAgency = Assert.IsType<Agency>(createdResult.Value);
-            Assert.Equal(userId, returnedAgency.AdminId);
-            _mockUserService.Verify(s => s.UpdateAsync(userId, It.Is<User>(u => u.Role == UserRole.Administrator)), Times.Once);
+            Assert.Equal("1", returnedAgency.Id);
+            _mockAgencyOnboardingService.Verify(
+                s => s.CreateAgencyWithOnboardingAsync(userId, agency),
+                Times.Once);
         }
 
         [Fact]
@@ -193,7 +214,9 @@ namespace Kayon.Api.Tests
             var userId = "user123";
             var agency = new Agency { LegalName = "New Agency", Phone = "123", Email = "a@a.com", Address = new Address() };
             
-            _mockUserService.Setup(s => s.GetByIdAsync(userId)).ReturnsAsync((User?)null);
+            _mockAgencyOnboardingService
+                .Setup(s => s.CreateAgencyWithOnboardingAsync(userId, agency))
+                .ThrowsAsync(new KeyNotFoundException("User not found"));
 
             var claims = new List<Claim> { new Claim(ClaimTypes.NameIdentifier, userId) };
             var identity = new ClaimsIdentity(claims, "TestAuth");
@@ -221,6 +244,7 @@ namespace Kayon.Api.Tests
             // Arrange
             var id = "1";
             var agency = new Agency { Id = id, LegalName = "Updated Agency", Phone = "123", Email = "a@a.com", Address = new Address() };
+            _mockAgencyService.Setup(s => s.GetByIdAsync(id)).ReturnsAsync(agency);
             _mockAgencyService.Setup(s => s.UpdateAsync(id, agency)).ReturnsAsync(true);
 
             // Act
@@ -236,7 +260,7 @@ namespace Kayon.Api.Tests
             // Arrange
             var id = "999";
             var agency = new Agency { Id = id, LegalName = "Updated Agency", Phone = "123", Email = "a@a.com", Address = new Address() };
-            _mockAgencyService.Setup(s => s.UpdateAsync(id, agency)).ReturnsAsync(false);
+            _mockAgencyService.Setup(s => s.GetByIdAsync(id)).ReturnsAsync((Agency?)null);
 
             // Act
             var result = await _controller.Update(id, agency);
@@ -251,6 +275,7 @@ namespace Kayon.Api.Tests
             // Arrange - Ce test simule le bug où l'update avec les mêmes données retourne 404
             var id = "1";
             var agency = new Agency { Id = id, LegalName = "Same Agency", Phone = "123", Email = "a@a.com", Address = new Address() };
+            _mockAgencyService.Setup(s => s.GetByIdAsync(id)).ReturnsAsync(agency);
             // Le service devrait retourner true même si les données sont identiques
             _mockAgencyService.Setup(s => s.UpdateAsync(id, agency)).ReturnsAsync(true);
 

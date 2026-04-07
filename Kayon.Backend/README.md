@@ -179,6 +179,11 @@ GET    /health
 - Routing keys : `billing.donation.succeeded`, `billing.donation.failed`
 - Consumer : `kayon-api` → queue `billing.notifications`
 
+## Notification ActionUrl Contract
+
+- Backend contract and examples: `Kayon.Api/NOTIFICATION_ACTION_URL_CONTRACT.md`
+- Mobile contract and examples: `Kayon.FrontEnds/kayon_mobile/lib/features/notification/NOTIFICATION_ACTION_URL_CONTRACT.md`
+
 ## Déploiement Kubernetes
 
 ```bash

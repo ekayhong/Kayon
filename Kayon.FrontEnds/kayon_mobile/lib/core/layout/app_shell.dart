@@ -5,7 +5,6 @@ import '../preferences/app_preferences.dart';
 import '../responsive/breakpoints.dart';
 import '../theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../shared/components/notification_drawer.dart';
 import 'app_nav_items.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_sidebar.dart';
@@ -27,6 +26,7 @@ import '../../features/contact/presentation/providers/contact_providers.dart';
 import '../../features/document/presentation/screens/documents_screen.dart';
 import '../../features/document/presentation/providers/document_providers.dart';
 import '../../features/notification/presentation/notifiers/notification_notifier.dart';
+import '../../features/notification/presentation/screens/notifications_center_screen.dart';
 import '../../features/social_media/presentation/screens/social_calendar_screen.dart';
 import '../../features/social_media/presentation/screens/social_multidiffusion_screen.dart';
 import '../../features/social_media/presentation/screens/social_post_editor_screen.dart';
@@ -154,30 +154,47 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _openNotifications() {
-    if (Breakpoints.isMobile(context)) {
-      showModalBottomSheet(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (_) => const NotificationDrawer(),
-      );
-    } else {
-      showDialog(
-        context: context,
-        builder: (_) => Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: const NotificationDrawer(),
-          ),
-        ),
-      );
+    final navigator = _navigatorKeys[_selectedIndex].currentState;
+    final isMobile = Breakpoints.isMobile(context);
+    final notificationNotifier = GetIt.instance<NotificationNotifier>();
+
+    _shellController.setTopBar(
+      ListenableBuilder(
+        listenable: notificationNotifier,
+        builder: (context, _) {
+          return AppTopBar(
+            title: 'Notifications',
+            isDesktop: Breakpoints.isDesktop(context),
+            showTitleOnMobile: true,
+            notificationCount: notificationNotifier.unreadCount,
+            onNotifications: _openNotifications,
+            onProfile: _openProfile,
+            onSettings: _openSettings,
+            onLogout: _logout,
+          );
+        },
+      ),
+    );
+
+    if (isMobile) {
+      setState(() => _bottomHighlightEnabled = false);
     }
+
+    navigator
+        ?.push(
+          MaterialPageRoute(
+            builder: (_) => const NotificationsCenterScreen(showAppBar: false),
+          ),
+        )
+        .then((_) {
+          _shellController.clearTopBar();
+
+          if (!mounted || !isMobile) {
+            return;
+          }
+
+          setState(() => _bottomHighlightEnabled = true);
+        });
   }
 
   @override

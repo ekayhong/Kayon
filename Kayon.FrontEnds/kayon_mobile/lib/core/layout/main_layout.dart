@@ -6,7 +6,7 @@ import '../../features/login/presentation/screens/login_screen.dart';
 import '../../features/donation/presentation/widgets/donation_badge.dart';
 import '../../features/donation/presentation/screens/donation_screen.dart';
 import '../../features/notification/presentation/notifiers/notification_notifier.dart';
-import '../../shared/components/notification_drawer.dart';
+import '../../features/notification/presentation/screens/notifications_center_screen.dart';
 import '../theme/app_theme.dart';
 import 'app_nav_items.dart';
 
@@ -464,10 +464,10 @@ class _NotificationBellButtonState extends State<_NotificationBellButton> {
         IconButton(
           icon: const Icon(Icons.notifications_outlined),
           onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              builder: (context) => const NotificationDrawer(),
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const NotificationsCenterScreen(),
+              ),
             );
           },
         ),

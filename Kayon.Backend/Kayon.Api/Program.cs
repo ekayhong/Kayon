@@ -120,6 +120,7 @@ builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<IMediaService, MediaService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddSingleton<INotificationActionUrlValidator, NotificationActionUrlValidator>();
 builder.Services.AddScoped<IDeviceTokenService, DeviceTokenService>();
 builder.Services.AddScoped<IUserTablePreferenceService, UserTablePreferenceService>();
 builder.Services.AddScoped<NotificationPushServiceV1>();

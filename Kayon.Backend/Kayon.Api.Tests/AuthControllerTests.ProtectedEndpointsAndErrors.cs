@@ -9,6 +9,8 @@ using Microsoft.Extensions.Options;
 using Kayon.Api.Configurations;
 using Microsoft.Extensions.Logging;
 using Kayon.Api.Models;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 namespace Kayon.Api.Tests
 {
@@ -17,15 +19,34 @@ namespace Kayon.Api.Tests
         private readonly Mock<IUserService> _userServiceMock;
         private readonly Mock<IOptions<JwtSettings>> _jwtSettingsMock;
         private readonly Mock<ILogger<AuthController>> _loggerMock;
+        private readonly Mock<IAltchaService> _altchaServiceMock;
+        private readonly IMemoryCache _cache;
+        private readonly Mock<IConfiguration> _configurationMock;
         private readonly AuthController _controller;
 
         public AuthControllerProtectedEndpointsAndErrorsTests()
         {
             _userServiceMock = new Mock<IUserService>();
             _jwtSettingsMock = new Mock<IOptions<JwtSettings>>();
-            _jwtSettingsMock.Setup(x => x.Value).Returns(new JwtSettings { ExpirationInMinutes = 60, RefreshTokenExpirationInDays = 7 });
+            _jwtSettingsMock.Setup(x => x.Value).Returns(new JwtSettings
+            {
+                SecretKey = "ThisIsAVerySecureSecretKeyForTestingPurposesOnly123456789",
+                Issuer = "KayonAPI",
+                Audience = "KayonMobile",
+                ExpirationInMinutes = 60,
+                RefreshTokenExpirationInDays = 7
+            });
             _loggerMock = new Mock<ILogger<AuthController>>();
-            _controller = new AuthController(_userServiceMock.Object, _jwtSettingsMock.Object, _loggerMock.Object);
+            _altchaServiceMock = new Mock<IAltchaService>();
+            _cache = new MemoryCache(new MemoryCacheOptions());
+            _configurationMock = new Mock<IConfiguration>();
+            _controller = new AuthController(
+                _userServiceMock.Object,
+                _jwtSettingsMock.Object,
+                _loggerMock.Object,
+                _altchaServiceMock.Object,
+                _cache,
+                _configurationMock.Object);
         }
 
         // Les méthodes GetCurrentUser et gestion des claims doivent être adaptées selon la logique réelle du contrôleur
@@ -45,7 +66,9 @@ namespace Kayon.Api.Tests
         [Fact]
         public async Task Login_WhenServiceThrowsException_ReturnsStatusCode500()
         {
-            var request = new LoginRequestDto { Email = "test@example.com", Password = "password" };
+            var request = new LoginRequestDto { Email = "test@example.com", Password = "password", AltchaPayload = "ok" };
+            _altchaServiceMock.Setup(s => s.ValidatePayloadAsync(request.AltchaPayload!))
+                .ReturnsAsync(true);
             _userServiceMock.Setup(s => s.ValidateCredentialsAsync(request.Email, request.Password)).ThrowsAsync(new System.Exception("DB error"));
 
             var result = await _controller.Login(request);

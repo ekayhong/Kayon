@@ -9,6 +9,8 @@ using Microsoft.Extensions.Options;
 using Kayon.Api.Configurations;
 using Microsoft.Extensions.Logging;
 using Kayon.Api.Models;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 namespace Kayon.Api.Tests
 {
@@ -17,6 +19,9 @@ namespace Kayon.Api.Tests
         private readonly Mock<IUserService> _userServiceMock;
         private readonly Mock<IOptions<JwtSettings>> _jwtSettingsMock;
         private readonly Mock<ILogger<AuthController>> _loggerMock;
+        private readonly Mock<IAltchaService> _altchaServiceMock;
+        private readonly IMemoryCache _cache;
+        private readonly Mock<IConfiguration> _configurationMock;
         private readonly AuthController _controller;
 
         public AuthControllerTests()
@@ -32,14 +37,23 @@ namespace Kayon.Api.Tests
                 RefreshTokenExpirationInDays = 7 
             });
             _loggerMock = new Mock<ILogger<AuthController>>();
-            _controller = new AuthController(_userServiceMock.Object, _jwtSettingsMock.Object, _loggerMock.Object);
+            _altchaServiceMock = new Mock<IAltchaService>();
+            _cache = new MemoryCache(new MemoryCacheOptions());
+            _configurationMock = new Mock<IConfiguration>();
+            _controller = new AuthController(
+                _userServiceMock.Object,
+                _jwtSettingsMock.Object,
+                _loggerMock.Object,
+                _altchaServiceMock.Object,
+                _cache,
+                _configurationMock.Object);
         }
 
         [Fact]
         public async Task Login_WithValidCredentials_ReturnsToken()
         {
             // Arrange
-            var request = new LoginRequestDto { Email = "test@example.com", Password = "password" };
+            var request = new LoginRequestDto { Email = "test@example.com", Password = "password", AltchaPayload = "ok" };
             var user = new User 
             { 
                 Id = "123",
@@ -52,6 +66,8 @@ namespace Kayon.Api.Tests
             };
             _userServiceMock.Setup(s => s.ValidateCredentialsAsync(request.Email, request.Password))
                 .ReturnsAsync(user);
+            _altchaServiceMock.Setup(s => s.ValidatePayloadAsync(request.AltchaPayload!))
+                .ReturnsAsync(true);
             _userServiceMock.Setup(s => s.SetRefreshTokenAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<System.DateTime>()))
                 .ReturnsAsync(true);
 
@@ -74,7 +90,9 @@ namespace Kayon.Api.Tests
         public async Task Login_WithInvalidCredentials_ReturnsBadRequest()
         {
             // Arrange
-            var request = new LoginRequestDto { Email = "wrong@example.com", Password = "badpass" };
+            var request = new LoginRequestDto { Email = "wrong@example.com", Password = "badpass", AltchaPayload = "ok" };
+            _altchaServiceMock.Setup(s => s.ValidatePayloadAsync(request.AltchaPayload!))
+                .ReturnsAsync(true);
             _userServiceMock.Setup(s => s.ValidateCredentialsAsync(request.Email, request.Password))
                 .ReturnsAsync((User)null);
 

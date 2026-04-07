@@ -16,6 +16,7 @@ public class NotificationsController : ControllerBase
     private readonly IUserService _userService;
     private readonly NotificationPushServiceV1 _pushService;
     private readonly IConfiguration _configuration;
+    private readonly INotificationActionUrlValidator _actionUrlValidator;
 
     private const string InternalKeyHeader = "X-Internal-Api-Key";
 
@@ -24,13 +25,15 @@ public class NotificationsController : ControllerBase
         IDeviceTokenService deviceTokenService,
         IUserService userService,
         NotificationPushServiceV1 pushService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        INotificationActionUrlValidator actionUrlValidator)
     {
         _notificationService = notificationService;
         _deviceTokenService = deviceTokenService;
         _userService = userService;
         _pushService = pushService;
         _configuration = configuration;
+        _actionUrlValidator = actionUrlValidator;
     }
 
     [HttpGet]
@@ -74,13 +77,16 @@ public class NotificationsController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
             return BadRequest("Title and message are required.");
 
+        if (!_actionUrlValidator.TryNormalize(request.ActionUrl, out var normalizedActionUrl, out var actionUrlError))
+            return BadRequest(actionUrlError ?? "Invalid actionUrl.");
+
         var notification = new UserNotification
         {
             UserId = userId,
             Type = string.IsNullOrWhiteSpace(request.Type) ? "info" : request.Type,
             Title = request.Title,
             Message = request.Message,
-            ActionUrl = request.ActionUrl
+            ActionUrl = normalizedActionUrl
         };
 
         var created = await _notificationService.CreateAsync(notification);
@@ -98,6 +104,9 @@ public class NotificationsController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
             return BadRequest("Title and message are required.");
+
+        if (!_actionUrlValidator.TryNormalize(request.ActionUrl, out var normalizedActionUrl, out var actionUrlError))
+            return BadRequest(actionUrlError ?? "Invalid actionUrl.");
 
         var hasExplicitUserIds = false;
         if (request.UserIds != null)
@@ -169,7 +178,7 @@ public class NotificationsController : ControllerBase
                 Type = notificationType,
                 Title = request.Title,
                 Message = request.Message,
-                ActionUrl = request.ActionUrl
+                ActionUrl = normalizedActionUrl
             };
 
             await _notificationService.CreateAsync(notification);
@@ -261,6 +270,9 @@ public class NotificationsController : ControllerBase
             return BadRequest("Email, title and message are required.");
         }
 
+        if (!_actionUrlValidator.TryNormalize(request.ActionUrl, out var normalizedActionUrl, out var actionUrlError))
+            return BadRequest(actionUrlError ?? "Invalid actionUrl.");
+
         var user = await _userService.GetByEmailAsync(request.Email);
         if (user == null)
             return NotFound("User not found for email");
@@ -271,7 +283,7 @@ public class NotificationsController : ControllerBase
             Type = string.IsNullOrWhiteSpace(request.Type) ? "info" : request.Type,
             Title = request.Title,
             Message = request.Message,
-            ActionUrl = request.ActionUrl
+            ActionUrl = normalizedActionUrl
         };
 
         var created = await _notificationService.CreateAsync(notification);
@@ -297,6 +309,9 @@ public class NotificationsController : ControllerBase
             return BadRequest("UserId, title and message are required.");
         }
 
+        if (!_actionUrlValidator.TryNormalize(request.ActionUrl, out var normalizedActionUrl, out var actionUrlError))
+            return BadRequest(actionUrlError ?? "Invalid actionUrl.");
+
         try
         {
             _ = await _userService.GetByIdAsync(request.UserId);
@@ -312,7 +327,7 @@ public class NotificationsController : ControllerBase
             Type = string.IsNullOrWhiteSpace(request.Type) ? "info" : request.Type,
             Title = request.Title,
             Message = request.Message,
-            ActionUrl = request.ActionUrl
+            ActionUrl = normalizedActionUrl
         };
 
         var created = await _notificationService.CreateAsync(notification);

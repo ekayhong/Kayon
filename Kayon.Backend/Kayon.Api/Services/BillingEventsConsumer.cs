@@ -207,7 +207,7 @@ public class BillingEventsConsumer : BackgroundService
                 Message = isSuccess
                     ? $"Merci pour votre don de {amount:F2} {billingEvent.Currency}."
                     : $"Votre don de {amount:F2} {billingEvent.Currency} a echoue.",
-                ActionUrl = "/my-donation"
+                ActionUrl = "/dashboard"
             };
 
             var notificationService = scope.ServiceProvider.GetRequiredService<INotificationService>();
