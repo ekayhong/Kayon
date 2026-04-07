@@ -11,10 +11,11 @@ final dioProvider = Provider<Dio>((ref) {
   return DioService().client;
 });
 
-final transactionRemoteDataSourceProvider = Provider<TransactionRemoteDataSource>((ref) {
-  final dio = ref.watch(dioProvider);
-  return TransactionRemoteDataSource(dio);
-});
+final transactionRemoteDataSourceProvider =
+    Provider<TransactionRemoteDataSource>((ref) {
+      final dio = ref.watch(dioProvider);
+      return TransactionRemoteDataSource(dio);
+    });
 
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
   final remoteDataSource = ref.watch(transactionRemoteDataSourceProvider);
@@ -26,32 +27,47 @@ final getTransactionsUseCaseProvider = Provider<GetTransactionsUseCase>((ref) {
   return GetTransactionsUseCase(repository);
 });
 
-final getTransactionByIdUseCaseProvider = Provider<GetTransactionByIdUseCase>((ref) {
+final getTransactionByIdUseCaseProvider = Provider<GetTransactionByIdUseCase>((
+  ref,
+) {
   final repository = ref.watch(transactionRepositoryProvider);
   return GetTransactionByIdUseCase(repository);
 });
 
-final createTransactionUseCaseProvider = Provider<CreateTransactionUseCase>((ref) {
+final createTransactionUseCaseProvider = Provider<CreateTransactionUseCase>((
+  ref,
+) {
   final repository = ref.watch(transactionRepositoryProvider);
   return CreateTransactionUseCase(repository);
 });
 
-final updateTransactionUseCaseProvider = Provider<UpdateTransactionUseCase>((ref) {
+final createDealFromContactUseCaseProvider =
+    Provider<CreateDealFromContactUseCase>((ref) {
+      return CreateDealFromContactUseCase();
+    });
+
+final updateTransactionUseCaseProvider = Provider<UpdateTransactionUseCase>((
+  ref,
+) {
   final repository = ref.watch(transactionRepositoryProvider);
   return UpdateTransactionUseCase(repository);
 });
 
-final deleteTransactionUseCaseProvider = Provider<DeleteTransactionUseCase>((ref) {
+final deleteTransactionUseCaseProvider = Provider<DeleteTransactionUseCase>((
+  ref,
+) {
   final repository = ref.watch(transactionRepositoryProvider);
   return DeleteTransactionUseCase(repository);
 });
 
-final transactionsProvider = FutureProvider.autoDispose.family<List<Transaction>, String?>((ref, statut) async {
-  final useCase = ref.watch(getTransactionsUseCaseProvider);
-  return useCase(statut: statut);
-});
+final transactionsProvider = FutureProvider.autoDispose
+    .family<List<Transaction>, String?>((ref, statut) async {
+      final useCase = ref.watch(getTransactionsUseCaseProvider);
+      return useCase(statut: statut);
+    });
 
-final transactionDetailProvider = FutureProvider.autoDispose.family<Transaction, String>((ref, id) async {
-  final useCase = ref.watch(getTransactionByIdUseCaseProvider);
-  return useCase(id);
-});
+final transactionDetailProvider = FutureProvider.autoDispose
+    .family<Transaction, String>((ref, id) async {
+      final useCase = ref.watch(getTransactionByIdUseCaseProvider);
+      return useCase(id);
+    });
