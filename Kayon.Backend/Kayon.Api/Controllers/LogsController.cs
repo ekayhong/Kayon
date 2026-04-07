@@ -62,12 +62,12 @@ public class LogsController(
 
         try
         {
-            if (string.IsNullOrWhiteSpace(tenantId))
-                return StatusCode(500, new { error = "ApplicationInsights:TenantId n'est pas configuré" });
-
             // Si ClientId/ClientSecret sont présents, on les utilise (mode legacy/local). Sinon, Managed Identity Azure
             if (!useManagedIdentity)
             {
+                if (string.IsNullOrWhiteSpace(tenantId))
+                    return StatusCode(500, new { error = "ApplicationInsights:TenantId n'est pas configuré" });
+
                 var token = await GetTokenAsync(tenantId, clientId, clientSecret);
                 var query = BuildQuery(source, level, search, Math.Clamp(take, 1, 500));
                 var url   = $"https://api.applicationinsights.io/v1/apps/{appId}/query?query={Uri.EscapeDataString(query)}";
@@ -89,7 +89,7 @@ public class LogsController(
             else
             {
                 // Mode Managed Identity Azure
-                var token = await GetTokenAsync(tenantId, null, null);
+                var token = await GetTokenAsync(null, null, null);
                 var query = BuildQuery(source, level, search, Math.Clamp(take, 1, 500));
                 var url   = $"https://api.applicationinsights.io/v1/apps/{appId}/query?query={Uri.EscapeDataString(query)}";
 
@@ -136,13 +136,13 @@ public class LogsController(
         return configuredAppId?.Trim();
     }
 
-    private async Task<string> GetTokenAsync(string tenantId, string? clientId, string? clientSecret)
+    private async Task<string> GetTokenAsync(string? tenantId, string? clientId, string? clientSecret)
     {
-        // Vérification explicite de la nullabilité
-        if (string.IsNullOrWhiteSpace(tenantId))
-            throw new ArgumentNullException(nameof(tenantId), "tenantId ne doit pas être null ou vide");
         if (!string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(clientSecret))
         {
+            if (string.IsNullOrWhiteSpace(tenantId))
+                throw new ArgumentNullException(nameof(tenantId), "tenantId ne doit pas être null ou vide");
+
             var client = httpClientFactory.CreateClient();
             var resp = await client.PostAsync(
                 $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
@@ -191,7 +191,10 @@ public class LogsController(
                     ["kayon-social"]    = "Kayon.SocialService",
                 };
                 if (nsMap.TryGetValue(source, out var ns))
-                    filters.Add($"customDimensions.SourceContext startswith '{ns}'");
+                {
+                    // Supporte à la fois les logs applicatifs (SourceContext) et les logs infra (cloud_RoleName).
+                    filters.Add($"(cloud_RoleName == '{source}' or tostring(customDimensions.SourceContext) startswith '{ns}')");
+                }
             }
         }
 
@@ -202,7 +205,7 @@ public class LogsController(
             filters.Add($"message contains '{search.Replace("'", "\\'")}'");
 
         var where = filters.Count > 0 ? $"| where {string.Join(" and ", filters)}" : "";
-        return $"traces {where} | project timestamp, severityLevel, message, tostring(customDimensions.SourceContext) | order by timestamp desc | take {take}";
+        return $"traces {where} | project timestamp, severityLevel, message, iff(isempty(tostring(customDimensions.SourceContext)), cloud_RoleName, tostring(customDimensions.SourceContext)) | order by timestamp desc | take {take}";
     }
 
     private static int SeverityLevel(string level) => level switch
