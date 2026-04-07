@@ -21,6 +21,7 @@ import '../../features/contact/presentation/pages/contact_list_page.dart';
 import '../../features/agency/presentation/screens/agencies_screen.dart';
 import '../../features/agency/presentation/providers/agency_context_provider.dart';
 import '../../features/agency/presentation/widgets/agency_switcher_menu.dart';
+import '../../features/agency/domain/entities/address.dart';
 import '../../features/property/presentation/providers/property_providers.dart';
 import '../../features/contact/presentation/providers/contact_providers.dart';
 import '../../features/document/presentation/screens/documents_screen.dart';
@@ -435,9 +436,9 @@ class _AppShellState extends ConsumerState<AppShell> {
             }
 
             final selectedAgency = currentAgencyId != null
-                ? agencies.firstWhere(
-                    (a) => a.id == currentAgencyId,
-                    orElse: () => agencies.first,
+                ? agencies.cast<Agency?>().firstWhere(
+                    (a) => a?.id == currentAgencyId,
+                    orElse: () => null,
                   )
                 : null;
 

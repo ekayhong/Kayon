@@ -20,12 +20,12 @@ class AgencyCardWidget extends ConsumerWidget {
     return agenciesAsync.when(
       data: (agencies) {
         final canChangeAgency = agencies.length > 1;
-        final selectedAgency = currentAgencyId != null
-            ? agencies.firstWhere(
-                (a) => a.id == currentAgencyId,
-                orElse: () => agencies.first,
-              )
-            : (agencies.isNotEmpty ? agencies.first : null);
+        final selectedAgency = currentAgencyId == null
+            ? null
+            : agencies.cast<Agency?>().firstWhere(
+                (a) => a?.id == currentAgencyId,
+                orElse: () => null,
+              );
 
         return GestureDetector(
           onTap: canChangeAgency
