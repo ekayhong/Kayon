@@ -83,7 +83,7 @@ class AgencyCardWidget extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              selectedAgency?.legalName ?? 'Agence',
+                              selectedAgency?.legalName ?? 'Toutes les agences',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -94,7 +94,9 @@ class AgencyCardWidget extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              canChangeAgency
+                              selectedAgency == null
+                                  ? 'Toutes les agences sélectionnées'
+                                  : canChangeAgency
                                   ? '${agencies.length} agences disponibles'
                                   : 'Accès agence unique',
                               style: TextStyle(
@@ -132,14 +134,18 @@ class AgencyCardWidget extends ConsumerWidget {
                             children: [
                               if (canChangeAgency) ...[
                                 Icon(
-                                  Icons.swap_horiz_rounded,
+                                  selectedAgency == null
+                                      ? Icons.all_inclusive_rounded
+                                      : Icons.swap_horiz_rounded,
                                   size: 14,
                                   color: scheme.primary,
                                 ),
                                 const SizedBox(width: 6),
                               ],
                               Text(
-                                canChangeAgency
+                                selectedAgency == null
+                                    ? 'Toutes les agences'
+                                    : canChangeAgency
                                     ? 'Changer d\'agence'
                                     : 'Agence unique',
                                 style: TextStyle(
