@@ -267,6 +267,7 @@ Copy-Item infra/main.bicepparam.example infra/main.bicepparam
 ```
 
 Le CI/CD est géré par GitHub Actions (`.github/workflows/`) — chaque push sur `main` déclenche le déploiement du service concerné.
+Pour le mobile, un workflow de non-régression exécute la suite de tests avant les déploiements Android et Web, et sur les `pull_request` ciblant `Kayon.FrontEnds/kayon_mobile/**`.
 
 ## Déploiement Kubernetes (optionnel)
 
@@ -286,6 +287,7 @@ flutter run
 ```
 
 Configurer les URLs API dans `lib/core/constants/api_constants.dart`.
+La non-régression mobile est couverte par `.github/workflows/ci-mobile-tests.yml` et par les workflows de déploiement mobile.
 
 ---
 

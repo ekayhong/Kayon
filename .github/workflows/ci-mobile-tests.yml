@@ -1,0 +1,40 @@
+name: CI kayon-mobile Tests
+
+on:
+  pull_request:
+    paths:
+      - 'Kayon.FrontEnds/kayon_mobile/**'
+      - '.github/workflows/ci-mobile-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Kayon.FrontEnds/kayon_mobile/**'
+      - '.github/workflows/ci-mobile-tests.yml'
+
+jobs:
+  mobile-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.x'
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code (freezed / json_serializable)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Run all mobile tests
+        run: flutter test test lib/features/document/document_module_test.dart --concurrency 8

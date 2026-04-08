@@ -9,7 +9,34 @@ on:
   workflow_dispatch:
 
 jobs:
+  mobile-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.x'
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Generate code (freezed / json_serializable)
+        run: dart run build_runner build --delete-conflicting-outputs
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Run all mobile tests
+        run: flutter test test lib/features/document/document_module_test.dart --concurrency 8
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
   build-and-deploy:
+    needs: mobile-tests
     runs-on: ubuntu-latest
     permissions:
       contents: read

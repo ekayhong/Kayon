@@ -93,6 +93,22 @@ flutter build ipa --release \
 	--dart-define=SOCIAL_BASE_URL=https://social.kayon.fr/api
 ```
 
+## Tests et non-régression
+
+Les tests de kayon_mobile sont exécutés automatiquement dans la CI GitHub Actions :
+
+- sur chaque `pull_request` qui touche `Kayon.FrontEnds/kayon_mobile/**`
+- sur chaque `push` sur `main` qui touche `Kayon.FrontEnds/kayon_mobile/**`
+- juste avant les déploiements Android et Web du mobile
+
+Le workflow lance d'abord la génération de code (`build_runner`), puis la suite de tests :
+
+```bash
+flutter test test lib/features/document/document_module_test.dart --concurrency 8
+```
+
+Les déploiements mobile sont configurés pour dépendre de ce job de tests, afin de bloquer les régressions avant publication.
+
 ## Android deployment (Play Store)
 
 ### 1) Configure application ID
