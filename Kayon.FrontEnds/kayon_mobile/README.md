@@ -172,6 +172,17 @@ Required secrets:
 
 `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` must contain the full JSON content of a Google Play service account key with permission to release the app.
 
+`ANDROID_KEYSTORE_BASE64` must be the raw Base64 content of the `.jks` file, without quotes or extra whitespace.
+Example generation commands:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('upload-keystore.jks'))
+```
+
+```bash
+base64 -w 0 upload-keystore.jks
+```
+
 Manual run options (`workflow_dispatch`):
 
 - `build_name` (versionName)
