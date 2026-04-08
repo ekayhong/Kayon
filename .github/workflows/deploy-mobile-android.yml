@@ -74,7 +74,7 @@ jobs:
     env:
       CI: true
       ANDROID_KEYSTORE_PATH: ../upload-keystore.jks
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets['ANDROID_KEYSTORE_PASSWORD'] || secrets['ANDROID_KEY_PASSWORD'] }}
       ANDROID_KEY_ALIAS: ${{ secrets['ANDROID_KEY_ALIAS'] }}
       ANDROID_KEY_PASSWORD: ${{ secrets['ANDROID_KEY_PASSWORD'] }}
       GRADLE_OPTS: -Dorg.gradle.vfs.watch=false -Dorg.gradle.daemon=false
@@ -121,7 +121,7 @@ jobs:
 
       - name: Create key.properties
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets['ANDROID_KEYSTORE_PASSWORD'] || secrets['ANDROID_KEY_PASSWORD'] }}
           ANDROID_KEY_ALIAS: ${{ secrets['ANDROID_KEY_ALIAS'] }}
           ANDROID_KEY_PASSWORD: ${{ secrets['ANDROID_KEY_PASSWORD'] }}
         run: |
@@ -142,15 +142,22 @@ jobs:
         timeout-minutes: 45
         env:
           ANDROID_KEYSTORE_PATH: ../upload-keystore.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets['ANDROID_KEYSTORE_PASSWORD'] || secrets['ANDROID_KEY_PASSWORD'] }}
           ANDROID_KEY_ALIAS: ${{ secrets['ANDROID_KEY_ALIAS'] }}
           ANDROID_KEY_PASSWORD: ${{ secrets['ANDROID_KEY_PASSWORD'] }}
         run: |
           echo "Verifying signing prerequisites..."
           ls -lh upload-keystore.jks || (echo "ERROR: upload-keystore.jks not found in Kayon.FrontEnds/kayon_mobile!" && exit 1)
           [ -f android/key.properties ] && cat android/key.properties || (echo "ERROR: key.properties not found!" && exit 1)
+
+          # Override local-heavy Gradle memory settings for GitHub-hosted runners.
+          cat >> android/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dkotlin.daemon.jvm.options=-Xmx1g
+          EOF
+          echo "Effective android/gradle.properties:" 
+          cat android/gradle.properties
           
-          flutter build appbundle --release --verbose \
+          flutter build appbundle --release \
             --build-name="${{ needs.determine-release-context.outputs.build_name }}" \
             --build-number="${{ needs.determine-release-context.outputs.build_number }}" \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
