@@ -144,7 +144,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets['ANDROID_KEY_PASSWORD'] }}
         run: |
           echo "Verifying signing prerequisites..."
-          ls -lh ../upload-keystore.jks || (echo "ERROR: upload-keystore.jks not found!" && exit 1)
+          ls -lh upload-keystore.jks || (echo "ERROR: upload-keystore.jks not found in Kayon.FrontEnds/kayon_mobile!" && exit 1)
           [ -f android/key.properties ] && cat android/key.properties || (echo "ERROR: key.properties not found!" && exit 1)
           
           flutter build appbundle --release \
