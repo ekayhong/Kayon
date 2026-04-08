@@ -21,7 +21,7 @@ on:
       release_status:
         description: 'Google Play release status (draft, completed, halted, inProgress)'
         required: false
-        default: 'completed'
+        default: 'draft'
       publish_to_play:
         description: 'Publish to Google Play (true/false, auto=true)'
         required: false
@@ -34,6 +34,7 @@ jobs:
       build_number: ${{ steps.context.outputs.build_number }}
       track: ${{ steps.context.outputs.track }}
       should_publish: ${{ steps.context.outputs.should_publish }}
+      release_status: ${{ steps.context.outputs.release_status }}
     steps:
       - name: Determine release context
         id: context
@@ -42,11 +43,13 @@ jobs:
           BUILD_NUMBER="${{ github.run_number }}"
           TRACK="internal"
           SHOULD_PUBLISH="false"
+          RELEASE_STATUS="draft"
           
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             [[ -n "${{ github.event.inputs.build_name }}" ]] && BUILD_NAME="${{ github.event.inputs.build_name }}"
             [[ -n "${{ github.event.inputs.build_number }}" ]] && BUILD_NUMBER="${{ github.event.inputs.build_number }}"
             [[ -n "${{ github.event.inputs.track }}" ]] && TRACK="${{ github.event.inputs.track }}"
+            [[ -n "${{ github.event.inputs.release_status }}" ]] && RELEASE_STATUS="${{ github.event.inputs.release_status }}"
             SHOULD_PUBLISH="${{ github.event.inputs.publish_to_play == 'true' && 'true' || 'false' }}"
           fi
           
@@ -64,6 +67,7 @@ jobs:
           echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
           echo "track=$TRACK" >> "$GITHUB_OUTPUT"
           echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "release_status=$RELEASE_STATUS" >> "$GITHUB_OUTPUT"
           echo "Release context: name=$BUILD_NAME, number=$BUILD_NUMBER, track=$TRACK, publish=$SHOULD_PUBLISH"
   
   build-android:
@@ -179,4 +183,4 @@ jobs:
           packageName: fr.kayon.mobile
           releaseFiles: Kayon.FrontEnds/kayon_mobile/build/app/outputs/bundle/release/app-release.aab
           track: ${{ needs.determine-release-context.outputs.track }}
-          status: ${{ github.event.inputs.release_status || 'completed' }}
+          status: ${{ needs.determine-release-context.outputs.release_status }}

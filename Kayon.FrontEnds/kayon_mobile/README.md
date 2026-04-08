@@ -190,7 +190,7 @@ Manual run options (`workflow_dispatch`):
 - `build_number` (versionCode)
 - `publish_to_play` (`true` to publish, `false` to build/upload artifact only)
 - `track` (`internal`, `alpha`, `beta`, `production`)
-- `release_status` (`draft`, `completed`, `halted`, `inProgress`)
+- `release_status` (`draft`, `completed`, `halted`, `inProgress`, defaults to `draft` for draft Play apps)
 
 Automatic push builds use the GitHub Actions run number as `versionCode` when no manual `build_number` is provided.
 
