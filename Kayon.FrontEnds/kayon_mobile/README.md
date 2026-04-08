@@ -93,6 +93,102 @@ flutter build ipa --release \
 	--dart-define=SOCIAL_BASE_URL=https://social.kayon.fr/api
 ```
 
+## Android deployment (Play Store)
+
+### 1) Configure application ID
+
+Before first publication, choose a permanent package name and set it in:
+
+```
+android/gradle.properties
+```
+
+Example:
+
+```
+KAYON_ANDROID_APPLICATION_ID=fr.kayon.mobile
+```
+
+### 2) Configure signing keys
+
+Create your upload keystore (one time) and store it securely.
+
+Copy and fill:
+
+```
+android/key.properties.example -> android/key.properties
+```
+
+Expected fields:
+
+```
+storePassword=...
+keyPassword=...
+keyAlias=upload
+storeFile=../upload-keystore.jks
+```
+
+Do not commit `android/key.properties` or keystore files.
+
+### 3) Build release AAB locally
+
+PowerShell:
+
+```powershell
+./scripts/build-android-release.ps1 -BuildName 1.0.0 -BuildNumber 1
+```
+
+Bash:
+
+```bash
+./scripts/build-android-release.sh
+```
+
+Output:
+
+```
+build/app/outputs/bundle/release/app-release.aab
+```
+
+### 4) Build and deploy with GitHub Actions
+
+Use workflow:
+
+```
+.github/workflows/deploy-mobile-android.yml
+```
+
+Required secrets:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
+- `API_BASE_URL`
+- `BILLING_BASE_URL`
+- `DOCUMENTS_BASE_URL`
+- `SOCIAL_BASE_URL`
+
+`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` must contain the full JSON content of a Google Play service account key with permission to release the app.
+
+Manual run options (`workflow_dispatch`):
+
+- `build_name` (versionName)
+- `build_number` (versionCode)
+- `publish_to_play` (`true` to publish, `false` to build/upload artifact only)
+- `track` (`internal`, `alpha`, `beta`, `production`)
+- `release_status` (`draft`, `completed`, `halted`, `inProgress`)
+
+Automatic push builds use the GitHub Actions run number as `versionCode` when no manual `build_number` is provided.
+
+### 5) Publish on Play Console
+
+1. Go to `Internal testing` track first.
+2. Upload `app-release.aab`.
+3. Validate app signing and release notes.
+4. Promote progressively to open/production tracks.
+
 ### GitHub Actions example
 
 ```yaml

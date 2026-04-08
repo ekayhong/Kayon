@@ -1,3 +1,6 @@
+import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,10 +8,58 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+fun getSigningValue(key: String, envKey: String): String? {
+    val fromFile = keystoreProperties.getProperty(key)
+    return if (!fromFile.isNullOrBlank()) fromFile else System.getenv(envKey)
+}
+
+val releaseStoreFile = getSigningValue("storeFile", "ANDROID_KEYSTORE_PATH")
+val releaseStorePassword = getSigningValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = getSigningValue("keyAlias", "ANDROID_KEY_ALIAS")
+val releaseKeyPassword = getSigningValue("keyPassword", "ANDROID_KEY_PASSWORD")
+
+fun resolveKeystoreFile(path: String): java.io.File {
+    val rootCandidate = rootProject.file(path)
+    return if (rootCandidate.exists()) rootCandidate else file(path)
+}
+
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { !it.isNullOrBlank() }
+
+val releaseTaskRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+
+val applicationIdValue = providers
+    .gradleProperty("KAYON_ANDROID_APPLICATION_ID")
+    .orElse("com.example.kayon_mobile")
+    .get()
+
 android {
     namespace = "com.example.kayon_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = resolveKeystoreFile(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -16,13 +67,9 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.kayon_mobile"
+        applicationId = applicationIdValue
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -33,10 +80,20 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+
+            if (!hasReleaseSigning && releaseTaskRequested) {
+                throw GradleException(
+                    "Release signing is not configured. Add android/key.properties or define ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
+                )
+            }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
