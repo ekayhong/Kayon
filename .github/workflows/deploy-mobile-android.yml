@@ -72,6 +72,7 @@ jobs:
     permissions:
       contents: read
     env:
+      CI: true
       ANDROID_KEYSTORE_PATH: ../upload-keystore.jks
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets['ANDROID_KEY_ALIAS'] }}
@@ -138,6 +139,7 @@ jobs:
           cat android/key.properties
 
       - name: Build Android app bundle
+        timeout-minutes: 45
         env:
           ANDROID_KEYSTORE_PATH: ../upload-keystore.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
@@ -148,7 +150,7 @@ jobs:
           ls -lh upload-keystore.jks || (echo "ERROR: upload-keystore.jks not found in Kayon.FrontEnds/kayon_mobile!" && exit 1)
           [ -f android/key.properties ] && cat android/key.properties || (echo "ERROR: key.properties not found!" && exit 1)
           
-          flutter build appbundle --release \
+          flutter build appbundle --release --verbose \
             --build-name="${{ needs.determine-release-context.outputs.build_name }}" \
             --build-number="${{ needs.determine-release-context.outputs.build_number }}" \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
