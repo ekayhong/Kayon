@@ -104,7 +104,7 @@ Les tests de kayon_mobile sont exécutés automatiquement dans la CI GitHub Acti
 Le workflow lance d'abord la génération de code (`build_runner`), puis la suite de tests :
 
 ```bash
-flutter test test lib/features/document/document_module_test.dart --concurrency 8
+flutter test test --concurrency 8
 ```
 
 Les déploiements mobile sont configurés pour dépendre de ce job de tests, afin de bloquer les régressions avant publication.

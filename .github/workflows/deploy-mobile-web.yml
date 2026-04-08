@@ -32,7 +32,7 @@ jobs:
         working-directory: Kayon.FrontEnds/kayon_mobile
 
       - name: Run all mobile tests
-        run: flutter test test lib/features/document/document_module_test.dart --concurrency 8
+        run: flutter test test --concurrency 8
         working-directory: Kayon.FrontEnds/kayon_mobile
 
   build-and-deploy:
