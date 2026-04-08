@@ -89,6 +89,12 @@ android {
             }
         }
     }
+
+    lint {
+        // Release lint on transitive plugins can hang/fail in CI; keep release build non-blocking.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 kotlin {

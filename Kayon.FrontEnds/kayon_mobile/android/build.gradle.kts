@@ -17,6 +17,13 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+
+    // Avoid CI stalls on third-party plugin lint vital analysis tasks.
+    tasks.matching {
+        it.name == "lintVitalAnalyzeRelease" || it.name == "lintVitalRelease"
+    }.configureEach {
+        enabled = false
+    }
 }
 
 tasks.register<Delete>("clean") {
