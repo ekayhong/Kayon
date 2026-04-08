@@ -127,12 +127,12 @@ jobs:
             echo "ERROR: Missing signing secrets!"
             exit 1
           fi
-          cat > android/key.properties <<EOF
-storePassword=$ANDROID_KEYSTORE_PASSWORD
-keyPassword=$ANDROID_KEY_PASSWORD
-keyAlias=$ANDROID_KEY_ALIAS
-storeFile=../upload-keystore.jks
-EOF
+          cat > android/key.properties <<-EOF
+          	storePassword=$ANDROID_KEYSTORE_PASSWORD
+          	keyPassword=$ANDROID_KEY_PASSWORD
+          	keyAlias=$ANDROID_KEY_ALIAS
+          	storeFile=../upload-keystore.jks
+          EOF
           echo "key.properties created:"
           cat android/key.properties
 
