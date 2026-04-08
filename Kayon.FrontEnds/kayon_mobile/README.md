@@ -173,6 +173,7 @@ Required secrets:
 `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` must contain the full JSON content of a Google Play service account key with permission to release the app.
 
 `ANDROID_KEYSTORE_BASE64` must be the raw Base64 content of the `.jks` file, without quotes or extra whitespace.
+The decoded file must be named `upload-keystore.jks` at the root of `Kayon.FrontEnds/kayon_mobile`.
 Example generation commands:
 
 ```powershell
@@ -193,7 +194,31 @@ Manual run options (`workflow_dispatch`):
 
 Automatic push builds use the GitHub Actions run number as `versionCode` when no manual `build_number` is provided.
 
-### 5) Publish on Play Console
+### 5) Automated release strategies
+
+The workflow auto-detects the release context and applies the appropriate strategy:
+
+| Event | Track | Build Name | Action |
+|-------|-------|-----------|--------|
+| `git push origin main` | internal | 1.0.0 | Build + publish internal track |
+| `git tag v1.2.3 && git push --tags` | production | 1.2.3 | Build + publish production track |
+| Manual `workflow_dispatch` | Custom | Custom | Build + optional publish with manual parameters |
+
+**Release commands:**
+
+```bash
+# Automatic internal release (on main branch push)
+git push origin main
+
+# Automatic production release (via git tag)
+git tag v1.2.3
+git push --tags
+
+# Manual release (UI: Actions → Deploy kayon-mobile Android → Run workflow)
+# Choose track, release_status, build_name, and publish preference in the dialog
+```
+
+### 6) Publish on Play Console
 
 1. Go to `Internal testing` track first.
 2. Upload `app-release.aab`.

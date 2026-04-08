@@ -3,6 +3,7 @@ name: Build kayon-mobile Android
 on:
   push:
     branches: [main]
+    tags: ['v*']
     paths:
       - 'Kayon.FrontEnds/kayon_mobile/**'
       - '.github/workflows/deploy-mobile-android.yml'
@@ -11,29 +12,70 @@ on:
       build_name:
         description: 'Android versionName (ex: 1.2.0)'
         required: false
-        default: '1.0.0'
       build_number:
-        description: 'Android versionCode (integer)'
+        description: 'Android versionCode (auto-use run_number or set manually)'
         required: false
-        default: '1'
-      publish_to_play:
-        description: 'Publish release to Google Play (true/false)'
-        required: false
-        default: 'true'
       track:
         description: 'Google Play track (internal, alpha, beta, production)'
         required: false
-        default: 'internal'
       release_status:
         description: 'Google Play release status (draft, completed, halted, inProgress)'
         required: false
         default: 'completed'
+      publish_to_play:
+        description: 'Publish to Google Play (true/false, auto=true)'
+        required: false
 
 jobs:
+  determine-release-context:
+    runs-on: ubuntu-latest
+    outputs:
+      build_name: ${{ steps.context.outputs.build_name }}
+      build_number: ${{ steps.context.outputs.build_number }}
+      track: ${{ steps.context.outputs.track }}
+      should_publish: ${{ steps.context.outputs.should_publish }}
+    steps:
+      - name: Determine release context
+        id: context
+        run: |
+          BUILD_NAME="1.0.0"
+          BUILD_NUMBER="${{ github.run_number }}"
+          TRACK="internal"
+          SHOULD_PUBLISH="false"
+          
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            [[ -n "${{ github.event.inputs.build_name }}" ]] && BUILD_NAME="${{ github.event.inputs.build_name }}"
+            [[ -n "${{ github.event.inputs.build_number }}" ]] && BUILD_NUMBER="${{ github.event.inputs.build_number }}"
+            [[ -n "${{ github.event.inputs.track }}" ]] && TRACK="${{ github.event.inputs.track }}"
+            SHOULD_PUBLISH="${{ github.event.inputs.publish_to_play == 'true' && 'true' || 'false' }}"
+          fi
+          
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            SHOULD_PUBLISH="true"
+            if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+              BUILD_NAME="${GITHUB_REF#refs/tags/v}"
+              TRACK="production"
+            else
+              TRACK="internal"
+            fi
+          fi
+          
+          echo "build_name=$BUILD_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "track=$TRACK" >> "$GITHUB_OUTPUT"
+          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "Release context: name=$BUILD_NAME, number=$BUILD_NUMBER, track=$TRACK, publish=$SHOULD_PUBLISH"
+  
   build-android:
+    needs: determine-release-context
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      ANDROID_KEYSTORE_PATH: ../upload-keystore.jks
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets['ANDROID_KEYSTORE_PASSWORD'] }}
+      ANDROID_KEY_ALIAS: ${{ secrets['ANDROID_KEY_ALIAS'] }}
+      ANDROID_KEY_PASSWORD: ${{ secrets['ANDROID_KEY_PASSWORD'] }}
 
     defaults:
       run:
@@ -64,7 +106,7 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets['ANDROID_KEYSTORE_BASE64'] }}
         run: |
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r' | base64 --decode > android/upload-keystore.jks
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r' | base64 --decode > upload-keystore.jks
 
       - name: Create key.properties
         env:
@@ -80,13 +122,10 @@ jobs:
           EOF
 
       - name: Build Android app bundle
-        env:
-          BUILD_NAME: ${{ github.event.inputs.build_name || '1.0.0' }}
-          BUILD_NUMBER: ${{ github.event.inputs.build_number || github.run_number }}
         run: |
           flutter build appbundle --release \
-            --build-name="$BUILD_NAME" \
-            --build-number="$BUILD_NUMBER" \
+            --build-name="${{ needs.determine-release-context.outputs.build_name }}" \
+            --build-number="${{ needs.determine-release-context.outputs.build_number }}" \
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
             --dart-define=BILLING_BASE_URL=${{ secrets.BILLING_BASE_URL }} \
             --dart-define=DOCUMENTS_BASE_URL=${{ secrets.DOCUMENTS_BASE_URL }} \
@@ -99,11 +138,11 @@ jobs:
           path: Kayon.FrontEnds/kayon_mobile/build/app/outputs/bundle/release/app-release.aab
 
       - name: Publish to Google Play
-        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.publish_to_play == 'true' }}
+        if: needs.determine-release-context.outputs.should_publish == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: fr.kayon.mobile
           releaseFiles: Kayon.FrontEnds/kayon_mobile/build/app/outputs/bundle/release/app-release.aab
-          track: ${{ github.event.inputs.track || 'internal' }}
+          track: ${{ needs.determine-release-context.outputs.track }}
           status: ${{ github.event.inputs.release_status || 'completed' }}
