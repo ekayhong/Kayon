@@ -104,8 +104,10 @@ Les tests de kayon_mobile sont exécutés automatiquement dans la CI GitHub Acti
 Le workflow lance d'abord la génération de code (`build_runner`), puis la suite de tests :
 
 ```bash
-flutter test test --concurrency 8
+flutter test test --coverage --concurrency 8
 ```
+
+Un seuil de couverture de lignes minimal (70%) est vérifié automatiquement dans la CI. Le pipeline échoue si ce seuil n'est pas atteint.
 
 Les déploiements mobile sont configurés pour dépendre de ce job de tests, afin de bloquer les régressions avant publication.
 

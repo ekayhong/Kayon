@@ -3,7 +3,14 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../login/presentation/screens/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({
+    super.key,
+    this.autoNavigate = true,
+    this.navigationDelay = const Duration(seconds: 3),
+  });
+
+  final bool autoNavigate;
+  final Duration navigationDelay;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -33,7 +40,9 @@ class _SplashScreenState extends State<SplashScreen>
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
     _loadAppVersion();
-    _navigate();
+    if (widget.autoNavigate) {
+      _navigate();
+    }
   }
 
   Future<void> _loadAppVersion() async {
@@ -52,7 +61,7 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _navigate() async {
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(widget.navigationDelay);
     if (!mounted) return;
     Navigator.of(
       context,

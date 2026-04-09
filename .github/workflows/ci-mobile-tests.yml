@@ -36,5 +36,16 @@ jobs:
       - name: Generate code (freezed / json_serializable)
         run: dart run build_runner build --delete-conflicting-outputs
 
-      - name: Run all mobile tests
-        run: flutter test test --concurrency 8
+      - name: Run all mobile tests with coverage
+        run: flutter test test --coverage --concurrency 8
+
+      - name: Enforce minimum line coverage
+        run: |
+          THRESHOLD=70
+          COVERAGE=$(awk 'BEGIN {FS=":"} /^LF:/{lf+=$2} /^LH:/{lh+=$2} END { if (lf==0) print 0; else printf "%.2f", (lh/lf)*100 }' coverage/lcov.info)
+          echo "Computed line coverage: ${COVERAGE}%"
+          awk -v c="$COVERAGE" -v t="$THRESHOLD" 'BEGIN { exit ((c+0) < (t+0)) ? 1 : 0 }' || {
+            echo "Coverage gate failed: ${COVERAGE}% < ${THRESHOLD}%"
+            exit 1
+          }
+          echo "Coverage gate passed: ${COVERAGE}% >= ${THRESHOLD}%"
