@@ -32,13 +32,13 @@ function Require-HttpsUrl {
     )
 
     if (-not [Uri]::IsWellFormedUriString($Value, [UriKind]::Absolute)) {
-        $Errors.Value += "Invalid URL for $Name: $Value"
+        $Errors.Value += "Invalid URL for ${Name}: $Value"
         return
     }
 
     $uri = [Uri]$Value
     if ($uri.Scheme -ne "https") {
-        $Errors.Value += "URL must be https for $Name: $Value"
+        $Errors.Value += "URL must be https for ${Name}: $Value"
     }
 }
 
