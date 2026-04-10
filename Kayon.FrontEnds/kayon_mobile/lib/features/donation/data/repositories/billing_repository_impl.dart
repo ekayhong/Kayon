@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import '../../domain/exceptions/billing_exceptions.dart';
 import '../../domain/entities/plan.dart';
 import '../../domain/entities/subscription.dart';
 import '../../domain/repositories/billing_repository.dart';
@@ -13,9 +14,84 @@ class BillingRepositoryImpl implements BillingRepository {
 
   BillingRepositoryImpl({required this.dio, required this.baseUrl});
 
+  List<String> _candidateBaseUrls() {
+    final normalized = baseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    final hasApiSuffix = normalized.toLowerCase().endsWith('/api');
+
+    final candidates = <String>[normalized];
+    if (hasApiSuffix) {
+      candidates.add(normalized.substring(0, normalized.length - 4));
+    } else {
+      candidates.add('$normalized/api');
+    }
+
+    return candidates.where((c) => c.isNotEmpty).toSet().toList();
+  }
+
+  Future<Response<dynamic>> _getWithFallback(String path) async {
+    DioException? last404;
+    final candidates = _candidateBaseUrls();
+
+    for (var i = 0; i < candidates.length; i++) {
+      final url = '${candidates[i]}$path';
+      try {
+        return await dio.get(url);
+      } on DioException catch (e) {
+        final statusCode = e.response?.statusCode;
+        final isLast = i == candidates.length - 1;
+        if (statusCode == 404 && !isLast) {
+          last404 = e;
+          continue;
+        }
+        rethrow;
+      }
+    }
+
+    if (last404 != null) {
+      throw BillingEndpointUnavailableException(
+        path: path,
+        attemptedUrls: candidates.map((base) => '$base$path').toList(),
+      );
+    }
+
+    throw DioException(requestOptions: RequestOptions(path: path));
+  }
+
+  Future<Response<dynamic>> _postWithFallback(
+    String path, {
+    Object? data,
+  }) async {
+    DioException? last404;
+    final candidates = _candidateBaseUrls();
+
+    for (var i = 0; i < candidates.length; i++) {
+      final url = '${candidates[i]}$path';
+      try {
+        return await dio.post(url, data: data);
+      } on DioException catch (e) {
+        final statusCode = e.response?.statusCode;
+        final isLast = i == candidates.length - 1;
+        if (statusCode == 404 && !isLast) {
+          last404 = e;
+          continue;
+        }
+        rethrow;
+      }
+    }
+
+    if (last404 != null) {
+      throw BillingEndpointUnavailableException(
+        path: path,
+        attemptedUrls: candidates.map((base) => '$base$path').toList(),
+      );
+    }
+
+    throw DioException(requestOptions: RequestOptions(path: path));
+  }
+
   @override
   Future<List<Plan>> getPlans() async {
-    final response = await dio.get('$baseUrl/donation/plans');
+    final response = await _getWithFallback('/donation/plans');
     final data = response.data;
     if (data is String && data.trim().isEmpty) {
       return [];
@@ -44,15 +120,15 @@ class BillingRepositoryImpl implements BillingRepository {
 
   @override
   Future<Plan> getPlanById(String id) async {
-    final response = await dio.get('$baseUrl/donation/plans/$id');
+    final response = await _getWithFallback('/donation/plans/$id');
     return PlanModel.fromJson(response.data);
   }
 
   @override
   Future<Subscription?> getCurrentSubscription(String customerId) async {
     try {
-      final response = await dio.get(
-        '$baseUrl/donation/subscriptions/by-customer/$customerId',
+      final response = await _getWithFallback(
+        '/donation/subscriptions/by-customer/$customerId',
       );
       final subscriptions = (response.data as List)
           .map((json) => SubscriptionModel.fromJson(json))
@@ -68,8 +144,8 @@ class BillingRepositoryImpl implements BillingRepository {
     String customerId,
     String planId,
   ) async {
-    final response = await dio.post(
-      '$baseUrl/donation/subscriptions',
+    final response = await _postWithFallback(
+      '/donation/subscriptions',
       data: {'customerId': customerId, 'planId': planId},
     );
     return SubscriptionModel.fromJson(response.data);
@@ -77,8 +153,8 @@ class BillingRepositoryImpl implements BillingRepository {
 
   @override
   Future<Subscription> cancelSubscription(String subscriptionId) async {
-    final response = await dio.post(
-      '$baseUrl/donation/subscriptions/$subscriptionId/cancel',
+    final response = await _postWithFallback(
+      '/donation/subscriptions/$subscriptionId/cancel',
     );
     return SubscriptionModel.fromJson(response.data);
   }
@@ -89,8 +165,8 @@ class BillingRepositoryImpl implements BillingRepository {
     int amountMinor,
     String currency,
   ) async {
-    final response = await dio.post(
-      '$baseUrl/donation/payments/intent',
+    final response = await _postWithFallback(
+      '/donation/payments/intent',
       data: {
         'customerId': customerId,
         'amountMinor': amountMinor,
@@ -107,8 +183,8 @@ class BillingRepositoryImpl implements BillingRepository {
     String? userId,
     String? customerEmail,
   }) async {
-    final response = await dio.post(
-      '$baseUrl/donation/donations/intent',
+    final response = await _postWithFallback(
+      '/donation/donations/intent',
       data: {
         'amountMinor': amountMinor,
         'currency': currency,
@@ -126,8 +202,8 @@ class BillingRepositoryImpl implements BillingRepository {
     String? userId,
     String? customerEmail,
   }) async {
-    final response = await dio.post(
-      '$baseUrl/donation/donations/subscription-intent',
+    final response = await _postWithFallback(
+      '/donation/donations/subscription-intent',
       data: {
         'amountMinor': amountMinor,
         'currency': currency,
@@ -146,8 +222,8 @@ class BillingRepositoryImpl implements BillingRepository {
     String? userId,
     String? customerEmail,
   }) async {
-    final response = await dio.post(
-      '$baseUrl/donation/donations/checkout',
+    final response = await _postWithFallback(
+      '/donation/donations/checkout',
       data: {
         'amountMinor': amountMinor,
         'currency': currency,
