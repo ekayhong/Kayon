@@ -110,8 +110,10 @@ module storage 'modules/storage.bicep' = {
     storageName: storageName
     tags: commonTags
     allowedOrigins: [
-      frontendBaseUrl
+      'https://app.kayon.fr'
+      'https://www.kayon.fr'
       'http://localhost:8085'
+      frontendBaseUrl
     ]
   }
 }
