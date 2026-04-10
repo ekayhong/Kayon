@@ -271,7 +271,7 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              state.error ?? 'Erreur lors de la création du paiement',
+              state.error ?? 'Impossible de lancer le paiement pour le moment.',
             ),
             backgroundColor: Colors.red,
           ),

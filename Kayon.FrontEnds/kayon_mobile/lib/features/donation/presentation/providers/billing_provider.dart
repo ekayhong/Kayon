@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../domain/entities/plan.dart';
+import '../../domain/exceptions/billing_exceptions.dart';
 import '../../domain/entities/subscription.dart';
 import '../../domain/repositories/billing_repository.dart';
 
@@ -77,6 +79,27 @@ class BillingState {
 class BillingNotifier extends Notifier<BillingState> {
   late final BillingRepository _repository;
 
+  String _toUserFriendlyError(Object error, {required String fallback}) {
+    if (error is BillingEndpointUnavailableException) {
+      return 'Le service de paiement est temporairement indisponible. Veuillez reessayer dans quelques instants.';
+    }
+
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      if (status == 404) {
+        return 'Le service de paiement est momentanement inaccessible. Veuillez reessayer plus tard.';
+      }
+      if (status == 429) {
+        return 'Trop de requetes en ce moment. Merci de patienter puis de reessayer.';
+      }
+      if (status != null && status >= 500) {
+        return 'Le service de paiement rencontre un probleme technique. Veuillez reessayer plus tard.';
+      }
+    }
+
+    return fallback;
+  }
+
   @override
   BillingState build() {
     _repository = ref.read(billingRepositoryProvider);
@@ -103,7 +126,10 @@ class BillingNotifier extends Notifier<BillingState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Erreur lors de la création de l\'abonnement: $e',
+        error: _toUserFriendlyError(
+          e,
+          fallback: 'Impossible de creer l\'abonnement pour le moment.',
+        ),
       );
       return null;
     }
@@ -123,7 +149,10 @@ class BillingNotifier extends Notifier<BillingState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Erreur lors de l\'annulation: $e',
+        error: _toUserFriendlyError(
+          e,
+          fallback: 'Impossible d\'annuler l\'abonnement pour le moment.',
+        ),
       );
       return null;
     }
@@ -150,7 +179,10 @@ class BillingNotifier extends Notifier<BillingState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Erreur lors de la création du paiement: $e',
+        error: _toUserFriendlyError(
+          e,
+          fallback: 'Impossible de demarrer le paiement pour le moment.',
+        ),
       );
       return null;
     }
@@ -177,7 +209,10 @@ class BillingNotifier extends Notifier<BillingState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Erreur lors de la création de l\'abonnement: $e',
+        error: _toUserFriendlyError(
+          e,
+          fallback: 'Impossible de demarrer l\'abonnement pour le moment.',
+        ),
       );
       return null;
     }
@@ -206,7 +241,10 @@ class BillingNotifier extends Notifier<BillingState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Erreur lors de la création du checkout: $e',
+        error: _toUserFriendlyError(
+          e,
+          fallback: 'Impossible de lancer le paiement pour le moment.',
+        ),
       );
       return null;
     }
