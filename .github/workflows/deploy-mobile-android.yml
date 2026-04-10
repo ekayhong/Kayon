@@ -181,7 +181,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets['ANDROID_KEY_ALIAS'] }}
           ANDROID_KEY_PASSWORD: ${{ secrets['ANDROID_KEY_PASSWORD'] }}
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-        run: ./scripts/pre-release-check.ps1
+        run: pwsh -NoLogo -NoProfile -File ./scripts/pre-release-check.ps1
 
       - name: Build Android app bundle
         timeout-minutes: 45
