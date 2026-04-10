@@ -1,0 +1,196 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                        UI MODERNE DES FILTRES - APERÇU                       ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  [+ Nouveau bien]    📦 1,247 biens         [🖨️] [📥] [🔗]  [📋 Liste | 📊 Tableau] │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  🎛️ Filtres                                    [5]  [🗑️ Effacer tout]  [▼]   ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║                                                                              ║
+║  🏡 Type de transaction                                                      ║
+║  ┌─────────────────────────────────────────────────────────────────────┐    ║
+║  │  [✓ 🔘 Tous]  [📈 Vente]  [🔑 Location]  [👴 Viager]  [🏛️ Nue-propriété]  │    ║
+║  └─────────────────────────────────────────────────────────────────────┘    ║
+║                                                                              ║
+║  🏘️ Type de bien                                                             ║
+║  ┌─────────────────────────────────────────────────────────────────────┐    ║
+║  │  [✓ 🏠 Maison]  [🏢 Appartement]  [🌳 Terrain]  [🏪 Local]             │    ║
+║  │  [✓ 🅿️ Parking]  [🏗️ Immeuble]  [💼 Bureau]  [⋯ Autre]                 │    ║
+║  └─────────────────────────────────────────────────────────────────────┘    ║
+║                                                                              ║
+║  [🔍 Plus de filtres]                                                        ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🎯 Filtres avancés actifs                                                   │
+│  ┌────────────────────────────────────────────────────────────────────────┐ │
+│  │  [📍 Paris ✕]  [💰 50k€ - 300k€ ✕]  [🛏️ 3+ chambres ✕]  [📐 80+ m² ✕]  │ │
+│  └────────────────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+                            ÉTATS DU PANNEAU
+═══════════════════════════════════════════════════════════════════════════════
+
+1️⃣ ÉTAT INITIAL (Aucun filtre)
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  🎛️ Filtres                                                          [▼]     ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  [Contenu des filtres]                                                       ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+2️⃣ ÉTAT ACTIF (5 filtres appliqués)
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  🎛️ Filtres                              [5]  [🗑️ Effacer tout]  [▼]        ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  [Contenu des filtres]                                                       ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+  ↑ Bordure bleue indiquant des filtres actifs
+
+3️⃣ ÉTAT COLLAPSED (Panneau fermé)
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  🎛️ Filtres                              [5]  [🗑️ Effacer tout]  [▶]        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════════
+                            DÉTAIL DES CHIPS
+═══════════════════════════════════════════════════════════════════════════════
+
+CHIP NON SÉLECTIONNÉ (Type de Transaction)
+┌──────────────┐
+│ 📈 Vente     │  ← Gris clair, fond surfaceContainerHighest
+└──────────────┘
+
+CHIP SÉLECTIONNÉ (Type de Transaction)
+┌──────────────┐
+│ 📈 Vente     │  ← Bordure bleue, fond primaryContainer
+└──────────────┘
+
+CHIP NON SÉLECTIONNÉ (Type de Bien)
+┌──────────────┐
+│ 🏠 Maison    │  ← Gris clair, fond surfaceContainerHighest
+└──────────────┘
+
+CHIP SÉLECTIONNÉ (Type de Bien)
+┌──────────────┐
+│ 🏠 Maison    │  ← Bordure verte, fond secondaryContainer
+└──────────────┘
+
+CHIP FILTRE AVANCÉ
+┌──────────────────┐
+│ 📍 Paris      ✕  │  ← Fond tertiaryContainer, suppression avec ✕
+└──────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+                            INTERACTIONS
+═══════════════════════════════════════════════════════════════════════════════
+
+CLIC SUR EN-TÊTE DU PANNEAU
+  ├─ Expand/Collapse
+  ├─ Animation de rotation de l'icône [▼] ↔ [▶]
+  └─ Animation fluide du contenu (200ms)
+
+CLIC SUR "Effacer tout"
+  ├─ Reset de tous les filtres de transaction
+  ├─ Reset de tous les filtres de type de bien
+  ├─ Reset de tous les filtres avancés
+  └─ Invalidation des providers et refresh de la liste
+
+CLIC SUR UN CHIP
+  ├─ Toggle du filtre (sélection/désélection)
+  ├─ Animation de changement de couleur (200ms)
+  ├─ Mise à jour du compteur de filtres actifs
+  ├─ Invalidation du provider
+  └─ Refresh automatique de la liste
+
+CLIC SUR "✕" D'UN FILTRE AVANCÉ
+  ├─ Suppression du filtre individuel
+  ├─ Préservation des autres filtres avancés
+  ├─ Animation de disparition
+  └─ Refresh de la liste
+
+═══════════════════════════════════════════════════════════════════════════════
+                     RESPONSIVE DESIGN - DIFFÉRENTES TAILLES
+═══════════════════════════════════════════════════════════════════════════════
+
+📱 MOBILE (< 600px)
+╔══════════════════════════╗
+║ 🎛️ Filtres      [2] [▼] ║
+╠══════════════════════════╣
+║  🏡 Type transaction     ║
+║  [✓ 🔘 Tous]             ║
+║  [📈 Vente]              ║
+║  [🔑 Location]           ║
+║  [👴 Viager]             ║
+║  [🏛️ Nue-propriété]      ║
+║                          ║
+║  🏘️ Type de bien         ║
+║  [🏠 Maison]             ║
+║  [✓ 🏢 Appartement]      ║
+║  [🌳 Terrain]            ║
+║  ... (wrap vertical)     ║
+╚══════════════════════════╝
+
+💻 DESKTOP (> 900px)
+╔══════════════════════════════════════════════════════════════════╗
+║ 🎛️ Filtres                            [2] [🗑️ Effacer tout] [▼] ║
+╠══════════════════════════════════════════════════════════════════╣
+║  🏡 Type de transaction                                          ║
+║  [✓ 🔘 Tous] [📈 Vente] [🔑 Location] [👴 Viager] [🏛️ Nue-prop.] ║
+║                                                                  ║
+║  🏘️ Type de bien                                                 ║
+║  [🏠 Maison] [✓ 🏢 Appart.] [🌳 Terrain] [🏪 Local] [🅿️ Parking] ║
+║  [🏗️ Immeuble] [💼 Bureau] [⋯ Autre]                            ║
+╚══════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════════
+                            PALETTE DE COULEURS
+═══════════════════════════════════════════════════════════════════════════════
+
+LIGHT THEME                           DARK THEME
+─────────────────────────────────────────────────────────────────
+Primary           #1976D2 (Bleu)     #90CAF9 (Bleu clair)
+PrimaryContainer  #BBDEFB             #1565C0
+Secondary         #388E3C (Vert)     #81C784 (Vert clair)
+SecondaryContainer #C8E6C9            #2E7D32
+Tertiary          #F57C00 (Orange)   #FFB74D (Orange clair)
+TertiaryContainer #FFE0B2             #E65100
+Surface           #FFFFFF             #121212
+SurfaceVariant    #F5F5F5             #202020
+
+═══════════════════════════════════════════════════════════════════════════════
+                            ACCESSIBILITÉ
+═══════════════════════════════════════════════════════════════════════════════
+
+✅ WCAG 2.1 AA Compliant
+  ├─ Contraste texte > 4.5:1
+  ├─ Zone tactile > 48x48dp
+  ├─ Labels sémantiques
+  └─ Navigation au clavier
+
+🔊 Screen Reader Support
+  ├─ "Panneau de filtres, bouton"
+  ├─ "5 filtres actifs"
+  ├─ "Vente, filtre, sélectionné"
+  └─ "Supprimer le filtre Paris"
+
+═══════════════════════════════════════════════════════════════════════════════
+                    COMPARAISON AVANT/APRÈS
+═══════════════════════════════════════════════════════════════════════════════
+
+AVANT (UI Ancienne)                   APRÈS (UI Moderne)
+─────────────────────────────────────────────────────────────────
+☐ Checkboxes text-only               ✓ Chips avec icônes
+☐ Filtres dispersés                  ✓ Panneau unifié et organisé
+☐ Pas de compteur                    ✓ Badge de compteur visible
+☐ Pas de bouton "Effacer tout"       ✓ Action rapide disponible
+☐ Design plat                        ✓ Material Design 3 moderne
+☐ Espace toujours occupé             ✓ Collapsible pour gagner l'espace
+☐ Pas d'indication visuelle          ✓ Bordure colorée quand actif
+☐ Filtres avancés mélangés           ✓ Section dédiée et stylisée
+
+═══════════════════════════════════════════════════════════════════════════════

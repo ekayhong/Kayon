@@ -1,0 +1,79 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kayon-api
+  namespace: kayon
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kayon-api
+  template:
+    metadata:
+      labels:
+        app: kayon-api
+    spec:
+      containers:
+      - name: kayon-api
+        image: kayon-api:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: "Production"
+        - name: ASPNETCORE_URLS
+          value: "http://+:8080"
+        - name: MongoDbSettings__DatabaseName
+          value: "kayon_db"
+        - name: MongoDbSettings__ConnectionString
+          valueFrom:
+            secretKeyRef:
+              name: kayon-secrets
+              key: mongodb-connection-string
+        - name: JwtSettings__SecretKey
+          valueFrom:
+            secretKeyRef:
+              name: kayon-secrets
+              key: jwt-secret-key
+        - name: JwtSettings__Issuer
+          value: "Kayon.Api"
+        - name: JwtSettings__Audience
+          value: "Kayon.Mobile"
+        - name: JwtSettings__ExpirationInMinutes
+          value: "60"
+        - name: FirebaseSettings__ServiceAccountJson
+          valueFrom:
+            secretKeyRef:
+              name: kayon-secrets
+              key: firebase-service-account-json
+        - name: BackOfficeApiKey
+          valueFrom:
+            secretKeyRef:
+              name: kayon-secrets
+              key: backoffice-api-key
+        - name: StorageSettings__Provider
+          value: "Local"
+        - name: StorageSettings__LocalRootPath
+          value: "/app/uploads"
+        - name: StorageSettings__PublicBaseUrl
+          value: "http://kayon-api-service/uploads"
+        volumeMounts:
+        - name: uploads
+          mountPath: /app/uploads
+      volumes:
+      - name: uploads
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kayon-api-service
+  namespace: kayon
+spec:
+  selector:
+    app: kayon-api
+  ports:
+  - port: 80
+    targetPort: 8080
+  type: LoadBalancer

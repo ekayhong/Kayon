@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Politique relative aux Cookies de Kayon">
+    <title>Politique des Cookies - Kayon</title>
+    <link rel="icon" type="image/png" href="/favicon.png"/>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        .header-logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-logo img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 0.95em;
+            opacity: 0.95;
+        }
+
+        .content {
+            padding: 50px 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e4ff;
+        }
+
+        .section h3 {
+            color: #555;
+            font-size: 1.3em;
+            margin: 20px 0 10px 0;
+            margin-top: 25px;
+        }
+
+        .section p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        .section ul, .section ol {
+            margin-left: 25px;
+            margin-bottom: 15px;
+        }
+
+        .section li {
+            margin-bottom: 8px;
+        }
+
+        .highlight {
+            background: #f0f4ff;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+
+        .highlight strong {
+            color: #667eea;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e4ff;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background: #f9fafb;
+        }
+
+        .footer {
+            background: #f9fafb;
+            padding: 30px 40px;
+            border-top: 1px solid #e0e4ff;
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .toc {
+            background: #f0f4ff;
+            padding: 25px;
+            border-radius: 8px;
+            margin: 30px 0;
+        }
+
+        .toc h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            margin-top: 0;
+        }
+
+        .toc ol {
+            margin-left: 20px;
+        }
+
+        .toc li {
+            margin-bottom: 8px;
+        }
+
+        .toc a {
+            color: #667eea;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .toc a:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: #764ba2;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 40px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 30px 20px;
+            }
+
+            .section h2 {
+                font-size: 1.4em;
+            }
+
+            table {
+                font-size: 0.9em;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+
+        .last-updated {
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .version {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .cookie-types {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .cookie-type {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .cookie-type strong {
+            color: #667eea;
+                    display: block;
+            margin-bottom: 5px;
+        }
+
+        .cookie-type p {
+            margin: 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-logo">
+                <img src="/assets/images/logo.png" alt="Kayon Logo">
+            </div>
+            <h1>Politique relative aux Cookies</h1>
+            <p>Comment nous utilisons les cookies et technologies similaires</p>
+        </div>
+
+        <div class="content">
+            <a href="/policies.html" class="back-btn">← Retour aux politiques</a>
+
+            <div class="highlight">
+                <strong>À propos de cette politique :</strong> Cette politique explique comment Kayon utilise les cookies
+                et autres technologies de suivi pour améliorer votre expérience utilisateur et conformément aux lois
+                applicables.
+                <div class="last-updated">
+                    <span class="version">Version 1.0</span> - Effective depuis le 1er Juin 2024
+                </div>
+            </div>
+
+            <div class="toc">
+                <h3>📑 Table des matières</h3>
+                <ol>
+                    <li><a href="#what-are">Qu'est-ce qu'un cookie ?</a></li>
+                    <li><a href="#types">Types de cookies</a></li>
+                    <li><a href="#essential">Cookies essentiels</a></li>
+                    <li><a href="#analytics">Cookies analytiques</a></li>
+                    <li><a href="#marketing">Cookies marketing</a></li>
+                    <li><a href="#manage">Gérer vos cookies</a></li>
+                    <li><a href="#consent">Consentement</a></li>
+                    <li><a href="#third-party">Cookies tiers</a></li>
+                    <li><a href="#dnt">Ne pas me suivre</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ol>
+            </div>
+
+            <div class="section" id="what-are">
+                <h2>1. Qu'est-ce qu'un Cookie ?</h2>
+                <p>
+                    Un cookie est un petit fichier texte stocké sur votre appareil (ordinateur, tablette, téléphone) par
+                    votre navigateur
+                    web. Les cookies contiennent des informations spécifiques vous concernant et sont envoyés au serveur
+                    chaque fois que vous
+                    accédez à nos services.
+                </p>
+                <p>
+                    Les cookies permettent à Kayon de :
+                </p>
+                <ul>
+                    <li>Reconnaître votre appareil lors de votre prochaine visite</li>
+                    <li>Se souvenir de vos préférences et paramètres</li>
+                    <li>Analyser comment vous utilisez nos services</li>
+                    <li>Améliorer la sécurité et prévenir la fraude</li>
+                </ul>
+            </div>
+
+            <div class="section" id="types">
+                <h2>2. Types de Cookies</h2>
+                <p>
+                    Nous utilisons plusieurs types de cookies pour vous offrir une meilleure expérience. Voici les
+                    catégories principales :
+                </p>
+
+                <div class="cookie-types">
+                    <div class="cookie-type">
+                        <strong>🔴 Essentiels</strong>
+                        <p>Nécessaires pour le fonctionnement du service</p>
+                    </div>
+                    <div class="cookie-type">
+                        <strong>📊 Analytiques</strong>
+                        <p>Pour comprendre comment vous utilisez nos services</p>
+                    </div>
+                    <div class="cookie-type">
+                        <strong>📢 Marketing</strong>
+                        <p>Pour vous proposer des publicités pertinentes</p>
+                    </div>
+                    <div class="cookie-type">
+                        <strong>⚙️ Préférences</strong>
+                        <p>Pour mémoriser vos paramètres personnalisés</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section" id="essential">
+                <h2>3. Cookies Essentiels</h2>
+                <p>
+                    Ces cookies sont strictement nécessaires au fonctionnement de notre plateforme et ne peuvent pas être
+                    désactivés.
+                    Ils sont utilisés pour :
+                </p>
+                <ul>
+                    <li>L'authentification utilisateur et la sécurité des sessions</li>
+                    <li>La prévention de la fraude et des abus</li>
+                    <li>Le mémorisation du consentement aux cookies</li>
+                    <li>La maintien de votre login sur plusieurs pages</li>
+                </ul>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nom du Cookie</th>
+                                <th>Durée</th>
+                                <th>Objectif</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>session_id</td>
+                                <td>Session</td>
+                                <td>Identifie votre session</td>
+                            </tr>
+                            <tr>
+                                <td>auth_token</td>
+                                <td>7 jours</td>
+                                <td>Authentification JWT</td>
+                            </tr>
+                            <tr>
+                                <td>refresh_token</td>
+                                <td>30 jours</td>
+                                <td>Rafraîchissement du token</td>
+                            </tr>
+                            <tr>
+                                <td>cookie_consent</td>
+                                <td>1 an</td>
+                                <td>Mémorisation de vos préférences</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section" id="analytics">
+                <h2>4. Cookies Analytiques</h2>
+                <p>
+                    Ces cookies nous aident à comprendre comment les utilisateurs interagissent avec nos services.
+                    Ils collectent des données anonymes et agrégées telles que :
+                </p>
+                <ul>
+                    <li>Les pages visitées et le temps passé sur chaque page</li>
+                    <li>Les interactions des utilisateurs (clics, formulaires)</li>
+                    <li>Les appareils et navigateurs utilisés</li>
+                    <li>La provenance du trafic (sources de référence)</li>
+                </ul>
+
+                <p>
+                    <strong>Fournisseurs :</strong> Google Analytics, Mixpanel, ou outils analytiques similaires.
+                </p>
+
+                <h3>Durée de conservation</h3>
+                <p>
+                    Les données analytiques sont conservées pendant 13 mois avant suppression automatique. Vous pouvez vous
+                    opposer
+                    à tout moment.
+                </p>
+            </div>
+
+            <div class="section" id="marketing">
+                <h2>5. Cookies Marketing</h2>
+                <p>
+                    Ces cookies sont utilisés pour vous présenter des publicités pertinentes basées sur vos intérêts.
+                    Ils peuvent nécessiter votre consentement explicite.
+                </p>
+
+                <h3>Ciblage publicitaire</h3>
+                <p>
+                    Nous utilisons les informations de cookies pour :
+                </p>
+                <ul>
+                    <li>Vous montrer des publicités pertinentes pour vos intérêts</li>
+                    <li>Mesurer l'efficacité de nos campagnes marketing</li>
+                    <li>Éviter de vous montrer les mêmes publicités trop souvent</li>
+                    <li>Comprendre les conversions (achat après clic publicitaire)</li>
+                </ul>
+
+                <div class="highlight">
+                    <strong>Important :</strong> Tous les cookies marketing requièrent votre consentement préalable.
+                    Vous pouvez les désactiver à tout moment.
+                </div>
+            </div>
+
+            <div class="section" id="manage">
+                <h2>6. Comment Gérer Vos Cookies</h2>
+
+                <h3>6.1 Via les paramètres du navigateur</h3>
+                <p>
+                    Vous pouvez accepter ou refuser les cookies via les paramètres de votre navigateur :
+                </p>
+                <ul>
+                    <li><strong>Chrome :</strong> Paramètres → Confidentialité et sécurité → Cookies</li>
+                    <li><strong>Firefox :</strong> Préférences → Vie privée → Cookies</li>
+                    <li><strong>Safari :</strong> Préférences → Confidentialité → Gestion des cookies</li>
+                    <li><strong>Edge :</strong> Paramètres → Confidentialité → Cookies</li>
+                </ul>
+
+                <h3>6.2 Via notre interface</h3>
+                <p>
+                    Vous pouvez gérer vos préférences de cookies directement sur notre site via le bouton "Gérer les
+                    cookies" en bas de page.
+                </p>
+
+                <div class="highlight">
+                    <strong>Note :</strong> La désactivation de cookies essentiels peut affecter le fonctionnement de nos
+                    services.
+                </div>
+            </div>
+
+            <div class="section" id="consent">
+                <h2>7. Consentement aux Cookies</h2>
+
+                <h3>7.1 Votre consentement</h3>
+                <p>
+                    Lors de votre première visite, une banneau vous donner l'option d'accepter ou de refuser les cookies
+                    non-essentiels.
+                    Vous pouvez modifier vos choix à tout moment.
+                </p>
+
+                <h3>7.2 Durée du consentement</h3>
+                <p>
+                    Votre consentement est valable pour 12 mois. Après cette période, nous vous redemanderons votre
+                    consentement.
+                </p>
+
+                <h3>7.3 Retrait du consentement</h3>
+                <p>
+                    Vous pouvez retirer votre consentement à tout moment en :
+                </p>
+                <ul>
+                    <li>Utilisant le gestionnaire de cookies de notre site</li>
+                    <li>Cliquant sur le lien « Gérer les cookies » en bas de page</li>
+                    <li>Nous contactant directement</li>
+                </ul>
+            </div>
+
+            <div class="section" id="third-party">
+                <h2>8. Cookies Tiers</h2>
+                <p>
+                    Certains cookies sont placés par nos partenaires tiers pour :
+                </p>
+                <ul>
+                    <li>Les réseaux sociaux (Facebook, Twitter, LinkedIn)</li>
+                    <li>Les fournisseurs analytiques (Google, Mixpanel)</li>
+                    <li>Les plateformes de paiement</li>
+                    <li>Les plateformes publicitaires</li>
+                </ul>
+
+                <p>
+                    Ces tiers ont leurs propres politiques de confidentialité concernant l'utilisation des cookies.
+                    Nous vous encourageons à les consulter directement.
+                </p>
+            </div>
+
+            <div class="section" id="dnt">
+                <h2>9. Signal "Ne Pas Me Suivre"</h2>
+                <p>
+                    Certains navigateurs incluent une fonction "Ne Pas Me Suivre" (Do Not Track). Bien que nous
+                    respectons cette préférence,
+                    nous pouvons continuer à utiliser des cookies essentiels pour le fonctionnement du service.
+                </p>
+            </div>
+
+            <div class="section" id="contact">
+                <h2>10. Questions et Contact</h2>
+                <p>
+                    Si vous avez des questions concernant notre utilisation des cookies :
+                </p>
+                <ul>
+                    <li>
+                        <strong>Email :</strong> <a href="mailto:privacy@kayon.fr">privacy@kayon.fr</a>
+                    </li>
+                    <li>
+                        <strong>Support :</strong> <a href="mailto:support@kayon.fr">support@kayon.fr</a>
+                    </li>
+                    <li>
+                        <strong>Adresse :</strong> Kayon, Paris, France
+                    </li>
+                </ul>
+
+                <h3>Plainte auprès de CNIL</h3>
+                <p>
+                    Si vous considérez que l'utilisation des cookies viole vos droit, vous pouvez déposer une plainte
+                    auprès de la CNIL
+                    (Commission Nationale de l'Informatique et des Libertés).
+                </p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Kayon™</strong> - Politique relative aux Cookies</p>
+            <p>Dernière mise à jour : 1er Juin 2024 | Version 1.0</p>
+            <p>© 2024 Kayon. Tous droits réservés.</p>
+        </div>
+    </div>
+</body>
+</html>
