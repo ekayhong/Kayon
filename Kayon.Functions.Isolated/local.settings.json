@@ -1,0 +1,10 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "MongoDb__ConnectionString": "mongodb://localhost:27017",
+    "MongoDb__DatabaseName": "kayon-local",
+    "PendingUser__MaxAgeHours": "1"
+  }
+}

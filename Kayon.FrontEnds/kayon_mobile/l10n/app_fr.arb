@@ -1,0 +1,29 @@
+{
+  "appTitle": "Kayon Immobilier",
+  "loginTitle": "Bon retour",
+  "loginSubtitle": "Connectez-vous pour accéder à votre espace de travail.",
+  "navHome": "Accueil",
+  "navDashboard": "Tableau de bord",
+  "navProperties": "Biens",
+  "navClients": "Clients",
+  "navTransactions": "Transactions",
+  "homeHeroTitle": "Trouvez votre prochain bien d'exception",
+  "homeHeroSubtitle": "Recherchez ventes, locations et programmes neufs en une seule vue.",
+  "homeChipApartments": "Appartements",
+  "homeChipVillas": "Villas",
+  "homeChipRentals": "Locations",
+  "homeChipReadyToMove": "Prêt à emménager",
+  "homeFeaturedTitle": "Biens mis en avant",
+  "homeFeaturedViewAll": "Voir tout",
+  "dashboardOverviewTitle": "Vue d'ensemble",
+  "dashboardRecentActivityTitle": "Activité récente",
+  "dashboardLatestTransactionsTitle": "Dernières transactions",
+  "settingsTitle": "Paramètres",
+  "settingsNavigationSection": "Navigation",
+  "settingsSidebarRightLabel": "Ancrer la barre latérale à droite",
+  "settingsSidebarRightSubtitle": "S'applique aux mises en page bureau.",
+  "homeFeaturedError": "Impossible de charger les biens mis en avant.",
+  "@appTitle": {
+    "description": "Titre de l'application"
+  }
+}

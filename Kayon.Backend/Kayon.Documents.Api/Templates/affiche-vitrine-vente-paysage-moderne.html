@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affiche Vitrine - {{ property.commercialId }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 0;
+        }
+
+        body {
+            width: 297mm;
+            height: 210mm;
+            overflow: hidden;
+            background: #0f172a;
+            color: #0f172a;
+            font-family: "Montserrat", "Segoe UI", sans-serif;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .poster {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            background:
+                radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.22) 0%, transparent 35%),
+                radial-gradient(circle at 15% 90%, rgba(59, 130, 246, 0.22) 0%, transparent 38%),
+                #e2e8f0;
+        }
+
+        .left {
+            position: relative;
+            height: 100%;
+            overflow: hidden;
+            background: #cbd5e1;
+        }
+
+        .main-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .photo-fallback {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+            color: #f8fafc;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .sale-chip {
+            position: absolute;
+            top: 14mm;
+            left: 14mm;
+            background: #f97316;
+            color: #fff;
+            padding: 4mm 7mm;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .price-chip {
+            position: absolute;
+            left: 14mm;
+            bottom: 14mm;
+            background: rgba(15, 23, 42, 0.9);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 5mm;
+            padding: 6mm 8mm;
+            min-width: 56mm;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .price-label {
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            opacity: 0.85;
+            margin-bottom: 1.8mm;
+        }
+
+        .price-value {
+            font-size: 34px;
+            line-height: 1;
+            font-weight: 900;
+            color: #facc15;
+        }
+
+        .right {
+            height: 100%;
+            display: grid;
+            grid-template-rows: auto auto 1fr auto;
+            gap: 4.5mm;
+            padding: 12mm;
+        }
+
+        .location-block {
+            background: #ffffff;
+            border-radius: 5mm;
+            padding: 6mm;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+        }
+
+        .city {
+            font-size: 31px;
+            line-height: 1.05;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #0f172a;
+            letter-spacing: 0.02em;
+        }
+
+        .meta-line {
+            margin-top: 3mm;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2mm;
+        }
+
+        .ref-mandat-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 2.8mm;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 4mm;
+            padding: 4.2mm;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+            min-height: 25mm;
+        }
+
+        .card-label {
+            font-size: 10px;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 1.8mm;
+            font-weight: 700;
+        }
+
+        .card-value {
+            font-size: 17px;
+            line-height: 1.2;
+            font-weight: 800;
+            color: #0f172a;
+            word-break: break-word;
+        }
+
+        .description {
+            background: #ffffff;
+            border-radius: 5mm;
+            padding: 5mm;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+            overflow: hidden;
+        }
+
+        .description-title {
+            font-size: 10px;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 2.2mm;
+            font-weight: 700;
+        }
+
+        .description-text {
+            color: #1e293b;
+            font-size: 13.5px;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 9;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .footer {
+            background: linear-gradient(130deg, #0f172a 0%, #1e293b 100%);
+            border-radius: 5mm;
+            color: #ffffff;
+            padding: 4.8mm;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28);
+        }
+
+        .agency-name {
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 2.6mm;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .contact-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.6mm;
+            font-size: 13px;
+            line-height: 1.25;
+        }
+
+        .contact-line {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .legal-line {
+            margin-top: 2.6mm;
+            font-size: 10px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #cbd5e1;
+            line-height: 1.35;
+        }
+    </style>
+</head>
+<body>
+    <div class="poster">
+        <section class="left">
+            {{ if property.medias && property.medias.size > 0 }}
+            <img class="main-photo" src="{{ property.medias[0].url }}" alt="{{ property.title }}">
+            {{ else }}
+            <div class="photo-fallback">Photo a venir</div>
+            {{ end }}
+
+            <div class="sale-chip" style="background: {{ if property.transactionType == 'rental' }}#3b82f6{{ else if property.transactionType == 'lifeAnnuity' }}#8b5cf6{{ else if property.transactionType == 'bareOwnership' }}#14b8a6{{ else }}#f97316{{ end }};">{{ if property.transactionType == 'rental' }}A louer{{ else if property.transactionType == 'lifeAnnuity' }}Viager{{ else if property.transactionType == 'bareOwnership' }}Nue-propriete{{ else }}A vendre{{ end }} - {{ if property.type == 'Apartment' || property.type == 'apartment' }}Appartement{{ else if property.type == 'House' || property.type == 'house' }}Maison{{ else if property.type == 'Land' || property.type == 'land' }}Terrain{{ else if property.type == 'Commercial' || property.type == 'commercial' }}Commerce{{ else if property.type == 'Parking' || property.type == 'parking' }}Parking{{ else if property.type == 'Building' || property.type == 'building' }}Immeuble{{ else if property.type == 'Office' || property.type == 'office' }}Bureau{{ else }}Bien{{ end }}</div>
+
+            <div class="price-chip">
+                <div class="price-label">{{ if property.transactionType == 'rental' }}Loyer mensuel CC{{ else if property.transactionType == 'lifeAnnuity' }}Bouquet viager{{ else }}Prix TTC{{ end }}</div>
+                <div class="price-value">
+                    {{ if property.transactionType == 'rental' }}
+                        {{ if property.monthlyRent }}{{ property.monthlyRent }} EUR/mois{{ else if property.price }}{{ property.price }} EUR/mois{{ else }}Loyer sur demande{{ end }}
+                    {{ else }}
+                        {{ if property.price }}{{ property.price }} EUR{{ else }}Prix sur demande{{ end }}
+                    {{ end }}
+                </div>
+            </div>
+        </section>
+
+        <section class="right">
+            <div class="location-block">
+                <div class="city">
+                    {{ property.publicTown ?? property.address.city ?? "Ville" }}
+                </div>
+
+                <div class="meta-line">
+                    {{ property.address.district ?? property.publicPostalCode ?? property.address.postalCode ?? "AR" }}
+                    {{ if property.type == 'Apartment' || property.type == 'apartment' }}Appartement{{ else if property.type == 'House' || property.type == 'house' }}Maison{{ else if property.type == 'Land' || property.type == 'land' }}Terrain{{ else if property.type == 'Commercial' || property.type == 'commercial' }}Commerce{{ else if property.type == 'Parking' || property.type == 'parking' }}Parking{{ else if property.type == 'Building' || property.type == 'building' }}Immeuble{{ else if property.type == 'Office' || property.type == 'office' }}Bureau{{ else if property.type }}{{ property.type }}{{ else }}Nature{{ end }}
+                    {{ property.sector ?? property.address.district ?? "Secteur" }}
+                </div>
+            </div>
+
+            <div class="ref-mandat-grid">
+                <div class="card">
+                    <div class="card-label">Référence</div>
+                    <div class="card-value">{{ property.propertyCode }}</div>
+                </div>
+                <div class="card">
+                    <div class="card-label">Type mandat / No mandat</div>
+                    <div class="card-value">
+                        {{ property.mandateType ?? "-" }}
+                        {{ if property.mandateNumber }}
+                        - {{ property.mandateNumber }}
+                        {{ end }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="description">
+                <div class="description-title">Texte vitrine</div>
+                <div class="description-text">{{ property.description ?? "Description non renseignee" }}</div>
+            </div>
+
+            <div class="footer">
+                <div class="agency-name">{{ agency.name ?? "Votre agence" }}</div>
+
+                <div class="contact-row">
+                    <div class="contact-line">Tel: {{ agency.phone ?? "-" }}</div>
+                    <div class="contact-line">Web: {{ agency.website ?? "-" }}</div>
+                </div>
+
+                <div class="legal-line">
+                    Honoraires inclus - Document non contractuel - {{ if property.transactionType == 'rental' }}Loyer charges comprises{{ else if property.transactionType == 'lifeAnnuity' }}Viager{{ else if property.transactionType == 'bareOwnership' }}Nue-propriete{{ else }}Prix TTC{{ end }}
+                </div>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

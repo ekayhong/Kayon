@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>État des lieux colocation meublée entrée/sortie - {{ property.title }}</title>
+  <style>
+    @page { size: A4; margin: 16mm 12mm 20mm 12mm; }
+    body { font-family: "Times New Roman", Georgia, serif; color: #1f2937; font-size: 11pt; line-height: 1.35; margin: 0; padding: 0; }
+    .document { width: 100%; }
+    .header { border-bottom: 2px solid #1f2937; padding-bottom: 8px; margin-bottom: 12px; display: table; width: 100%; }
+    .header-left,.header-right { display: table-cell; vertical-align: top; }
+    .header-left { width: 72%; padding-right: 12px; }
+    .header-right { width: 28%; text-align: right; }
+    .agency-logo { max-height: 56px; max-width: 200px; object-fit: contain; margin-bottom: 6px; }
+    .agency-name { font-size: 13pt; font-weight: 700; margin: 0; }
+    .agency-line { margin: 1px 0; font-size: 10pt; }
+    .doc-meta { font-size: 9.5pt; margin-top: 3px; }
+    h1 { text-align: center; font-size: 15pt; letter-spacing: 0.4px; margin: 6px 0 2px; text-transform: uppercase; }
+    .subtitle { text-align: center; margin: 0 0 10px; font-size: 10pt; }
+    .legal-banner { border: 1px solid #1f2937; padding: 8px; font-size: 9.5pt; margin-bottom: 10px; background: #f8fafc; }
+    .section { margin-bottom: 10px; page-break-inside: avoid; }
+    .section-title { font-size: 10.8pt; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #1f2937; padding-bottom: 2px; margin-bottom: 6px; }
+    .grid { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    .grid td,.grid th { border: 1px solid #d1d5db; padding: 5px; vertical-align: top; }
+    .grid th { background: #f3f4f6; font-weight: 700; text-align: left; }
+    .label { width: 33%; font-weight: 700; background: #f9fafb; }
+    .value { width: 67%; }
+    .room-table th:nth-child(1) { width: 18%; }
+    .room-table th:nth-child(2) { width: 20%; }
+    .room-table th:nth-child(3) { width: 20%; }
+    .room-table th:nth-child(4) { width: 22%; }
+    .room-table th:nth-child(5) { width: 20%; }
+    .furniture-table th:nth-child(1) { width: 22%; }
+    .furniture-table th:nth-child(2) { width: 12%; }
+    .furniture-table th:nth-child(3) { width: 18%; }
+    .furniture-table th:nth-child(4) { width: 18%; }
+    .furniture-table th:nth-child(5) { width: 30%; }
+    .clause { margin: 6px 0; text-align: justify; }
+    .placeholder-box { border: 1px dashed #9ca3af; min-height: 42px; padding: 5px; font-size: 9.5pt; margin-top: 4px; }
+    .signature-grid { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .signature-grid td { border: 1px solid #9ca3af; vertical-align: top; padding: 6px; width: 33.33%; }
+    .signature-title { font-weight: 700; margin-bottom: 4px; text-align: center; font-size: 10pt; }
+    .signature-area { min-height: 92px; font-size: 9.5pt; }
+    .signature-line { margin: 2px 0; }
+    .footer { margin-top: 10px; border-top: 1px solid #9ca3af; padding-top: 7px; font-size: 8.7pt; color: #374151; text-align: center; }
+    .page-break { page-break-before: always; }
+  </style>
+</head>
+<body>
+  <div class="document">
+    <div class="header">
+      <div class="header-left">
+        <img class="agency-logo" src="{{ agency.logo }}" alt="Logo agence" />
+        <p class="agency-name">{{ agency.name }}</p>
+        <p class="agency-line">{{ agency.address }}</p>
+        <p class="agency-line">Tél: {{ agency.phone }} - Email: {{ agency.email }}</p>
+        <p class="agency-line">SIRET: {{ agency.siret }} - RCS: {{ agency.rcs }}</p>
+      </div>
+      <div class="header-right">
+        <div class="doc-meta">Réf. annexe: {{ document.reference }}</div>
+        <div class="doc-meta">Date d'édition: {{ date.today }}</div>
+        <div class="doc-meta">Lieu: {{ document.signatureCity }}</div>
+      </div>
+    </div>
+
+    <h1>État des lieux colocation meublée - entrée et sortie</h1>
+    <p class="subtitle">Annexe au bail meublé en colocation conforme à la loi du 6 juillet 1989 et à la loi ALUR</p>
+
+    <div class="legal-banner">
+      Le présent état des lieux, contradictoire, décrit l'état du logement et du mobilier fourni en colocation meublée,
+      à l'entrée et à la sortie, afin d'identifier les éventuels défauts, dégradations et manquants.
+    </div>
+
+    <div class="section">
+      <div class="section-title">1. Parties et bien meublé</div>
+      <table class="grid">
+        <tr><td class="label">Bailleur / propriétaire</td><td class="value">{{ owner.fullName }}</td></tr>
+        <tr><td class="label">Mandataire / agence</td><td class="value">{{ agency.name }}</td></tr>
+        <tr><td class="label">Colocataire 1 (référence)</td><td class="value">{{ contact.fullName }}</td></tr>
+        <tr><td class="label">Colocataire 2</td><td class="value">________________________________________</td></tr>
+        <tr><td class="label">Colocataire 3</td><td class="value">________________________________________</td></tr>
+        <tr><td class="label">Adresse du bien</td><td class="value">{{ property.address.street }}, {{ property.address.postalCode }} {{ property.address.city }}, {{ property.address.country }}</td></tr>
+        <tr><td class="label">Nature de la location</td><td class="value">Colocation meublée - {{ property.leaseType }}</td></tr>
+        <tr><td class="label">Référence bail / bien</td><td class="value">{{ document.reference }} / {{ property.propertyCode }}</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. Données générales, dates et clés</div>
+      <table class="grid">
+        <tr><td class="label">Date état des lieux d'entrée</td><td class="value">{{ document.startDate }}</td></tr>
+        <tr><td class="label">Date état des lieux de sortie</td><td class="value">{{ document.endDate }}</td></tr>
+        <tr><td class="label">Lieu de signature</td><td class="value">{{ document.signatureCity }}</td></tr>
+        <tr><td class="label">Compteurs (eau, gaz, électricité)</td><td class="value">Relevés annexés ou saisis dans la grille de constat</td></tr>
+        <tr><td class="label">Nombre total de clés / badges</td><td class="value">________________________________________</td></tr>
+      </table>
+      <p class="clause">La remise des clés, badges et moyens d'accès est détaillée par colocataire dans les observations finales.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. État des pièces (entrée / sortie)</div>
+      <table class="grid room-table">
+        <tr>
+          <th>Zone</th>
+          <th>État à l'entrée</th>
+          <th>Défauts à l'entrée</th>
+          <th>État à la sortie</th>
+          <th>Dégradations constatées</th>
+        </tr>
+        <tr><td>Séjour</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Cuisine</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Chambre A</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Chambre B</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Chambre C</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Salle de bains</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>WC</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Parties communes (couloir, balcon, cave...)</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+      </table>
+    </div>
+
+    <div class="page-break"></div>
+
+    <div class="section">
+      <div class="section-title">4. Inventaire mobilier détaillé (meublé)</div>
+      <table class="grid furniture-table">
+        <tr>
+          <th>Mobilier / équipement</th>
+          <th>Quantité</th>
+          <th>État à l'entrée</th>
+          <th>État à la sortie</th>
+          <th>Observations / manquants / dégradations</th>
+        </tr>
+        <tr><td>Lit(s) / sommier(s)</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Matelas</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Table(s) / bureau(x)</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Chaise(s) / assise(s)</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Armoire(s) / rangement(s)</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Canapé / salon</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Réfrigérateur</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Plaques de cuisson / four</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Micro-ondes</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Lave-linge</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Éclairage / luminaires</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Ustensiles et vaisselle</td><td>___</td><td>________________</td><td>________________</td><td>________________</td></tr>
+      </table>
+      <p class="clause">Le mobilier est réputé remis en état d'usage, sous réserve des mentions contraires précisées dans le tableau ci-dessus et les annexes photos.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">5. Observations, réserves et imputations</div>
+      <div class="placeholder-box">Défauts constatés à l'entrée et réserves éventuelles:</div>
+      <div class="placeholder-box"></div>
+      <div class="placeholder-box">Dégradations constatées à la sortie et répartition proposée:</div>
+      <div class="placeholder-box"></div>
+      <table class="grid">
+        <tr><td class="label">Montant estimatif des réparations (si établi)</td><td class="value">________________ EUR</td></tr>
+        <tr><td class="label">Répartition entre colocataires (si convenue)</td><td class="value">________________________________________</td></tr>
+        <tr><td class="label">Solidarité</td><td class="value">En cas de clause de solidarité au bail, les colocataires répondent solidairement des obligations locatives.</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">6. Annexes jointes</div>
+      <table class="grid">
+        <tr><td class="label">Photos datées et numérotées</td><td class="value">[ ] Oui  [ ] Non</td></tr>
+        <tr><td class="label">Inventaire complémentaire par pièce</td><td class="value">[ ] Oui  [ ] Non</td></tr>
+        <tr><td class="label">État des lieux entrée signé</td><td class="value">[ ] Oui  [ ] Non</td></tr>
+        <tr><td class="label">État des lieux sortie signé</td><td class="value">[ ] Oui  [ ] Non</td></tr>
+        <tr><td class="label">Autres annexes</td><td class="value">{{ document.specialConditions }}</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">7. Signatures contradictoires</div>
+      <table class="signature-grid">
+        <tr>
+          <td>
+            <div class="signature-title">Bailleur / Mandataire</div>
+            <div class="signature-area">
+              <div class="signature-line">Nom: {{ owner.fullName }}</div>
+              <div class="signature-line">Représentant: {{ agent.fullName }}</div>
+              <div class="signature-line">Date: {{ document.signatureDate }}</div>
+              <div class="signature-line">Signature:</div>
+            </div>
+          </td>
+          <td>
+            <div class="signature-title">Colocataire 1</div>
+            <div class="signature-area">
+              <div class="signature-line">Nom: {{ contact.fullName }}</div>
+              <div class="signature-line">Date: {{ document.signatureDate }}</div>
+              <div class="signature-line">Signature:</div>
+            </div>
+          </td>
+          <td>
+            <div class="signature-title">Colocataire 2</div>
+            <div class="signature-area">
+              <div class="signature-line">Nom: ____________________</div>
+              <div class="signature-line">Date: ____________________</div>
+              <div class="signature-line">Signature:</div>
+            </div>
+          </td>
+        </tr>
+      </table>
+      <table class="signature-grid">
+        <tr>
+          <td>
+            <div class="signature-title">Colocataire 3 (si applicable)</div>
+            <div class="signature-area">
+              <div class="signature-line">Nom: ____________________</div>
+              <div class="signature-line">Date: ____________________</div>
+              <div class="signature-line">Signature:</div>
+            </div>
+          </td>
+          <td>
+            <div class="signature-title">Témoin / Huissier (optionnel)</div>
+            <div class="signature-area">
+              <div class="signature-line">Nom: ____________________</div>
+              <div class="signature-line">Qualité: __________________</div>
+              <div class="signature-line">Signature:</div>
+            </div>
+          </td>
+          <td>
+            <div class="signature-title">Observations finales</div>
+            <div class="signature-area">
+              <div class="signature-line">________________________________</div>
+              <div class="signature-line">________________________________</div>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="footer">
+      <div>{{ agency.name }} - {{ agency.address }}</div>
+      <div>Tél: {{ agency.phone }} - Email: {{ agency.email }} - SIRET: {{ agency.siret }}</div>
+      <div>Fait à {{ document.signatureCity }} le {{ document.signatureDate }}</div>
+      <div>Annexe colocation meublée générée le {{ date.today }} - Référence {{ document.reference }}</div>
+    </div>
+  </div>
+</body>
+</html>
