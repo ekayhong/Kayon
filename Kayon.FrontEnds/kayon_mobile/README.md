@@ -34,6 +34,7 @@ Global overrides:
 --dart-define=BILLING_BASE_URL=http://localhost:8081
 --dart-define=DOCUMENTS_BASE_URL=http://localhost:8083/api
 --dart-define=SOCIAL_BASE_URL=http://localhost:8084/api
+--dart-define=STRIPE_PUBLISHABLE_KEY=pk_test_xxx_or_pk_live_xxx
 ```
 
 Per-platform overrides (recommended):
@@ -72,7 +73,8 @@ flutter build web --release \
 	--dart-define=API_BASE_URL_WEB=https://api.kayon.fr \
 	--dart-define=BILLING_BASE_URL_WEB=https://billing.kayon.fr \
 	--dart-define=DOCUMENTS_BASE_URL_WEB=https://documents.kayon.fr/api \
-	--dart-define=SOCIAL_BASE_URL_WEB=https://social.kayon.fr/api
+	--dart-define=SOCIAL_BASE_URL_WEB=https://social.kayon.fr/api \
+	--dart-define=STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 ```
 
 Mobile release builds for Azure backends:
@@ -82,7 +84,8 @@ flutter build apk --release \
 	--dart-define=API_BASE_URL=https://api.kayon.fr \
 	--dart-define=BILLING_BASE_URL=https://billing.kayon.fr \
 	--dart-define=DOCUMENTS_BASE_URL=https://documents.kayon.fr/api \
-	--dart-define=SOCIAL_BASE_URL=https://social.kayon.fr/api
+	--dart-define=SOCIAL_BASE_URL=https://social.kayon.fr/api \
+	--dart-define=STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 ```
 
 ```
@@ -90,7 +93,8 @@ flutter build ipa --release \
 	--dart-define=API_BASE_URL=https://api.kayon.fr \
 	--dart-define=BILLING_BASE_URL=https://billing.kayon.fr \
 	--dart-define=DOCUMENTS_BASE_URL=https://documents.kayon.fr/api \
-	--dart-define=SOCIAL_BASE_URL=https://social.kayon.fr/api
+	--dart-define=SOCIAL_BASE_URL=https://social.kayon.fr/api \
+	--dart-define=STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 ```
 
 ## Tests et non-régression
@@ -187,6 +191,7 @@ Required secrets:
 - `BILLING_BASE_URL`
 - `DOCUMENTS_BASE_URL`
 - `SOCIAL_BASE_URL`
+- `STRIPE_PUBLISHABLE_KEY`
 
 `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` must contain the full JSON content of a Google Play service account key with permission to release the app.
 
@@ -243,6 +248,32 @@ git push --tags
 3. Validate app signing and release notes.
 4. Promote progressively to open/production tracks.
 
+### 7) Pre-release safety check
+
+Run this before a production release to validate required environment variables and production URL formats:
+
+```powershell
+./scripts/pre-release-check.ps1
+```
+
+For non-production dry-runs that allow Stripe test keys:
+
+```powershell
+./scripts/pre-release-check.ps1 -AllowDefaults
+```
+
+Web-only check (for `deploy-mobile-web` pipeline):
+
+```powershell
+./scripts/pre-release-check-web.ps1
+```
+
+Web dry-run that allows Stripe test keys:
+
+```powershell
+./scripts/pre-release-check-web.ps1 -AllowDefaults
+```
+
 ### GitHub Actions example
 
 ```yaml
@@ -251,6 +282,7 @@ env:
 	BILLING_BASE_URL_WEB: ${{ secrets.BILLING_BASE_URL_WEB }}
 	DOCUMENTS_BASE_URL_WEB: ${{ secrets.DOCUMENTS_BASE_URL_WEB }}
 	SOCIAL_BASE_URL_WEB: ${{ secrets.SOCIAL_BASE_URL_WEB }}
+	STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
 
 steps:
 	- uses: subosito/flutter-action@v2
@@ -258,6 +290,7 @@ steps:
 	- run: >
 		flutter build web --release
 		--dart-define=API_BASE_URL_WEB=${API_BASE_URL_WEB}
+		--dart-define=STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
 		--dart-define=BILLING_BASE_URL_WEB=${BILLING_BASE_URL_WEB}
 		--dart-define=DOCUMENTS_BASE_URL_WEB=${DOCUMENTS_BASE_URL_WEB}
 		--dart-define=SOCIAL_BASE_URL_WEB=${SOCIAL_BASE_URL_WEB}

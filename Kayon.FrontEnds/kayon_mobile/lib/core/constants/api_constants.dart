@@ -245,8 +245,11 @@ class ApiConstants {
       '/social/facebook/check-permissions';
 
   // Stripe
-  static const String stripePublishableKey =
-      'pk_test_51Sygw91QqO3WkidbKdwOHTp7kz14Egc6EtRFMKiBJtmkZNUADu5s56wKBo8zt9NCVz945rq5FI89AfARw0rTbYYh00ZnR4lAHa';
+  static const String stripePublishableKey = String.fromEnvironment(
+    'STRIPE_PUBLISHABLE_KEY',
+    defaultValue:
+        'pk_live_51TK7FNF1hvsYdS1EFJPQqwZMd10s3f4OQ3on2oXpROXIXUczDbctSlCrfrefIHBZKYZ7Fs7zvd06H7sgVPnzlfCr00gvcq8pOr',
+  );
 
   // Request timeout
   static const Duration timeout = Duration(seconds: 30);

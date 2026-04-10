@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../features/login/presentation/providers/auth_notifier.dart';
 import '../providers/billing_provider.dart';
-import '../../domain/entities/plan.dart';
 
 class DonationScreen extends ConsumerStatefulWidget {
   const DonationScreen({super.key});
@@ -15,7 +14,6 @@ class DonationScreen extends ConsumerStatefulWidget {
 class _DonationScreenState extends ConsumerState<DonationScreen> {
   @override
   Widget build(BuildContext context) {
-    final plansAsync = ref.watch(plansProvider);
     final billingState = ref.watch(billingNotifierProvider);
 
     return Stack(
@@ -28,9 +26,9 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
                 delegate: SliverChildListDelegate([
                   _buildHeader(context),
                   const SizedBox(height: 32),
-                  _buildQuickDonations(context, ref),
+                  _buildWebsitePricingSection(context),
                   const SizedBox(height: 24),
-                  _buildPlansSection(context, ref, plansAsync),
+                  _buildQuickDonations(context, ref),
                 ]),
               ),
             ),
@@ -78,14 +76,14 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Soutenez Kayon',
+                    'Kayon est gratuit. Votre soutien compte.',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Votre soutien nous aide à améliorer la plateforme',
+                    'Kayon est développé avec passion depuis Cagnes-sur-Mer. Si la plateforme vous aide, un petit don fait vraiment la différence.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontSize: 16,
                       color: Theme.of(
@@ -108,8 +106,13 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Don ponctuel',
+          'Soutenir Kayon',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Choisissez un montant libre pour contribuer au projet.',
+          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -126,125 +129,96 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
     );
   }
 
-  Widget _buildPlansSection(
-    BuildContext context,
-    WidgetRef ref,
-    AsyncValue<List<Plan>> plansAsync,
-  ) {
+  Widget _buildWebsitePricingSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Soutien mensuel',
+          'Tarifs Kayon',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
         Text(
-          'Devenez un soutien régulier',
+          'Simple. Transparent. Accessible.',
           style: TextStyle(fontSize: 14, color: Colors.grey[600]),
         ),
         const SizedBox(height: 16),
-        plansAsync.when(
-          loading: () => const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24.0),
-              child: CircularProgressIndicator(),
-            ),
-          ),
-          error: (error, stack) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                children: [
-                  const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Erreur lors du chargement des plans',
-                    style: TextStyle(color: Colors.grey[600]),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    error.toString(),
-                    style: TextStyle(color: Colors.grey[500], fontSize: 12),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  TextButton(
-                    onPressed: () => ref.refresh(plansProvider),
-                    child: const Text('Réessayer'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          data: (plans) {
-            if (plans.isEmpty) {
-              // Afficher les plans statiques par défaut si l'API ne retourne rien
-              return Column(
-                children: [
-                  _PlanCard(
-                    title: 'Supporter',
-                    amount: 5,
-                    description: 'Soutenez le développement',
-                    features: const [
-                      'Accès à toutes les fonctionnalités',
-                      'Badge supporter',
-                    ],
-                    onTap: () => _handleSubscription(context, ref, 5),
-                  ),
-                  const SizedBox(height: 12),
-                  _PlanCard(
-                    title: 'Contributeur',
-                    amount: 15,
-                    description: 'Contribuez activement',
-                    features: const [
-                      'Tout du plan Supporter',
-                      'Priorité support',
-                      'Accès anticipé',
-                    ],
-                    highlighted: true,
-                    onTap: () => _handleSubscription(context, ref, 15),
-                  ),
-                  const SizedBox(height: 12),
-                  _PlanCard(
-                    title: 'Mécène',
-                    amount: 50,
-                    description: 'Devenez mécène',
-                    features: const [
-                      'Tout du plan Contributeur',
-                      'Influence sur la roadmap',
-                      'Remerciements',
-                    ],
-                    onTap: () => _handleSubscription(context, ref, 50),
-                  ),
-                ],
-              );
-            }
-
-            // Afficher les plans depuis l'API
-            return Column(
-              children: plans.asMap().entries.map((entry) {
-                final index = entry.key;
-                final plan = entry.value;
-                return Column(
-                  children: [
-                    if (index > 0) const SizedBox(height: 12),
-                    _PlanCard(
-                      title: plan.name,
-                      amount: (plan.priceMinor / 100).round(),
-                      description: plan.description ?? '',
-                      features: plan.features,
-                      highlighted: index == 1, // Mettre en avant le 2ème plan
-                      onTap: () =>
-                          _handleSubscriptionWithPlan(context, ref, plan),
-                    ),
-                  ],
-                );
-              }).toList(),
-            );
-          },
+        const _WebsitePlanCard(
+          title: 'Découverte',
+          price: 'Gratuit',
+          priceSuffix: '+ don libre',
+          description:
+              'Parfait pour démarrer et tester la plateforme sans engagement.',
+          features: [
+            '50 biens',
+            '100 contacts',
+            '3 photos / bien',
+            '30 documents',
+          ],
+          badgeLabel: 'Actuel',
+          highlighted: true,
+          ctaLabel: 'Plan actuel',
+        ),
+        const SizedBox(height: 12),
+        _WebsitePlanCard(
+          title: 'Starter',
+          price: '~9€',
+          priceSuffix: '/ mois',
+          description:
+              'Pour les agents indépendants qui veulent aller plus loin.',
+          features: [
+            '100 biens',
+            '300 contacts',
+            '6 photos / bien',
+            '60 documents',
+          ],
+          badgeLabel: 'En réflexion',
+          ctaLabel: 'Bientôt disponible',
+          onCtaTap: () => _showPlanComingSoon(context, 'Starter'),
+        ),
+        const SizedBox(height: 12),
+        _WebsitePlanCard(
+          title: 'Pro',
+          price: '~29€',
+          priceSuffix: '/ mois',
+          description: 'Pour les agences en croissance avec une équipe active.',
+          features: [
+            '300 biens',
+            '1 000 contacts',
+            '15 photos / bien',
+            'Documents illimités',
+          ],
+          badgeLabel: 'En réflexion',
+          ctaLabel: 'Bientôt disponible',
+          onCtaTap: () => _showPlanComingSoon(context, 'Pro'),
+        ),
+        const SizedBox(height: 12),
+        _WebsitePlanCard(
+          title: 'Agence+',
+          price: '~59€',
+          priceSuffix: '/ mois',
+          description: 'Pour les agences établies sans aucune limite.',
+          features: [
+            'Biens illimités',
+            'Contacts illimités',
+            '30 photos / bien',
+            'Documents illimités',
+          ],
+          badgeLabel: 'En réflexion',
+          ctaLabel: 'Bientôt disponible',
+          onCtaTap: () => _showPlanComingSoon(context, 'Agence+'),
         ),
       ],
+    );
+  }
+
+  void _showPlanComingSoon(BuildContext context, String planName) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Le plan $planName sera bientôt disponible. Nous vous préviendrons dès son ouverture.',
+        ),
+      ),
     );
   }
 
@@ -305,122 +279,6 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
       }
     }
   }
-
-  void _handleSubscription(
-    BuildContext context,
-    WidgetRef ref,
-    int amount,
-  ) async {
-    final authNotifier = ref.read(authNotifierProvider.notifier);
-    final user = authNotifier.currentUser;
-    final userEmail = user?.email;
-    final userId = user?.id;
-
-    final notifier = ref.read(billingNotifierProvider.notifier);
-
-    // Créer un checkout pour un abonnement
-    final checkoutUrl = await notifier.createDonationCheckout(
-      amountMinor: amount * 100, // Convertir en centimes
-      currency: 'eur',
-      recurring: true,
-      userId: userId,
-      customerEmail: userEmail,
-    );
-
-    if (context.mounted) {
-      if (checkoutUrl != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Redirection vers l\'abonnement $amount€/mois...'),
-          ),
-        );
-        // Ouvrir le checkoutUrl dans le navigateur
-        if (await canLaunchUrl(Uri.parse(checkoutUrl))) {
-          await launchUrl(
-            Uri.parse(checkoutUrl),
-            mode: LaunchMode.externalApplication,
-          );
-        } else {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Impossible d\'ouvrir le lien de paiement'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-      } else {
-        final state = ref.read(billingNotifierProvider);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              state.error ?? 'Erreur lors de la création de l\'abonnement',
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  void _handleSubscriptionWithPlan(
-    BuildContext context,
-    WidgetRef ref,
-    Plan plan,
-  ) async {
-    final authNotifier = ref.read(authNotifierProvider.notifier);
-    final user = authNotifier.currentUser;
-    final userEmail = user?.email;
-    final userId = user?.id;
-
-    final notifier = ref.read(billingNotifierProvider.notifier);
-
-    // Créer un checkout pour un abonnement avec un plan spécifique
-    final checkoutUrl = await notifier.createDonationCheckout(
-      amountMinor: plan.priceMinor,
-      currency: 'eur',
-      recurring: true,
-      userId: userId,
-      customerEmail: userEmail,
-    );
-
-    if (context.mounted) {
-      if (checkoutUrl != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Redirection vers l\'abonnement ${plan.name}...'),
-          ),
-        );
-        // Ouvrir le checkoutUrl dans le navigateur
-        if (await canLaunchUrl(Uri.parse(checkoutUrl))) {
-          await launchUrl(
-            Uri.parse(checkoutUrl),
-            mode: LaunchMode.externalApplication,
-          );
-        } else {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Impossible d\'ouvrir le lien de paiement'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-      } else {
-        final state = ref.read(billingNotifierProvider);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              state.error ?? 'Erreur lors de la création de l\'abonnement',
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
 }
 
 class _DonationAmountCard extends StatelessWidget {
@@ -459,21 +317,27 @@ class _DonationAmountCard extends StatelessWidget {
   }
 }
 
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({
+class _WebsitePlanCard extends StatelessWidget {
+  const _WebsitePlanCard({
     required this.title,
-    required this.amount,
+    required this.price,
+    required this.priceSuffix,
     required this.description,
     required this.features,
-    required this.onTap,
+    this.ctaLabel,
+    this.onCtaTap,
+    this.badgeLabel,
     this.highlighted = false,
   });
 
   final String title;
-  final int amount;
+  final String price;
+  final String priceSuffix;
   final String description;
   final List<String> features;
-  final VoidCallback onTap;
+  final String? ctaLabel;
+  final VoidCallback? onCtaTap;
+  final String? badgeLabel;
   final bool highlighted;
 
   @override
@@ -499,6 +363,33 @@ class _PlanCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (badgeLabel != null) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: highlighted
+                      ? colorScheme.primary.withValues(alpha: 0.18)
+                      : colorScheme.secondary.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badgeLabel!,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: highlighted
+                        ? colorScheme.primary
+                        : colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Expanded(
@@ -524,20 +415,24 @@ class _PlanCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '$amount€',
+                price,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: colorScheme.primary,
                   fontSize: 28,
                 ),
               ),
-              Text(
-                '/mois',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 14,
-                  color: colorScheme.onSurface.withValues(alpha: 0.6),
+              if (priceSuffix.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Text(
+                    priceSuffix,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 14,
+                      color: colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -564,26 +459,24 @@ class _PlanCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: highlighted
-                    ? colorScheme.primary
-                    : colorScheme.secondary,
-                foregroundColor: colorScheme.onPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: Text(
-                highlighted ? 'Plan recommandé' : 'Choisir',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+          if (ctaLabel != null) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onCtaTap,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: highlighted
+                      ? colorScheme.primary
+                      : colorScheme.surfaceContainerHighest,
+                  foregroundColor: highlighted
+                      ? colorScheme.onPrimary
+                      : colorScheme.onSurface,
+                ),
+                child: Text(ctaLabel!),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

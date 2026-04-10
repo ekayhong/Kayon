@@ -169,6 +169,20 @@ jobs:
           echo "key.properties created:"
           cat android/key.properties
 
+      - name: Pre-release safety check
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          BILLING_BASE_URL: ${{ secrets.BILLING_BASE_URL }}
+          DOCUMENTS_BASE_URL: ${{ secrets.DOCUMENTS_BASE_URL }}
+          SOCIAL_BASE_URL: ${{ secrets.SOCIAL_BASE_URL }}
+          STRIPE_PUBLISHABLE_KEY: ${{ secrets['STRIPE_PUBLISHABLE_KEY'] }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets['ANDROID_KEYSTORE_BASE64'] }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets['ANDROID_KEYSTORE_PASSWORD'] || secrets['ANDROID_KEY_PASSWORD'] }}
+          ANDROID_KEY_ALIAS: ${{ secrets['ANDROID_KEY_ALIAS'] }}
+          ANDROID_KEY_PASSWORD: ${{ secrets['ANDROID_KEY_PASSWORD'] }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: ./scripts/pre-release-check.ps1
+
       - name: Build Android app bundle
         timeout-minutes: 45
         env:
@@ -194,7 +208,8 @@ jobs:
             --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
             --dart-define=BILLING_BASE_URL=${{ secrets.BILLING_BASE_URL }} \
             --dart-define=DOCUMENTS_BASE_URL=${{ secrets.DOCUMENTS_BASE_URL }} \
-            --dart-define=SOCIAL_BASE_URL=${{ secrets.SOCIAL_BASE_URL }}
+            --dart-define=SOCIAL_BASE_URL=${{ secrets.SOCIAL_BASE_URL }} \
+            --dart-define=STRIPE_PUBLISHABLE_KEY=${{ secrets['STRIPE_PUBLISHABLE_KEY'] }}
 
       - name: Upload Android artifact
         uses: actions/upload-artifact@v4

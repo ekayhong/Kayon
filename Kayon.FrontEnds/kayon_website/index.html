@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="index, follow" />
   <title>Kayon — Logiciel de gestion agence immobilière gratuit, mobile &amp; cloud</title>
-  <meta name="description" content="Kayon est un logiciel gestion agence immobilière gratuit pour démarrer vite, pensé comme une application mobile agence immobilière France avec back-office web, PDF et notifications temps réel." />
+  <meta name="description" content="Kayon est un logiciel gestion agence immobilière gratuit pour démarrer vite, pensé comme une application mobile agence immobilière France avec interface web, PDF et notifications temps réel." />
   <meta property="og:title" content="Kayon — Logiciel de gestion agence immobilière gratuit" />
   <meta property="og:description" content="Kayon propose un outil immobilier indépendant, mobile et cloud, pour les agences françaises: gestion des biens, documents PDF et suivi en temps réel." />
-  <meta property="og:image" content="/images/og-image.jpg" />
+  <meta property="og:image" content="images/og-image.jpg" />
   <meta property="og:url" content="https://www.kayon.fr" />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -334,14 +334,23 @@
       border-radius: 18px;
       overflow: hidden;
       border: 1px solid rgba(255,255,255,.08);
-      background: var(--surface2);
+      background: linear-gradient(145deg, #0b1323 0%, #111b2f 100%);
+      padding: 12px;
       aspect-ratio: 16 / 10;
     }
     .showcase-image img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: #f8fafc;
+      box-shadow: 0 16px 30px rgba(0,0,0,.35);
+      transition: transform .3s ease;
+    }
+    .showcase-image img:hover {
+      transform: scale(1.08);
     }
     .showcase-overlay {
       position: absolute;
@@ -361,24 +370,69 @@
       border: 1px solid rgba(255,255,255,.08);
     }
     .screenshots-thumbs {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: flex;
       gap: 14px;
       margin-top: 24px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: 8px;
+    }
+    .screenshots-thumbs::-webkit-scrollbar { display: none; }
+    .screenshots-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .screenshots-controls {
+      display: flex;
+      gap: 8px;
+    }
+    .screenshots-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: rgba(99,102,241,.12);
+      border: 1px solid rgba(99,102,241,.25);
+      color: var(--primary);
+      cursor: pointer;
+      transition: all .2s ease;
+      font-size: 1rem;
+    }
+    .screenshots-btn:hover {
+      background: rgba(99,102,241,.2);
+      border-color: rgba(99,102,241,.4);
     }
     .screenshot-thumb {
+      min-width: 360px;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: var(--surface2);
+      background: linear-gradient(145deg, #0b1323 0%, #111b2f 100%);
+      padding: 8px;
       transition: transform .25s ease, border-color .25s ease;
+      scroll-snap-align: start;
     }
     .screenshot-thumb:hover { transform: translateY(-4px); border-color: rgba(99,102,241,.3); }
     .screenshot-thumb img {
       width: 100%;
       height: 170px;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: #f8fafc;
+      cursor: zoom-in;
+      transition: transform .3s ease;
+    }
+    .screenshot-thumb img:hover {
+      transform: scale(1.08);
     }
     .screenshot-thumb-label {
       padding: 10px 12px;
@@ -391,6 +445,132 @@
     .mobile-showcase .showcase-image { background: linear-gradient(135deg, #0a1628 0%, #0d2040 100%); }
     .mobile-showcase .showcase-image img {
       object-position: center top;
+    }
+    .showcase-image img {
+      cursor: zoom-in;
+    }
+
+    .mobile-shots {
+      margin-top: 34px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: rgba(255,255,255,.015);
+    }
+    .mobile-shots-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .mobile-shots-controls {
+      display: flex;
+      gap: 8px;
+    }
+    .mobile-shots-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: rgba(99,102,241,.12);
+      border: 1px solid rgba(99,102,241,.25);
+      color: var(--primary);
+      cursor: pointer;
+      transition: all .2s ease;
+      font-size: 1rem;
+    }
+    .mobile-shots-btn:hover {
+      background: rgba(99,102,241,.2);
+      border-color: rgba(99,102,241,.4);
+    }
+    .mobile-shots-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .mobile-shots-sub {
+      font-size: .8rem;
+      color: var(--text-muted);
+    }
+    .mobile-shots-track {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .mobile-shots-track::-webkit-scrollbar { display: none; }
+    .mobile-shot {
+      min-width: 260px;
+      scroll-snap-align: start;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: linear-gradient(145deg, #0b1323 0%, #111b2f 100%);
+      padding: 8px;
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .mobile-shot:hover {
+      transform: translateY(-3px);
+      border-color: rgba(99,102,241,.3);
+    }
+    .mobile-shot img {
+      width: 100%;
+      aspect-ratio: 9 / 19;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: #f8fafc;
+      display: block;
+    }
+    .mobile-shot-label {
+      font-size: .78rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 8px;
+      padding-bottom: 2px;
+      font-weight: 600;
+    }
+
+    /* ===== SCREENSHOT LIGHTBOX ===== */
+    #screenshot-lightbox .lightbox-modal {
+      max-width: min(1240px, 96vw);
+      width: auto;
+      max-height: 92vh;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .lightbox-frame {
+      border-radius: 18px;
+      padding: 12px;
+      background: linear-gradient(145deg, #0b1323 0%, #111b2f 100%);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: 0 30px 70px rgba(0,0,0,.55);
+    }
+    #lightbox-image {
+      max-width: min(1200px, 92vw);
+      max-height: 80vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 12px;
+      display: block;
+      background: #f8fafc;
+      border: 1px solid rgba(255,255,255,.2);
+    }
+    .lightbox-caption {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: .82rem;
+      margin-top: 10px;
+      padding: 0 8px;
     }
 
     /* ===== ROADMAP ===== */
@@ -649,6 +829,22 @@
     }
     .modal-close:hover { color: var(--text); border-color: var(--primary); }
 
+    /* ===== STRIPE MODAL TUNING ===== */
+    #modal-stripe .modal {
+      max-height: calc(100vh - 40px);
+      padding: 24px 22px;
+      overflow-y: hidden;
+    }
+    #modal-stripe .modal p {
+      font-size: .86rem;
+      line-height: 1.55;
+      margin-bottom: 16px !important;
+    }
+    #modal-stripe .modal stripe-buy-button {
+      display: block;
+      max-width: 100%;
+    }
+
     /* ===== RESPONSIVE ===== */
     @media (max-width: 1024px) {
       .social-inner { grid-template-columns: 1fr; gap: 40px; }
@@ -661,9 +857,19 @@
       .hero-ctas { flex-direction: column; align-items: center; }
       .btn-large, .btn-outline { width: 100%; max-width: 300px; text-align: center; }
       .screenshots-showcase { grid-template-columns: 1fr; }
-      .screenshots-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .screenshot-thumb { min-width: 180px; }
+      .mobile-shot { min-width: 175px; }
       .pricing-grid { grid-template-columns: 1fr; max-width: 360px; margin-left: auto; margin-right: auto; }
       .about-stat-row { gap: 20px; }
+    }
+    @media (max-height: 760px) {
+      #modal-stripe .modal {
+        max-height: calc(100vh - 24px);
+        padding: 20px 18px;
+      }
+      #modal-stripe .modal p {
+        margin-bottom: 12px !important;
+      }
     }
   </style>
   <script defer src="https://cloud.umami.is/script.js" data-website-id="4b57623d-1ed4-4349-aaab-2c1d358cf0ff"></script>
@@ -674,7 +880,7 @@
 <nav id="navbar">
   <div class="nav-inner">
     <a href="#" class="nav-logo">
-      <img src="/images/logo.png" alt="Kayon logo" onerror="this.style.display='none'" />
+      <img src="images/logo.png" alt="Kayon logo" onerror="this.style.display='none'" />
       <span>Kayon</span>
     </a>
     <div class="nav-links">
@@ -709,7 +915,7 @@
     <div class="hero-inner fade-up">
       <div class="hero-badge"><span></span>Plateforme immobilière française</div>
       <h1>Gérez votre agence.<br /><span class="gradient-text">Libérez votre temps.</span></h1>
-      <p class="hero-sub">Le logiciel gestion agence immobilière gratuit pour lancer votre activité, avec une application mobile agence immobilière France et un back-office cloud.</p>
+      <p class="hero-sub">Le logiciel gestion agence immobilière gratuit pour lancer votre activité, avec une application mobile agence immobilière France et une interface web cloud.</p>
       <div class="hero-ctas">
         <a href="https://app.kayon.fr" class="btn-primary btn-large" target="_blank" rel="noopener">Créer mon compte gratuitement →</a>
         <button class="btn-outline" onclick="openModal('modal-stripe')">Soutenir le projet ♥</button>
@@ -887,65 +1093,67 @@
   <div class="container">
     <div class="section-header centered fade-up">
       <div class="section-label">Aperçu</div>
-      <h2>Web et mobile, même niveau d'exigence.</h2>
-      <p class="section-sub">Deux expériences complémentaires: une vue web dense pour piloter l'activité, et une vue mobile fluide pour agir vite sur le terrain.</p>
+      <h2>Interface Kayon en production.</h2>
+      <p class="section-sub">Un aperçu concret de l'interface web: dashboard, gestion des biens, agences et centre de notifications.</p>
     </div>
-    <div class="screenshots-showcase">
-      <article class="showcase-card web-showcase fade-up">
-        <div class="showcase-top">
-          <div class="showcase-badge">Web</div>
-          <div class="showcase-kicker">Back-office • Dashboard • Performance</div>
-        </div>
-        <div class="showcase-body">
-          <div class="showcase-title">Une interface claire pour piloter l'agence sans perdre le fil.</div>
-          <p class="showcase-copy">La version web doit donner de la profondeur: KPIs, propriétés, agences, notifications. Tout reste lisible, hiérarchisé et rapide à scanner.</p>
-          <div class="showcase-image">
-            <img src="/images/screen-dashboard.jpg" alt="Aperçu de la version web Kayon avec le tableau de bord" />
-            <div class="showcase-overlay">
-              <span class="showcase-chip">KPIs</span>
-              <span class="showcase-chip">Back-office</span>
-              <span class="showcase-chip">Vue d'ensemble</span>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <article class="showcase-card mobile-showcase fade-up">
-        <div class="showcase-top">
-          <div class="showcase-badge">Mobile</div>
-          <div class="showcase-kicker">Terrain • Actions rapides • Notifications</div>
-        </div>
-        <div class="showcase-body">
-          <div class="showcase-title">Une expérience mobile plus compacte, plus directe, plus actionnable.</div>
-          <p class="showcase-copy">Sur mobile, l'objectif est différent: garder les gestes essentiels à portée de pouce, avec des cartes compactes et des infos immédiatement exploitables.</p>
-          <div class="showcase-image">
-            <img src="/images/screen-notifications.jpg" alt="Aperçu de la version mobile Kayon avec les notifications" />
-            <div class="showcase-overlay">
-              <span class="showcase-chip">Push</span>
-              <span class="showcase-chip">Terrain</span>
-              <span class="showcase-chip">Rapide</span>
-            </div>
-          </div>
-        </div>
-      </article>
+    <div class="screenshots-head">
+      <div>
+        <div class="mobile-shots-title">Version Web</div>
+        <div class="mobile-shots-sub">4 captures clés de l'app</div>
+      </div>
+      <div class="screenshots-controls">
+        <button class="screenshots-btn" id="screenshots-prev" aria-label="Précédent">‹</button>
+        <button class="screenshots-btn" id="screenshots-next" aria-label="Suivant">›</button>
+      </div>
     </div>
 
     <div class="screenshots-thumbs">
       <div class="screenshot-thumb fade-up">
-        <img src="/images/screen-dashboard.jpg" alt="Tableau de bord web Kayon" />
+        <img src="images/screen-dashboard.jpg" alt="Tableau de bord web Kayon" />
         <div class="screenshot-thumb-label">Dashboard web</div>
       </div>
       <div class="screenshot-thumb fade-up">
-        <img src="/images/screen-properties.jpg" alt="Écran propriétés Kayon" />
+        <img src="images/screen-properties.jpg" alt="Écran propriétés Kayon" />
         <div class="screenshot-thumb-label">Gestion des biens</div>
       </div>
       <div class="screenshot-thumb fade-up">
-        <img src="/images/screen-agency.jpg" alt="Vue agence Kayon" />
+        <img src="images/screen-agency.jpg" alt="Vue agence Kayon" />
         <div class="screenshot-thumb-label">Vue agence</div>
       </div>
       <div class="screenshot-thumb fade-up">
-        <img src="/images/screen-notifications.jpg" alt="Notifications mobile Kayon" />
+        <img src="images/screen-notifications.jpg" alt="Notifications mobile Kayon" />
         <div class="screenshot-thumb-label">Notifications mobile</div>
+      </div>
+    </div>
+
+    <div class="mobile-shots fade-up">
+      <div class="mobile-shots-head">
+        <div>
+          <div class="mobile-shots-title">Version mobile</div>
+          <div class="mobile-shots-sub">4 captures clés de l'app</div>
+        </div>
+        <div class="mobile-shots-controls">
+          <button class="mobile-shots-btn" id="mobile-shots-prev" aria-label="Précédent">‹</button>
+          <button class="mobile-shots-btn" id="mobile-shots-next" aria-label="Suivant">›</button>
+        </div>
+      </div>
+      <div class="mobile-shots-track">
+        <div class="mobile-shot">
+          <img src="images/screen-mobile-contact.jpg" alt="Kayon mobile - gestion des contacts" />
+          <div class="mobile-shot-label">Contacts</div>
+        </div>
+        <div class="mobile-shot">
+          <img src="images/screen-mobile-property-print.jpg" alt="Kayon mobile - fiche propriété avec impression" />
+          <div class="mobile-shot-label">Propriété & impression</div>
+        </div>
+        <div class="mobile-shot">
+          <img src="images/screen-mobile-new-deal.jpg" alt="Kayon mobile - création d'un nouveau deal" />
+          <div class="mobile-shot-label">Nouveau deal</div>
+        </div>
+        <div class="mobile-shot">
+          <img src="images/screen-mobile-user-settings.jpg" alt="Kayon mobile - paramètres utilisateur" />
+          <div class="mobile-shot-label">Paramètres utilisateur</div>
+        </div>
       </div>
     </div>
   </div>
@@ -1465,6 +1673,17 @@
   </div>
 </div>
 
+<!-- ===== MODAL: SCREENSHOT LIGHTBOX ===== -->
+<div class="modal-overlay" id="screenshot-lightbox">
+  <div class="modal lightbox-modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">
+    <button class="modal-close" id="close-lightbox" aria-label="Fermer">✕</button>
+    <div class="lightbox-frame">
+      <img id="lightbox-image" src="" alt="" />
+    </div>
+    <p class="lightbox-caption" id="lightbox-caption"></p>
+  </div>
+</div>
+
 <script>
   // ===== INFRA DIAGRAM TOOLTIPS =====
   const nodeData = {
@@ -1733,6 +1952,64 @@
   window.addEventListener('scroll', updateCookieBannerOffset, { passive: true });
   window.addEventListener('resize', updateCookieBannerOffset, { passive: true });
 
+  // ===== SCREENSHOTS LIGHTBOX =====
+  const lightboxOverlay = document.getElementById('screenshot-lightbox');
+  const lightboxImage = document.getElementById('lightbox-image');
+  const lightboxCaption = document.getElementById('lightbox-caption');
+  const screenshotImages = document.querySelectorAll('.showcase-image img, .screenshot-thumb img');
+
+  const openLightbox = (img) => {
+    lightboxImage.src = img.src;
+    lightboxImage.alt = img.alt || 'Capture Kayon';
+    lightboxCaption.textContent = img.alt || '';
+    lightboxOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  };
+
+  const closeLightbox = () => {
+    lightboxOverlay.classList.remove('open');
+    lightboxImage.src = '';
+    lightboxImage.alt = '';
+    lightboxCaption.textContent = '';
+    document.body.style.overflow = '';
+  };
+
+  screenshotImages.forEach((img) => {
+    img.addEventListener('click', () => openLightbox(img));
+  });
+
+  document.getElementById('close-lightbox').addEventListener('click', closeLightbox);
+
+  // ===== MOBILE SHOTS CAROUSEL NAVIGATION =====
+  const mobileTrack = document.querySelector('.mobile-shots-track');
+  const prevBtn = document.getElementById('mobile-shots-prev');
+  const nextBtn = document.getElementById('mobile-shots-next');
+  const scrollAmount = 280;
+
+  if (prevBtn && nextBtn && mobileTrack) {
+    prevBtn.addEventListener('click', () => {
+      mobileTrack.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    });
+    nextBtn.addEventListener('click', () => {
+      mobileTrack.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    });
+  }
+
+  // ===== SCREENSHOTS CAROUSEL NAVIGATION =====
+  const screenshotsTrack = document.querySelector('.screenshots-thumbs');
+  const screenshotsPrevBtn = document.getElementById('screenshots-prev');
+  const screenshotsNextBtn = document.getElementById('screenshots-next');
+  const screenshotsScrollAmount = 280;
+
+  if (screenshotsPrevBtn && screenshotsNextBtn && screenshotsTrack) {
+    screenshotsPrevBtn.addEventListener('click', () => {
+      screenshotsTrack.scrollBy({ left: -screenshotsScrollAmount, behavior: 'smooth' });
+    });
+    screenshotsNextBtn.addEventListener('click', () => {
+      screenshotsTrack.scrollBy({ left: screenshotsScrollAmount, behavior: 'smooth' });
+    });
+  }
+
   // ===== DEVELOPMENT DURATION =====
   const developmentDuration = document.getElementById('development-duration');
   const developmentStartDate = new Date(2026, 0, 27);
@@ -1882,15 +2159,29 @@
   // Close modal on overlay click
   document.querySelectorAll('.modal-overlay').forEach(overlay => {
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) closeModal(overlay.id);
+      if (e.target !== overlay) {
+        return;
+      }
+
+      if (overlay.id === 'screenshot-lightbox') {
+        closeLightbox();
+      } else {
+        closeModal(overlay.id);
+      }
     });
   });
 
   // Close modal on Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (lightboxOverlay.classList.contains('open')) {
+        closeLightbox();
+      }
+
       document.querySelectorAll('.modal-overlay.open').forEach(overlay => {
-        closeModal(overlay.id);
+        if (overlay.id !== 'screenshot-lightbox') {
+          closeModal(overlay.id);
+        }
       });
     }
   });

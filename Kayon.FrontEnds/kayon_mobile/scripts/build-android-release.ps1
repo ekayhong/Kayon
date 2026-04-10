@@ -4,7 +4,8 @@ param(
     [string]$ApiBaseUrl = "https://api.kayon.fr",
     [string]$BillingBaseUrl = "https://billing.kayon.fr",
     [string]$DocumentsBaseUrl = "https://documents.kayon.fr/api",
-    [string]$SocialBaseUrl = "https://social.kayon.fr/api"
+    [string]$SocialBaseUrl = "https://social.kayon.fr/api",
+    [string]$StripePublishableKey = "pk_live_51TK7FNF1hvsYdS1EFJPQqwZMd10s3f4OQ3on2oXpROXIXUczDbctSlCrfrefIHBZKYZ7Fs7zvd06H7sgVPnzlfCr00gvcq8pOr"
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,7 +25,8 @@ flutter build appbundle --release `
     --dart-define=API_BASE_URL=$ApiBaseUrl `
     --dart-define=BILLING_BASE_URL=$BillingBaseUrl `
     --dart-define=DOCUMENTS_BASE_URL=$DocumentsBaseUrl `
-    --dart-define=SOCIAL_BASE_URL=$SocialBaseUrl
+    --dart-define=SOCIAL_BASE_URL=$SocialBaseUrl `
+    --dart-define=STRIPE_PUBLISHABLE_KEY=$StripePublishableKey
 if ($LASTEXITCODE -ne 0) { throw "flutter build appbundle failed with exit code $LASTEXITCODE" }
 
 Write-Host "AAB generated at build/app/outputs/bundle/release/app-release.aab"

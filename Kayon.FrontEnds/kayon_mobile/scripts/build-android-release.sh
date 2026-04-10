@@ -7,6 +7,7 @@ API_BASE_URL="${API_BASE_URL:-https://api.kayon.fr}"
 BILLING_BASE_URL="${BILLING_BASE_URL:-https://billing.kayon.fr}"
 DOCUMENTS_BASE_URL="${DOCUMENTS_BASE_URL:-https://documents.kayon.fr/api}"
 SOCIAL_BASE_URL="${SOCIAL_BASE_URL:-https://social.kayon.fr/api}"
+STRIPE_PUBLISHABLE_KEY="${STRIPE_PUBLISHABLE_KEY:-pk_live_51TK7FNF1hvsYdS1EFJPQqwZMd10s3f4OQ3on2oXpROXIXUczDbctSlCrfrefIHBZKYZ7Fs7zvd06H7sgVPnzlfCr00gvcq8pOr}"
 
 echo "Installing dependencies..."
 flutter pub get
@@ -21,6 +22,7 @@ flutter build appbundle --release \
   --dart-define=API_BASE_URL="$API_BASE_URL" \
   --dart-define=BILLING_BASE_URL="$BILLING_BASE_URL" \
   --dart-define=DOCUMENTS_BASE_URL="$DOCUMENTS_BASE_URL" \
-  --dart-define=SOCIAL_BASE_URL="$SOCIAL_BASE_URL"
+  --dart-define=SOCIAL_BASE_URL="$SOCIAL_BASE_URL" \
+  --dart-define=STRIPE_PUBLISHABLE_KEY="$STRIPE_PUBLISHABLE_KEY"
 
 echo "AAB generated at build/app/outputs/bundle/release/app-release.aab"
