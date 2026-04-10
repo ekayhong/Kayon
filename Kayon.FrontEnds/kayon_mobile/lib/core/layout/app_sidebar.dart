@@ -124,14 +124,6 @@ class _AppSidebarState extends State<AppSidebar>
                                     color: scheme.onSurface,
                                   ),
                                 ),
-                                Text(
-                                  'Backoffice',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
                               ],
                             ),
                           ),
