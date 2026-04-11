@@ -123,6 +123,27 @@ export interface DashboardStats {
   activeUsers: number
 }
 
+// ── Address Lookup Admin ─────────────────────────────────────
+export interface AddressProviderMetrics {
+  provider: string
+  attempts: number
+  successes: number
+  failures: number
+  averageLatencyMs: number
+}
+
+export interface AddressLookupMetrics {
+  requests: number
+  cacheHits: number
+  cacheMisses: number
+  cacheHitRate: number
+  providers: AddressProviderMetrics[]
+}
+
+export interface AddressLookupConfig {
+  fallbackEnabled: boolean
+}
+
 // ── API Error ─────────────────────────────────────────────────
 export interface ApiError {
   message: string
