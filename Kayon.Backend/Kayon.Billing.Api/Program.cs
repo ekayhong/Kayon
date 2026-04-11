@@ -150,7 +150,21 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("FlutterPolicy", policy =>
     {
-        policy.WithOrigins(allowedCorsOrigins)
+        policy.SetIsOriginAllowed(origin =>
+              {
+                  if (allowedCorsOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
+                  {
+                      return true;
+                  }
+
+                  if (Uri.TryCreate(origin, UriKind.Absolute, out var parsedOrigin))
+                  {
+                      return parsedOrigin.Scheme == Uri.UriSchemeHttps &&
+                             parsedOrigin.Host.EndsWith(".azurestaticapps.net", StringComparison.OrdinalIgnoreCase);
+                  }
+
+                  return false;
+              })
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();
