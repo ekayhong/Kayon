@@ -8,6 +8,7 @@ import '../../../shared/widgets/property_reference_badge.dart';
 import 'widgets/property_stepper_widget.dart';
 import 'widgets/property_photos_widget.dart';
 import 'providers/property_workflow_provider.dart';
+import 'widgets/property_address_utils.dart';
 
 class PropertyFormScreen extends ConsumerStatefulWidget {
   final Property? property; // null = création, non-null = édition
@@ -260,6 +261,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
   bool isCarrezLaw = false;
 
   // Form controllers - Step 3: Adresse
+  final TextEditingController streetNumberController = TextEditingController();
   final TextEditingController streetController = TextEditingController();
   final TextEditingController postalCodeController = TextEditingController();
   final TextEditingController cityController = TextEditingController();
@@ -671,7 +673,9 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     selectedOrientation = property.orientation;
 
     // Adresse
-    streetController.text = property.address.street ?? '';
+    final streetParts = splitStreetAddress(property.address.street);
+    streetNumberController.text = streetParts.streetNumber;
+    streetController.text = streetParts.street;
     postalCodeController.text = property.address.postalCode ?? '';
     cityController.text = property.address.city ?? '';
     districtController.text = property.address.district ?? '';
@@ -816,6 +820,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     nominationTypeController.dispose();
     energyCostMinMaxController.dispose();
     energyReferenceYearController.dispose();
+    streetNumberController.dispose();
     streetController.dispose();
     postalCodeController.dispose();
     cityController.dispose();
@@ -1214,7 +1219,10 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
             : null,
         demembrement: _buildDemembrementDetails(),
         address: PropertyAddress(
-          street: streetController.text.isEmpty ? null : streetController.text,
+          street: composeStreetAddress(
+            streetNumber: streetNumberController.text,
+            street: streetController.text,
+          ),
           postalCode: postalCodeController.text.isEmpty
               ? null
               : postalCodeController.text,
@@ -1762,6 +1770,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                   showFloorField: workflow.showFloorField,
                   showRoomFields: workflow.showRoomFields,
                   showLandAreaField: workflow.showLandAreaField,
+                  streetNumberController: streetNumberController,
                   streetController: streetController,
                   postalCodeController: postalCodeController,
                   cityController: cityController,

@@ -216,6 +216,7 @@ class PropertyStepperWidget extends StatelessWidget {
   final bool showLandAreaField;
 
   // Step 3 controllers
+  final TextEditingController streetNumberController;
   final TextEditingController streetController;
   final TextEditingController postalCodeController;
   final TextEditingController cityController;
@@ -425,6 +426,7 @@ class PropertyStepperWidget extends StatelessWidget {
     required this.onClimateLabelChanged,
     required this.energyCostMinMaxController,
     required this.energyReferenceYearController,
+    required this.streetNumberController,
     required this.selectedOrientation,
     required this.onOrientationChanged,
     required this.showFloorField,
@@ -493,8 +495,6 @@ class PropertyStepperWidget extends StatelessWidget {
               StepQuickIntake(
                 titleController: titleController,
                 priceController: priceController,
-                cityController: cityController,
-                postalCodeController: postalCodeController,
                 livingAreaController: livingAreaController,
                 roomsCountController: roomsCountController,
                 isEditing: isEditing,
@@ -721,6 +721,7 @@ class PropertyStepperWidget extends StatelessWidget {
         content: Form(
           key: formKeyStep3,
           child: StepAddress(
+            streetNumberController: streetNumberController,
             streetController: streetController,
             postalCodeController: postalCodeController,
             cityController: cityController,
