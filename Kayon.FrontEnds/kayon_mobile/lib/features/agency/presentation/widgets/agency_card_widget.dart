@@ -26,6 +26,39 @@ class AgencyCardWidget extends ConsumerWidget {
                 (a) => a?.id == currentAgencyId,
                 orElse: () => null,
               );
+        final allAgencyCodes = agencies
+            .map((agency) => agency.code.trim())
+            .where((code) => code.isNotEmpty)
+            .toList();
+
+        String compactAgencyTitle() {
+          if (selectedAgency == null) {
+            return allAgencyCodes.isNotEmpty
+                ? allAgencyCodes.join(' · ')
+                : 'Toutes les agences';
+          }
+
+          return selectedAgency.legalName;
+        }
+
+        String compactAgencySubtitle() {
+          if (selectedAgency == null) {
+            return allAgencyCodes.isNotEmpty
+                ? 'Codes: ${allAgencyCodes.join(', ')}'
+                : 'Toutes les agences sélectionnées';
+          }
+
+          final details = <String>[
+            if (selectedAgency.code.trim().isNotEmpty)
+              selectedAgency.code.trim(),
+            if (selectedAgency.address.city?.trim().isNotEmpty == true)
+              selectedAgency.address.city!.trim(),
+          ];
+
+          return details.isNotEmpty
+              ? details.join(' • ')
+              : 'Agence sélectionnée';
+        }
 
         return GestureDetector(
           onTap: canChangeAgency
@@ -76,39 +109,32 @@ class AgencyCardWidget extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header avec nom et stats (décalé pour le rond)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 52),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              selectedAgency?.legalName ?? 'Toutes les agences',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSurface,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                      // Header compact avec nom et méta sur deux lignes
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            compactAgencyTitle(),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              selectedAgency == null
-                                  ? 'Toutes les agences sélectionnées'
-                                  : canChangeAgency
-                                  ? '${agencies.length} agences disponibles'
-                                  : 'Accès agence unique',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            compactAgencySubtitle(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.onSurfaceVariant,
                             ),
-                          ],
-                        ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       // Bouton d'action contextuel
@@ -132,19 +158,11 @@ class AgencyCardWidget extends ConsumerWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (canChangeAgency) ...[
-                                Icon(
-                                  selectedAgency == null
-                                      ? Icons.all_inclusive_rounded
-                                      : Icons.swap_horiz_rounded,
-                                  size: 14,
-                                  color: scheme.primary,
-                                ),
-                                const SizedBox(width: 6),
-                              ],
                               Text(
                                 selectedAgency == null
-                                    ? 'Toutes les agences'
+                                    ? (allAgencyCodes.isNotEmpty
+                                          ? allAgencyCodes.join(' · ')
+                                          : 'Toutes les agences')
                                     : canChangeAgency
                                     ? 'Changer d\'agence'
                                     : 'Agence unique',
@@ -167,70 +185,6 @@ class AgencyCardWidget extends ConsumerWidget {
                         ),
                       ),
                     ],
-                  ),
-                ),
-                // Rond coloré dans l'angle supérieur gauche
-                Positioned(
-                  left: 12,
-                  top: 12,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: selectedAgency != null
-                          ? LinearGradient(
-                              colors: [
-                                _parseColor(selectedAgency.brandColor),
-                                _parseColor(
-                                  selectedAgency.brandColor,
-                                ).withValues(alpha: 0.7),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : LinearGradient(
-                              colors: [
-                                AppColors.deepBlue.withValues(alpha: 0.2),
-                                AppColors.deepBlue.withValues(alpha: 0.1),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: selectedAgency != null
-                              ? _parseColor(
-                                  selectedAgency.brandColor,
-                                ).withValues(alpha: 0.4)
-                              : AppColors.deepBlue.withValues(alpha: 0.2),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: selectedAgency == null
-                          ? Icon(
-                              Icons.all_inclusive_rounded,
-                              color: AppColors.deepBlue.withValues(alpha: 0.8),
-                              size: 20,
-                            )
-                          : Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.15),
-                                    blurRadius: 4,
-                                  ),
-                                ],
-                              ),
-                            ),
-                    ),
                   ),
                 ),
               ],
@@ -256,16 +210,6 @@ class AgencyCardWidget extends ConsumerWidget {
               // Header avec rond et texte
               Row(
                 children: [
-                  // Skeleton du rond coloré
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.grey.shade300,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,7 +227,7 @@ class AgencyCardWidget extends ConsumerWidget {
                         // Skeleton des stats
                         Container(
                           height: 12,
-                          width: 80,
+                          width: 110,
                           decoration: BoxDecoration(
                             color: Colors.grey.shade200,
                             borderRadius: BorderRadius.circular(4),
