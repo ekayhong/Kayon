@@ -6,6 +6,7 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.IO;
@@ -201,6 +202,127 @@ builder.Services.AddControllers()
         // Accept enum values as strings (e.g. "apartment") in requests/responses.
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
+
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        static string NormalizeFieldName(string rawKey)
+        {
+            if (string.IsNullOrWhiteSpace(rawKey))
+            {
+                return "données";
+            }
+
+            var key = rawKey.Trim();
+            if (key.StartsWith("$."))
+            {
+                key = key[2..];
+            }
+            else if (key.StartsWith("$"))
+            {
+                key = key[1..];
+            }
+
+            return key;
+        }
+
+        static bool IsTechnicalContainerField(string rawKey)
+        {
+            if (string.IsNullOrWhiteSpace(rawKey))
+            {
+                return true;
+            }
+
+            var key = rawKey.Trim();
+            if (key.StartsWith("$."))
+            {
+                key = key[2..];
+            }
+            else if (key.StartsWith("$"))
+            {
+                key = key[1..];
+            }
+
+            return key.Equals("property", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static string ToFriendlyMessage(string field, Microsoft.AspNetCore.Mvc.ModelBinding.ModelError error)
+        {
+            var sourceMessage = error.ErrorMessage?.Trim() ?? string.Empty;
+            var lower = sourceMessage.ToLowerInvariant();
+
+            if (error.Exception is System.Text.Json.JsonException)
+            {
+                if (lower.Contains("system.decimal"))
+                {
+                    return $"Le champ '{field}' doit être un nombre valide.";
+                }
+
+                return $"Le champ '{field}' contient une valeur invalide.";
+            }
+
+            if (lower.Contains("field is required"))
+            {
+                return $"Le champ '{field}' est obligatoire.";
+            }
+
+            if (lower.Contains("could not be converted"))
+            {
+                if (lower.Contains("system.decimal"))
+                {
+                    return $"Le champ '{field}' doit être un nombre valide.";
+                }
+
+                return $"Le champ '{field}' contient une valeur invalide.";
+            }
+
+            return string.IsNullOrWhiteSpace(sourceMessage)
+                ? $"Le champ '{field}' contient une valeur invalide."
+                : sourceMessage;
+        }
+
+        var formattedErrors = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in context.ModelState)
+        {
+            if (entry.Value is null || entry.Value.Errors.Count == 0)
+            {
+                continue;
+            }
+
+            if (IsTechnicalContainerField(entry.Key))
+            {
+                continue;
+            }
+
+            var field = NormalizeFieldName(entry.Key);
+            foreach (var error in entry.Value.Errors)
+            {
+                var message = ToFriendlyMessage(field, error);
+                if (!formattedErrors.TryGetValue(field, out var bucket))
+                {
+                    bucket = new List<string>();
+                    formattedErrors[field] = bucket;
+                }
+
+                if (!bucket.Contains(message, StringComparer.OrdinalIgnoreCase))
+                {
+                    bucket.Add(message);
+                }
+            }
+        }
+
+        return new BadRequestObjectResult(new
+        {
+            title = "Données invalides",
+            status = StatusCodes.Status400BadRequest,
+            message = "Certaines informations saisies sont invalides. Merci de corriger les champs indiqués.",
+            errors = formattedErrors,
+            traceId = context.HttpContext.TraceIdentifier
+        });
+    };
+});
 
 // Configuration CORS pour Flutter
 builder.Services.AddCors(options =>
