@@ -478,6 +478,15 @@ class PropertyStepperWidget extends StatelessWidget {
   }
 
   List<Step> _buildSteps() {
+    bool isStepActive(PropertyFormStepId stepId) {
+      final index = visibleSteps.indexOf(stepId);
+      if (index == -1) {
+        return false;
+      }
+
+      return currentStep >= index;
+    }
+
     final allSteps = <PropertyFormStepId, Step>{
       PropertyFormStepId.quickIntake: Step(
         title: const Text('Saisie rapide'),
@@ -508,7 +517,7 @@ class PropertyStepperWidget extends StatelessWidget {
             ],
           ),
         ),
-        isActive: currentStep >= 0,
+        isActive: isStepActive(PropertyFormStepId.quickIntake),
       ),
       PropertyFormStepId.general: Step(
         title: const Text('Détails avancés'),
@@ -658,7 +667,7 @@ class PropertyStepperWidget extends StatelessWidget {
             onCanRentPropertyChanged: onCanRentPropertyChanged,
           ),
         ),
-        isActive: currentStep >= 1,
+        isActive: isStepActive(PropertyFormStepId.general),
       ),
       PropertyFormStepId.characteristics: Step(
         title: const Text('Caractéristiques'),
@@ -714,7 +723,7 @@ class PropertyStepperWidget extends StatelessWidget {
           showRoomFields: showRoomFields,
           showLandAreaField: showLandAreaField,
         ),
-        isActive: currentStep >= 2,
+        isActive: isStepActive(PropertyFormStepId.characteristics),
       ),
       PropertyFormStepId.address: Step(
         title: const Text('Adresse'),
@@ -732,12 +741,12 @@ class PropertyStepperWidget extends StatelessWidget {
             publicPostalCodeController: publicPostalCodeController,
           ),
         ),
-        isActive: currentStep >= 3,
+        isActive: isStepActive(PropertyFormStepId.address),
       ),
       PropertyFormStepId.rooms: Step(
         title: const Text('Pièces'),
         content: StepRooms(rooms: roomDetails, onRoomsChanged: onRoomsChanged),
-        isActive: currentStep >= 4,
+        isActive: isStepActive(PropertyFormStepId.rooms),
       ),
       PropertyFormStepId.photos: Step(
         title: const Text('Photos'),
@@ -756,7 +765,7 @@ class PropertyStepperWidget extends StatelessWidget {
           },
           onPhotosReordered: onPhotosChanged,
         ),
-        isActive: currentStep >= 5,
+        isActive: isStepActive(PropertyFormStepId.photos),
       ),
     };
 
