@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/address.dart';
+import '../../data/address_lookup_remote_datasource.dart';
 import '../../domain/usecases/agency_usecases.dart';
 import '../providers/agency_context_provider.dart';
 import '../providers/agency_providers.dart';
@@ -34,12 +37,17 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController websiteController = TextEditingController();
+  final TextEditingController addressSearchController = TextEditingController();
   final TextEditingController streetNumberController = TextEditingController();
   final TextEditingController streetController = TextEditingController();
   final TextEditingController postalCodeController = TextEditingController();
   final TextEditingController cityController = TextEditingController();
   final TextEditingController regionController = TextEditingController();
   String? selectedCountry;
+  Timer? _addressDebounce;
+  List<AddressSuggestion> _addressSuggestions = const [];
+  bool _isAddressLoading = false;
+  String? _addressLookupError;
 
   // Step 3: Informations complémentaires
   final TextEditingController staffSizeController = TextEditingController();
@@ -76,11 +84,13 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
     emailController.dispose();
     phoneController.dispose();
     websiteController.dispose();
+    addressSearchController.dispose();
     streetNumberController.dispose();
     streetController.dispose();
     postalCodeController.dispose();
     cityController.dispose();
     regionController.dispose();
+    _addressDebounce?.cancel();
     staffSizeController.dispose();
     geographicAreaController.dispose();
     licenseNumberController.dispose();
@@ -222,6 +232,63 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
         );
       }
     }
+  }
+
+  void _onAddressQueryChanged(String value) {
+    _addressDebounce?.cancel();
+
+    final query = value.trim();
+    if (query.length < 3) {
+      setState(() {
+        _addressSuggestions = const [];
+        _addressLookupError = null;
+        _isAddressLoading = false;
+      });
+      return;
+    }
+
+    _addressDebounce = Timer(const Duration(milliseconds: 350), () async {
+      setState(() {
+        _isAddressLoading = true;
+        _addressLookupError = null;
+      });
+
+      try {
+        final datasource = ref.read(addressLookupDatasourceProvider);
+        final suggestions = await datasource.autocomplete(query);
+        if (!mounted || addressSearchController.text.trim() != query) return;
+
+        setState(() {
+          _addressSuggestions = suggestions;
+          _isAddressLoading = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _addressSuggestions = const [];
+          _isAddressLoading = false;
+          _addressLookupError =
+              'Impossible de recuperer les suggestions d\'adresse';
+        });
+      }
+    });
+  }
+
+  void _applyAddressSuggestion(AddressSuggestion suggestion) {
+    addressSearchController.text = suggestion.label;
+    streetNumberController.text = suggestion.streetNumber ?? '';
+    streetController.text = suggestion.street ?? '';
+    postalCodeController.text = suggestion.postalCode ?? '';
+    cityController.text = suggestion.city ?? '';
+    regionController.text = suggestion.region ?? '';
+
+    setState(() {
+      selectedCountry = suggestion.country.isNotEmpty
+          ? suggestion.country
+          : 'France';
+      _addressSuggestions = const [];
+      _addressLookupError = null;
+    });
   }
 
   void _showSuccessDialog(BuildContext context, Agency createdAgency) {
@@ -571,6 +638,57 @@ class _AgencyCreatePageState extends ConsumerState<AgencyCreatePage> {
           ),
           const SizedBox(height: 24),
           Text('Adresse', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: addressSearchController,
+            onChanged: _onAddressQueryChanged,
+            decoration: InputDecoration(
+              labelText: 'Recherche adresse (BAN)',
+              hintText: 'Ex: 12 rue de la Paix, Paris',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _isAddressLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+          if (_addressLookupError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _addressLookupError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          if (_addressSuggestions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              constraints: const BoxConstraints(maxHeight: 220),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: _addressSuggestions.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final suggestion = _addressSuggestions[index];
+                  return ListTile(
+                    dense: true,
+                    title: Text(suggestion.label),
+                    trailing: const Icon(Icons.north_west, size: 18),
+                    onTap: () => _applyAddressSuggestion(suggestion),
+                  );
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [

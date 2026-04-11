@@ -6,6 +6,7 @@ import '../../../../core/services/dio_service.dart';
 import '../../../../core/cache/cache_config.dart';
 import '../../../../core/pagination/pagination_models.dart';
 import '../../data/agency_remote_datasource.dart';
+import '../../data/address_lookup_remote_datasource.dart';
 import '../../data/agency_repository_impl.dart';
 import '../../data/datasources/agency_paginated_datasource.dart';
 import '../../domain/entities/address.dart' as agency_address;
@@ -20,6 +21,11 @@ import '../../../user/domain/usecases/get_agency_users_usecase.dart';
 final agencyDatasourceProvider = Provider((ref) {
   final dio = getIt<DioService>().client;
   return AgencyRemoteDatasource(dio);
+});
+
+final addressLookupDatasourceProvider = Provider((ref) {
+  final dio = getIt<DioService>().client;
+  return AddressLookupRemoteDatasource(dio);
 });
 
 final agencyRepositoryProvider = Provider((ref) {

@@ -22,6 +22,7 @@ const router = createRouter({
         { path: 'donations', name: 'donations', component: () => import('@/views/DonationsView.vue') },
         { path: 'documents', name: 'documents', component: () => import('@/views/DocumentsView.vue') },
         { path: 'monitoring', name: 'monitoring', component: () => import('@/views/MonitoringView.vue') },
+        { path: 'address-ops', name: 'address-ops', component: () => import('@/views/AddressOpsView.vue') },
         { path: 'logs', name: 'logs', component: () => import('@/views/LogsView.vue') },
       ],
     },

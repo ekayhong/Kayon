@@ -130,6 +130,39 @@ builder.Services.AddScoped<IAltchaService, AltchaService>();
 builder.Services.AddScoped<IImageOptimizationService, ImageOptimizationService>();
 builder.Services.AddScoped<IDemembrementBaremeProvider, DemembrementBaremeProvider>();
 builder.Services.AddScoped<IDemembrementCalculator, DemembrementCalculator>();
+builder.Services.AddScoped<IAddressLookupService, AddressLookupService>();
+builder.Services.AddSingleton<IAddressLookupMetrics, AddressLookupMetrics>();
+builder.Services.AddSingleton<IAddressLookupRuntimeConfig, AddressLookupRuntimeConfig>();
+
+builder.Services.AddHttpClient<BanAddressProvider>(client =>
+{
+    client.BaseAddress = new Uri("https://api-adresse.data.gouv.fr/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+
+builder.Services.AddHttpClient<NominatimAddressProvider>(client =>
+{
+    client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("KayonAddressLookup/1.0");
+});
+
+builder.Services.AddScoped<IAddressProvider>(serviceProvider =>
+{
+    var metrics = serviceProvider.GetRequiredService<IAddressLookupMetrics>();
+    var runtimeConfig = serviceProvider.GetRequiredService<IAddressLookupRuntimeConfig>();
+    var providers = new List<IAddressProvider>
+    {
+        new InstrumentedAddressProvider(
+            serviceProvider.GetRequiredService<BanAddressProvider>(),
+            metrics),
+        new InstrumentedAddressProvider(
+            serviceProvider.GetRequiredService<NominatimAddressProvider>(),
+            metrics)
+    };
+
+    return new CompositeAddressProvider(providers, runtimeConfig);
+});
 
 // Service d'envoi d'email SMTP (doit être enregistré avant toute création de scope)
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();

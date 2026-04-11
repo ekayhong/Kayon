@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../../../core/services/token_service.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../shared/widgets/image_picker_widget.dart';
+import '../../data/address_lookup_remote_datasource.dart';
 import '../../domain/entities/address.dart';
 import '../providers/agency_providers.dart';
 
@@ -28,6 +30,17 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
   late TextEditingController _emailController;
   late TextEditingController _phoneController;
   late TextEditingController _websiteController;
+  late TextEditingController _addressSearchController;
+  late TextEditingController _streetNumberController;
+  late TextEditingController _streetController;
+  late TextEditingController _postalCodeController;
+  late TextEditingController _cityController;
+  late TextEditingController _regionController;
+  String? _selectedCountry;
+  Timer? _addressDebounce;
+  List<AddressSuggestion> _addressSuggestions = const [];
+  bool _isAddressLoading = false;
+  String? _addressLookupError;
 
   File? _logoFile;
   Uint8List? _logoBytes;
@@ -44,6 +57,21 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
     _emailController = TextEditingController(text: widget.agency.email);
     _phoneController = TextEditingController(text: widget.agency.phone);
     _websiteController = TextEditingController(text: widget.agency.website);
+    _addressSearchController = TextEditingController();
+    _streetNumberController = TextEditingController(
+      text: widget.agency.address.streetNumber,
+    );
+    _streetController = TextEditingController(
+      text: widget.agency.address.street,
+    );
+    _postalCodeController = TextEditingController(
+      text: widget.agency.address.postalCode,
+    );
+    _cityController = TextEditingController(text: widget.agency.address.city);
+    _regionController = TextEditingController(
+      text: widget.agency.address.region,
+    );
+    _selectedCountry = widget.agency.address.country ?? 'France';
     _currentLogoUrl = widget.agency.logoUrl;
   }
 
@@ -53,7 +81,71 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
     _emailController.dispose();
     _phoneController.dispose();
     _websiteController.dispose();
+    _addressSearchController.dispose();
+    _streetNumberController.dispose();
+    _streetController.dispose();
+    _postalCodeController.dispose();
+    _cityController.dispose();
+    _regionController.dispose();
+    _addressDebounce?.cancel();
     super.dispose();
+  }
+
+  void _onAddressQueryChanged(String value) {
+    _addressDebounce?.cancel();
+
+    final query = value.trim();
+    if (query.length < 3) {
+      setState(() {
+        _addressSuggestions = const [];
+        _addressLookupError = null;
+        _isAddressLoading = false;
+      });
+      return;
+    }
+
+    _addressDebounce = Timer(const Duration(milliseconds: 350), () async {
+      setState(() {
+        _isAddressLoading = true;
+        _addressLookupError = null;
+      });
+
+      try {
+        final datasource = ref.read(addressLookupDatasourceProvider);
+        final suggestions = await datasource.autocomplete(query);
+        if (!mounted || _addressSearchController.text.trim() != query) return;
+
+        setState(() {
+          _addressSuggestions = suggestions;
+          _isAddressLoading = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _addressSuggestions = const [];
+          _isAddressLoading = false;
+          _addressLookupError =
+              'Impossible de recuperer les suggestions d\'adresse';
+        });
+      }
+    });
+  }
+
+  void _applyAddressSuggestion(AddressSuggestion suggestion) {
+    _addressSearchController.text = suggestion.label;
+    _streetNumberController.text = suggestion.streetNumber ?? '';
+    _streetController.text = suggestion.street ?? '';
+    _postalCodeController.text = suggestion.postalCode ?? '';
+    _cityController.text = suggestion.city ?? '';
+    _regionController.text = suggestion.region ?? '';
+
+    setState(() {
+      _selectedCountry = suggestion.country.isNotEmpty
+          ? suggestion.country
+          : 'France';
+      _addressSuggestions = const [];
+      _addressLookupError = null;
+    });
   }
 
   Future<void> _pickLogo() async {
@@ -269,7 +361,24 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
         legalName: _legalNameController.text.trim(),
         email: _emailController.text.trim(),
         phone: _phoneController.text.trim(),
-        address: widget.agency.address,
+        address: Address(
+          streetNumber: _streetNumberController.text.trim().isEmpty
+              ? null
+              : _streetNumberController.text.trim(),
+          street: _streetController.text.trim().isEmpty
+              ? null
+              : _streetController.text.trim(),
+          postalCode: _postalCodeController.text.trim().isEmpty
+              ? null
+              : _postalCodeController.text.trim(),
+          city: _cityController.text.trim().isEmpty
+              ? null
+              : _cityController.text.trim(),
+          region: _regionController.text.trim().isEmpty
+              ? null
+              : _regionController.text.trim(),
+          country: _selectedCountry,
+        ),
         adminId: widget.agency.adminId,
         adminFirstName: widget.agency.adminFirstName,
         adminLastName: widget.agency.adminLastName,
@@ -444,6 +553,136 @@ class _AgencyEditPageState extends ConsumerState<AgencyEditPage> {
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.url,
+            ),
+
+            const SizedBox(height: 24),
+            Text('Adresse', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _addressSearchController,
+              onChanged: _onAddressQueryChanged,
+              decoration: InputDecoration(
+                labelText: 'Recherche adresse (BAN)',
+                hintText: 'Ex: 12 rue de la Paix, Paris',
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _isAddressLoading
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+            if (_addressLookupError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _addressLookupError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            if (_addressSuggestions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                constraints: const BoxConstraints(maxHeight: 220),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _addressSuggestions.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final suggestion = _addressSuggestions[index];
+                    return ListTile(
+                      dense: true,
+                      title: Text(suggestion.label),
+                      trailing: const Icon(Icons.north_west, size: 18),
+                      onTap: () => _applyAddressSuggestion(suggestion),
+                    );
+                  },
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  flex: 1,
+                  child: TextFormField(
+                    controller: _streetNumberController,
+                    decoration: const InputDecoration(
+                      labelText: 'N°',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: TextFormField(
+                    controller: _streetController,
+                    decoration: const InputDecoration(
+                      labelText: 'Rue',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _postalCodeController,
+                    decoration: const InputDecoration(
+                      labelText: 'Code postal',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: TextFormField(
+                    controller: _cityController,
+                    decoration: const InputDecoration(
+                      labelText: 'Ville',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _regionController,
+              decoration: const InputDecoration(
+                labelText: 'Région',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedCountry,
+              items: const ['France', 'Belgique', 'Suisse', 'Canada']
+                  .map(
+                    (country) =>
+                        DropdownMenuItem(value: country, child: Text(country)),
+                  )
+                  .toList(),
+              onChanged: (value) => setState(() => _selectedCountry = value),
+              decoration: const InputDecoration(
+                labelText: 'Pays',
+                border: OutlineInputBorder(),
+              ),
             ),
 
             if (_errorMessage != null) ...[

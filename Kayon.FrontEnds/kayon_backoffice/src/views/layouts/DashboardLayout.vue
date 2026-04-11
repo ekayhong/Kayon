@@ -18,6 +18,7 @@ const navItems = [
   { to: '/donations', name: 'donations', label: 'Dons', icon: '◈' },
   { to: '/documents', name: 'documents', label: 'Documents', icon: '◧' },
   { to: '/monitoring', name: 'monitoring', label: 'Monitoring', icon: '⬡' },
+  { to: '/address-ops', name: 'address-ops', label: 'Address Ops', icon: '⌖' },
   { to: '/logs', name: 'logs', label: 'Logs', icon: '≡' },
 ]
 
