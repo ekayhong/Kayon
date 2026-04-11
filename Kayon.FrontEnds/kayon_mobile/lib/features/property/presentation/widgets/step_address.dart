@@ -6,6 +6,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/services/dio_service.dart';
 
 class StepAddress extends StatefulWidget {
+  final TextEditingController streetNumberController;
   final TextEditingController streetController;
   final TextEditingController postalCodeController;
   final TextEditingController cityController;
@@ -17,6 +18,7 @@ class StepAddress extends StatefulWidget {
 
   const StepAddress({
     super.key,
+    required this.streetNumberController,
     required this.streetController,
     required this.postalCodeController,
     required this.cityController,
@@ -87,10 +89,8 @@ class _StepAddressState extends State<StepAddress> {
 
   void _applySuggestion(AddressSuggestion suggestion) {
     _searchController.text = suggestion.label;
-    widget.streetController.text = [
-      suggestion.streetNumber,
-      suggestion.street,
-    ].where((p) => p != null && p.trim().isNotEmpty).join(' ');
+    widget.streetNumberController.text = suggestion.streetNumber ?? '';
+    widget.streetController.text = suggestion.street ?? '';
     widget.postalCodeController.text = suggestion.postalCode ?? '';
     widget.cityController.text = suggestion.city ?? '';
     widget.countryController.text = suggestion.country.isNotEmpty
@@ -154,7 +154,7 @@ class _StepAddressState extends State<StepAddress> {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: _suggestions.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
+                separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, index) {
                   final suggestion = _suggestions[index];
                   return ListTile(
@@ -169,11 +169,20 @@ class _StepAddressState extends State<StepAddress> {
           ],
           const SizedBox(height: 16),
           TextFormField(
+            controller: widget.streetNumberController,
+            decoration: const InputDecoration(
+              labelText: 'N°',
+              border: OutlineInputBorder(),
+              hintText: '12 bis',
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
             controller: widget.streetController,
             decoration: const InputDecoration(
               labelText: 'Rue',
               border: OutlineInputBorder(),
-              hintText: '123 Rue de la Paix',
+              hintText: 'Rue de la Paix',
             ),
           ),
           const SizedBox(height: 16),

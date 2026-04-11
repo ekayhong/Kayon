@@ -8,6 +8,7 @@ import '../../../shared/widgets/property_reference_badge.dart';
 import 'widgets/property_stepper_widget.dart';
 import 'widgets/property_photos_widget.dart';
 import 'providers/property_workflow_provider.dart';
+import 'widgets/property_address_utils.dart';
 
 class PropertyCreatePage extends ConsumerStatefulWidget {
   const PropertyCreatePage({super.key});
@@ -258,6 +259,7 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
   bool isCarrezLaw = false;
 
   // Form controllers - Step 3: Adresse
+  final TextEditingController streetNumberController = TextEditingController();
   final TextEditingController streetController = TextEditingController();
   final TextEditingController postalCodeController = TextEditingController();
   final TextEditingController cityController = TextEditingController();
@@ -413,6 +415,7 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
     nominationTypeController.dispose();
     energyCostMinMaxController.dispose();
     energyReferenceYearController.dispose();
+    streetNumberController.dispose();
     streetController.dispose();
     postalCodeController.dispose();
     cityController.dispose();
@@ -865,7 +868,10 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
             : null,
         demembrement: _buildDemembrementDetails(),
         address: PropertyAddress(
-          street: streetController.text.isEmpty ? null : streetController.text,
+          street: composeStreetAddress(
+            streetNumber: streetNumberController.text,
+            street: streetController.text,
+          ),
           postalCode: postalCodeController.text.isEmpty
               ? null
               : postalCodeController.text,
@@ -1349,6 +1355,7 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
                   showFloorField: workflow.showFloorField,
                   showRoomFields: workflow.showRoomFields,
                   showLandAreaField: workflow.showLandAreaField,
+                  streetNumberController: streetNumberController,
                   streetController: streetController,
                   postalCodeController: postalCodeController,
                   cityController: cityController,

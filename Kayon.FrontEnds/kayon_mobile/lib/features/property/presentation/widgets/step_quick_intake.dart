@@ -10,8 +10,6 @@ class StepQuickIntake extends StatelessWidget {
     super.key,
     required this.titleController,
     required this.priceController,
-    required this.cityController,
-    required this.postalCodeController,
     required this.livingAreaController,
     required this.roomsCountController,
     required this.isEditing,
@@ -25,8 +23,6 @@ class StepQuickIntake extends StatelessWidget {
 
   final TextEditingController titleController;
   final TextEditingController priceController;
-  final TextEditingController cityController;
-  final TextEditingController postalCodeController;
   final TextEditingController livingAreaController;
   final TextEditingController roomsCountController;
   final bool isEditing;
@@ -153,44 +149,6 @@ class StepQuickIntake extends StatelessWidget {
               }
               return null;
             },
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: postalCodeController,
-                  decoration: const InputDecoration(
-                    labelText: 'Code postal *',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Code postal obligatoire';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: TextFormField(
-                  controller: cityController,
-                  decoration: const InputDecoration(
-                    labelText: 'Ville *',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Ville obligatoire';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-            ],
           ),
           const SizedBox(height: 12),
           Row(
