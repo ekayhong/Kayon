@@ -132,13 +132,28 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+var allowedCorsOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>();
+
+if (allowedCorsOrigins == null || allowedCorsOrigins.Length == 0)
+{
+    allowedCorsOrigins = new[]
+    {
+        "https://app.kayon.fr",
+        "http://localhost:3000",
+        "http://localhost:5173"
+    };
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FlutterPolicy", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins(allowedCorsOrigins)
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
 
