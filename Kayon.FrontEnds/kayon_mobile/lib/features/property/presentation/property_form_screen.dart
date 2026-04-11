@@ -1427,6 +1427,25 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     return value.toIso8601String().split('T').first;
   }
 
+  List<PropertyFormStepId> _orderedVisibleSteps(
+    List<PropertyFormStepId> visibleSteps, {
+    required bool isEditing,
+  }) {
+    if (!isEditing || visibleSteps.length < 2) {
+      return visibleSteps;
+    }
+
+    final reordered = List<PropertyFormStepId>.from(visibleSteps);
+    reordered.remove(PropertyFormStepId.address);
+
+    final insertIndex = reordered.contains(PropertyFormStepId.quickIntake)
+        ? 1
+        : 0;
+    reordered.insert(insertIndex, PropertyFormStepId.address);
+
+    return reordered;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width > 900;
@@ -1445,8 +1464,12 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
         livingArea: double.tryParse(livingAreaController.text),
       ),
     );
+    final visibleSteps = _orderedVisibleSteps(
+      workflow.visibleSteps,
+      isEditing: isEditing,
+    );
 
-    final totalSteps = workflow.visibleSteps.length;
+    final totalSteps = visibleSteps.length;
     final safeStep = _step >= totalSteps ? totalSteps - 1 : _step;
     if (_step != safeStep) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1531,7 +1554,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                       isSaving || (currentAgencyId == null && !isEditing),
                   isEditing: isEditing,
                   selectedAgencyId: selectedAgencyId,
-                  onNextStep: () => _nextStep(workflow.visibleSteps),
+                  onNextStep: () => _nextStep(visibleSteps),
                   onStepCancel: _prevStep,
                   onSubmit: _saveProperty,
                   onStepTapped: (step) {
@@ -1539,7 +1562,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                       setState(() => _step = step);
                     }
                   },
-                  visibleSteps: workflow.visibleSteps,
+                  visibleSteps: visibleSteps,
                   workflowHints: workflow.hints,
                   notaryFeesMin: workflow.notaryFeesMin,
                   notaryFeesMax: workflow.notaryFeesMax,
