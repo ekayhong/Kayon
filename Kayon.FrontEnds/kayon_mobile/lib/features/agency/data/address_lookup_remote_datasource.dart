@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../../../shared/utils/address_utils.dart';
 
 class AddressSuggestion {
   final String label;
@@ -34,10 +35,45 @@ class AddressSuggestion {
       return double.tryParse(value.toString());
     }
 
+    String? normalizeStreetNumber(String? streetNumber, String? street) {
+      final parsedStreet = splitStreetAddress(street);
+      final trimmedStreetNumber = streetNumber?.trim();
+
+      if (parsedStreet.streetNumber.isNotEmpty) {
+        return parsedStreet.streetNumber;
+      }
+
+      if (trimmedStreetNumber != null && trimmedStreetNumber.isNotEmpty) {
+        return trimmedStreetNumber;
+      }
+
+      return null;
+    }
+
+    String? normalizeStreet(String? street) {
+      final parsedStreet = splitStreetAddress(street);
+      if (parsedStreet.street.isNotEmpty) {
+        return parsedStreet.street;
+      }
+
+      final trimmedStreet = street?.trim();
+      if (trimmedStreet == null || trimmedStreet.isEmpty) {
+        return null;
+      }
+
+      return trimmedStreet;
+    }
+
+    final normalizedStreetNumber = normalizeStreetNumber(
+      json['streetNumber'] as String?,
+      json['street'] as String?,
+    );
+    final normalizedStreet = normalizeStreet(json['street'] as String?);
+
     return AddressSuggestion(
       label: (json['label'] as String?) ?? '',
-      streetNumber: json['streetNumber'] as String?,
-      street: json['street'] as String?,
+      streetNumber: normalizedStreetNumber,
+      street: normalizedStreet,
       postalCode: json['postalCode'] as String?,
       city: json['city'] as String?,
       cityCode: json['cityCode'] as String?,
