@@ -33,6 +33,8 @@ builder.Services.Configure<MongoDbSettings>(
 builder.Services.Configure<StripeSettings>(
     builder.Configuration.GetSection("StripeSettings"));
 
+ValidateStripeProductionConfiguration(builder.Configuration, builder.Environment);
+
 builder.Services.Configure<NotificationSettings>(
     builder.Configuration.GetSection("NotificationSettings"));
 
@@ -178,3 +180,29 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 });
 
 app.Run();
+
+static void ValidateStripeProductionConfiguration(IConfiguration configuration, IWebHostEnvironment environment)
+{
+    if (!environment.IsProduction())
+    {
+        return;
+    }
+
+    var stripeSettings = configuration.GetSection("StripeSettings").Get<StripeSettings>() ?? new StripeSettings();
+
+    if (string.IsNullOrWhiteSpace(stripeSettings.ApiKey))
+    {
+        throw new InvalidOperationException("StripeSettings:ApiKey is required in production.");
+    }
+
+    if (stripeSettings.ApiKey.StartsWith("sk_test_", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException("Refusing to start in production with a Stripe test secret key (sk_test). Configure a live key (sk_live). ");
+    }
+
+    if (!stripeSettings.SuccessUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+        !stripeSettings.CancelUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException("Stripe success/cancel URLs must use HTTPS in production.");
+    }
+}

@@ -26,6 +26,18 @@ $PARAMS         = Join-Path $SCRIPT_DIR "main.bicepparam"
 $TIMESTAMP      = Get-Date -Format "yyyyMMdd-HHmmss"
 $DEPLOYMENT_NAME = "kayon-infra-$TIMESTAMP"
 
+if (-not (Test-Path $PARAMS)) {
+    throw "Fichier de paramètres introuvable: $PARAMS"
+}
+
+$paramsContent = Get-Content -Path $PARAMS -Raw
+$isProd = $paramsContent -match "(?im)^\s*param\s+env\s*=\s*'prod'\s*$"
+$usesStripeTestKey = $paramsContent -match "(?im)^\s*param\s+stripeApiKey\s*=\s*'sk_test_"
+
+if ($isProd -and $usesStripeTestKey) {
+    throw "Refus du déploiement: env=prod avec Stripe test key (sk_test_) détectée dans main.bicepparam."
+}
+
 if ($WhatIf) {
     Write-Host "=== MODE DRY-RUN (what-if) ===" -ForegroundColor Cyan
 }

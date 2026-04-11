@@ -19,6 +19,17 @@ LOCATION="westeurope"
 TEMPLATE="infra/main.bicep"
 PARAMS="infra/main.bicepparam"
 
+if [[ ! -f "$PARAMS" ]]; then
+  echo "Fichier de paramètres introuvable: $PARAMS"
+  exit 1
+fi
+
+if grep -Eq "^[[:space:]]*param[[:space:]]+env[[:space:]]*=[[:space:]]*'prod'[[:space:]]*$" "$PARAMS" && \
+   grep -Eq "^[[:space:]]*param[[:space:]]+stripeApiKey[[:space:]]*=[[:space:]]*'sk_test_" "$PARAMS"; then
+  echo "Refus du déploiement: env=prod avec Stripe test key (sk_test_) détectée dans main.bicepparam."
+  exit 1
+fi
+
 # Dry-run si --what-if passé en argument
 WHAT_IF=""
 if [[ "$1" == "--what-if" ]]; then
