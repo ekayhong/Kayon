@@ -75,9 +75,9 @@ class PropertyWorkflowEngine {
 
     final visibleSteps = <PropertyFormStepId>[
       PropertyFormStepId.quickIntake,
+      PropertyFormStepId.address,
       PropertyFormStepId.general,
       PropertyFormStepId.characteristics,
-      PropertyFormStepId.address,
       PropertyFormStepId.rooms,
       PropertyFormStepId.photos,
     ];
