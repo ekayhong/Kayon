@@ -241,9 +241,21 @@ public class StripeService
 
     private void LogStripeSettings(string context)
     {
-        var apiKey = _settings.ApiKey;
-        var webhookSecret = _settings.WebhookSecret;
+        var apiKey = Redact(_settings.ApiKey);
+        var webhookSecret = Redact(_settings.WebhookSecret);
 
         _logger.LogWarning($"Stripe settings ({context}) apiKey={apiKey} webhookSecret={webhookSecret}");
+    }
+
+    private static string Redact(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "<empty>";
+        }
+
+        return value.Length <= 8
+            ? "***"
+            : $"{value[..4]}***{value[^4..]}";
     }
 }
