@@ -33,9 +33,7 @@ class AgencyCardWidget extends ConsumerWidget {
 
         String compactAgencyTitle() {
           if (selectedAgency == null) {
-            return allAgencyCodes.isNotEmpty
-                ? allAgencyCodes.join(' · ')
-                : 'Toutes les agences';
+            return 'Toutes les agences';
           }
 
           return selectedAgency.legalName;
@@ -44,7 +42,7 @@ class AgencyCardWidget extends ConsumerWidget {
         String compactAgencySubtitle() {
           if (selectedAgency == null) {
             return allAgencyCodes.isNotEmpty
-                ? 'Codes: ${allAgencyCodes.join(', ')}'
+                ? allAgencyCodes.join(', ')
                 : 'Toutes les agences sélectionnées';
           }
 
@@ -160,9 +158,7 @@ class AgencyCardWidget extends ConsumerWidget {
                             children: [
                               Text(
                                 selectedAgency == null
-                                    ? (allAgencyCodes.isNotEmpty
-                                          ? allAgencyCodes.join(' · ')
-                                          : 'Toutes les agences')
+                                    ? 'Toutes les agences'
                                     : canChangeAgency
                                     ? 'Changer d\'agence'
                                     : 'Agence unique',
