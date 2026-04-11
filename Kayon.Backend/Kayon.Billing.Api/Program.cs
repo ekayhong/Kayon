@@ -224,6 +224,16 @@ static void ValidateStripeProductionConfiguration(IConfiguration configuration, 
         throw new InvalidOperationException("StripeSettings:ApiKey is required in production.");
     }
 
+    if (stripeSettings.ApiKey.StartsWith("pk_", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException("StripeSettings:ApiKey must be a Stripe secret key (sk_live) in production. A publishable key (pk_) was provided.");
+    }
+
+    if (!stripeSettings.ApiKey.StartsWith("sk_", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException("StripeSettings:ApiKey must start with 'sk_' in production.");
+    }
+
     if (stripeSettings.ApiKey.StartsWith("sk_test_", StringComparison.OrdinalIgnoreCase))
     {
         throw new InvalidOperationException("Refusing to start in production with a Stripe test secret key (sk_test). Configure a live key (sk_live). ");
