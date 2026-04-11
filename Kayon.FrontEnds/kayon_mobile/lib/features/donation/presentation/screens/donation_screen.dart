@@ -26,9 +26,9 @@ class _DonationScreenState extends ConsumerState<DonationScreen> {
                 delegate: SliverChildListDelegate([
                   _buildHeader(context),
                   const SizedBox(height: 32),
-                  _buildWebsitePricingSection(context),
-                  const SizedBox(height: 24),
                   _buildQuickDonations(context, ref),
+                  const SizedBox(height: 24),
+                  _buildWebsitePricingSection(context),
                 ]),
               ),
             ),
