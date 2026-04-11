@@ -134,52 +134,52 @@ class AgencyCardWidget extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      // Bouton d'action contextuel
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: scheme.surface.withValues(alpha: 0.95),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: scheme.outlineVariant.withValues(
-                                alpha: 0.4,
-                              ),
+                      if (selectedAgency != null) ...[
+                        const SizedBox(height: 12),
+                        // Bouton d'action contextuel
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                selectedAgency == null
-                                    ? 'Toutes les agences'
-                                    : canChangeAgency
-                                    ? 'Changer d\'agence'
-                                    : 'Agence unique',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onSurface,
+                            decoration: BoxDecoration(
+                              color: scheme.surface.withValues(alpha: 0.95),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: scheme.outlineVariant.withValues(
+                                  alpha: 0.4,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                canChangeAgency
-                                    ? Icons.chevron_right
-                                    : Icons.lock_outline_rounded,
-                                size: 16,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ],
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  canChangeAgency
+                                      ? 'Changer d\'agence'
+                                      : 'Agence unique',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  canChangeAgency
+                                      ? Icons.chevron_right
+                                      : Icons.lock_outline_rounded,
+                                  size: 16,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
