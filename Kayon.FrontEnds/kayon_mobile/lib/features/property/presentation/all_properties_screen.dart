@@ -150,6 +150,7 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
                               context,
                               totalCount,
                               ref,
+                              isDesktop && selectedPropertyId != null,
                             ),
                     ),
                   ],
@@ -712,6 +713,7 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
     BuildContext context,
     int totalCount,
     WidgetRef ref,
+    bool isQuickPreviewVisible,
   ) {
     return NotificationListener<ScrollNotification>(
       onNotification: (ScrollNotification scrollInfo) {
@@ -724,6 +726,7 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
       child: PropertyDataTableView(
         properties: properties.cast(),
         totalCount: totalCount,
+        enableHorizontalScroll: isQuickPreviewVisible,
         onPropertyTap: (property) {
           final isDesktop = MediaQuery.of(context).size.width > 900;
           if (isDesktop) {

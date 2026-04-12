@@ -30,6 +30,7 @@ class SmoothScrollBehavior extends MaterialScrollBehavior {
 class PropertyDataTableView extends ConsumerStatefulWidget {
   final List<PropertyListItem> properties;
   final int? totalCount;
+  final bool enableHorizontalScroll;
   final Function(PropertyListItem)? onPropertyTap;
   final Function(Set<String>)? onSelectionChanged;
   final Future<List<PropertyListItem>> Function(int pageIndex)? onLoadMore;
@@ -41,6 +42,7 @@ class PropertyDataTableView extends ConsumerStatefulWidget {
     super.key,
     required this.properties,
     this.totalCount,
+    this.enableHorizontalScroll = false,
     this.onPropertyTap,
     this.onSelectionChanged,
     this.onLoadMore,
@@ -61,8 +63,10 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
   Map<String, String> _agencyBrandColorsById = const <String, String>{};
   final DataGridController _dataGridController = DataGridController();
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _horizontalScrollController = ScrollController();
   bool _isInitialized = false;
   bool _showScrollToTop = false;
+  bool _showHorizontalScrollHint = true;
 
   // Filtres de colonnes
   final Map<String, dynamic> _columnFilters = <String, dynamic>{};
@@ -182,6 +186,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
 
     // Écouter le scroll pour afficher/masquer le bouton "Retour en haut"
     _scrollController.addListener(_onScroll);
+    _horizontalScrollController.addListener(_onHorizontalScroll);
   }
 
   void _onScroll() {
@@ -202,6 +207,17 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeOutCubic,
       );
+    }
+  }
+
+  void _onHorizontalScroll() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final shouldShowHint = _horizontalScrollController.offset <= 8;
+    if (shouldShowHint != _showHorizontalScrollHint) {
+      setState(() => _showHorizontalScrollHint = shouldShowHint);
     }
   }
 
@@ -1481,6 +1497,15 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       // Réappliquer les filtres sur les nouvelles données
       _applyFilters();
     }
+
+    if (!oldWidget.enableHorizontalScroll && widget.enableHorizontalScroll) {
+      if (_horizontalScrollController.hasClients) {
+        _horizontalScrollController.jumpTo(0);
+      }
+      if (!_showHorizontalScrollHint) {
+        setState(() => _showHorizontalScrollHint = true);
+      }
+    }
   }
 
   @override
@@ -1530,6 +1555,14 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
   }
 
   Widget _buildDesktopGrid() {
+    final visibleColumns = _columnOrder
+        .where((columnName) => _visibleColumns[columnName] ?? false)
+        .toList(growable: false);
+    final columnsWidth = visibleColumns.fold<double>(
+      50,
+      (sum, columnName) => sum + (_columnMetadata[columnName]?.width ?? 120),
+    );
+
     return Column(
       children: [
         _buildToolbar(),
@@ -1579,56 +1612,122 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                       }
                       return false;
                     },
-                    child: SfDataGrid(
-                      source: _dataSource!,
-                      controller: _dataGridController,
-                      columns: _buildColumns(),
-                      rowHeight: 56,
-                      headerRowHeight: 48,
-                      columnWidthMode: ColumnWidthMode.none,
-                      allowColumnsResizing: true,
-                      columnResizeMode: ColumnResizeMode.onResize,
-                      onColumnResizeUpdate: (ColumnResizeUpdateDetails details) {
-                        // Bloquer le redimensionnement de la colonne actions
-                        if (details.column.columnName == 'actions') {
-                          return false;
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final minTableWidth = columnsWidth + 16;
+                        final table = SizedBox(
+                          width: widget.enableHorizontalScroll
+                              ? (constraints.maxWidth > minTableWidth
+                                    ? constraints.maxWidth
+                                    : minTableWidth)
+                              : constraints.maxWidth,
+                          child: SfDataGrid(
+                            source: _dataSource!,
+                            controller: _dataGridController,
+                            columns: _buildColumns(),
+                            rowHeight: 56,
+                            headerRowHeight: 48,
+                            columnWidthMode: ColumnWidthMode.none,
+                            allowColumnsResizing: true,
+                            columnResizeMode: ColumnResizeMode.onResize,
+                            onColumnResizeUpdate: (ColumnResizeUpdateDetails details) {
+                              // Bloquer le redimensionnement de la colonne actions
+                              if (details.column.columnName == 'actions') {
+                                return false;
+                              }
+
+                              // Mettre à jour la largeur de la colonne dans les métadonnées
+                              setState(() {
+                                if (_columnMetadata.containsKey(
+                                  details.column.columnName,
+                                )) {
+                                  final oldMetadata =
+                                      _columnMetadata[details
+                                          .column
+                                          .columnName]!;
+                                  _columnMetadata[details.column.columnName] =
+                                      ColumnMetadata(
+                                        oldMetadata.title,
+                                        details.width,
+                                        oldMetadata.alignment,
+                                        oldMetadata.filterable,
+                                      );
+                                }
+                              });
+                              _saveTablePreferences();
+                              return true;
+                            },
+                            allowSorting: false,
+                            allowFiltering: false,
+                            shrinkWrapRows: false,
+                            onCellTap: (DataGridCellTapDetails details) {
+                              if (details.rowColumnIndex.rowIndex > 0 &&
+                                  details.rowColumnIndex.columnIndex != 0) {
+                                final index =
+                                    details.rowColumnIndex.rowIndex - 1;
+                                if (index < _dataSource!.properties.length) {
+                                  final property =
+                                      _dataSource!.properties[index];
+                                  widget.onPropertyTap?.call(property);
+                                }
+                              }
+                            },
+                            gridLinesVisibility: GridLinesVisibility.horizontal,
+                            headerGridLinesVisibility:
+                                GridLinesVisibility.horizontal,
+                            selectionMode: SelectionMode.single,
+                          ),
+                        );
+
+                        final hasHorizontalOverflow =
+                            widget.enableHorizontalScroll &&
+                            minTableWidth > constraints.maxWidth;
+
+                        if (!hasHorizontalOverflow) {
+                          return table;
                         }
 
-                        // Mettre à jour la largeur de la colonne dans les métadonnées
-                        setState(() {
-                          if (_columnMetadata.containsKey(
-                            details.column.columnName,
-                          )) {
-                            final oldMetadata =
-                                _columnMetadata[details.column.columnName]!;
-                            _columnMetadata[details.column.columnName] =
-                                ColumnMetadata(
-                                  oldMetadata.title,
-                                  details.width,
-                                  oldMetadata.alignment,
-                                  oldMetadata.filterable,
-                                );
-                          }
-                        });
-                        _saveTablePreferences();
-                        return true;
+                        return Stack(
+                          children: [
+                            SingleChildScrollView(
+                              controller: _horizontalScrollController,
+                              scrollDirection: Axis.horizontal,
+                              child: table,
+                            ),
+                            if (_showHorizontalScrollHint)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    width: 34,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        colors: [
+                                          Theme.of(context).colorScheme.surface
+                                              .withValues(alpha: 0.0),
+                                          Theme.of(context).colorScheme.surface
+                                              .withValues(alpha: 0.92),
+                                        ],
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 18,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                            .withValues(alpha: 0.75),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
                       },
-                      allowSorting: false,
-                      allowFiltering: false,
-                      shrinkWrapRows: false,
-                      onCellTap: (DataGridCellTapDetails details) {
-                        if (details.rowColumnIndex.rowIndex > 0 &&
-                            details.rowColumnIndex.columnIndex != 0) {
-                          final index = details.rowColumnIndex.rowIndex - 1;
-                          if (index < _dataSource!.properties.length) {
-                            final property = _dataSource!.properties[index];
-                            widget.onPropertyTap?.call(property);
-                          }
-                        }
-                      },
-                      gridLinesVisibility: GridLinesVisibility.horizontal,
-                      headerGridLinesVisibility: GridLinesVisibility.horizontal,
-                      selectionMode: SelectionMode.single,
                     ),
                   ),
                 ),
@@ -2382,6 +2481,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
   void dispose() {
     _dataGridController.dispose();
     _scrollController.dispose();
+    _horizontalScrollController.dispose();
     super.dispose();
   }
 }
