@@ -489,7 +489,7 @@ class PropertyStepperWidget extends StatelessWidget {
 
     final allSteps = <PropertyFormStepId, Step>{
       PropertyFormStepId.quickIntake: Step(
-        title: const Text('Saisie rapide'),
+        title: const Text('Démarrage'),
         content: Form(
           key: formKeyQuick,
           child: Column(
