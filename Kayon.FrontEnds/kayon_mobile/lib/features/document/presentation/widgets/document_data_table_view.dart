@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import 'package:intl/intl.dart';
@@ -25,6 +27,7 @@ class DocumentDataTableView extends ConsumerStatefulWidget {
 class _DocumentDataTableViewState extends ConsumerState<DocumentDataTableView> {
   final dateFormat = DateFormat('dd/MM/yyyy');
   late DocumentDataGridSource dataGridSource;
+  final ScrollController _horizontalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -56,6 +59,44 @@ class _DocumentDataTableViewState extends ConsumerState<DocumentDataTableView> {
     }
   }
 
+  void _scrollHorizontallyForward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels + step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _scrollHorizontallyBackward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels - step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 900;
@@ -65,29 +106,192 @@ class _DocumentDataTableViewState extends ConsumerState<DocumentDataTableView> {
       return _buildMobileList(context);
     }
 
+    final totalColumnsWidth =
+        _buildColumns().fold<double>(0, (sum, c) => sum + c.width) + 16;
+
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: SfDataGrid(
-        source: dataGridSource,
-        columnWidthMode: ColumnWidthMode.fill,
-        columns: _buildColumns(),
-        rowHeight: 48,
-        headerRowHeight: 48,
-        onCellTap: (DataGridCellTapDetails details) {
-          if (details.rowColumnIndex.rowIndex > 0) {
-            final templateId =
-                widget.templates[details.rowColumnIndex.rowIndex - 1].id;
-            widget.onTemplateSelected(templateId);
+      child: Listener(
+        onPointerSignal: (pointerSignal) {
+          if (pointerSignal is PointerScrollEvent) {
+            final dx = pointerSignal.scrollDelta.dx;
+            final dy = pointerSignal.scrollDelta.dy;
+            final isShiftPressed =
+                HardwareKeyboard.instance.logicalKeysPressed.contains(
+                  LogicalKeyboardKey.shiftLeft,
+                ) ||
+                HardwareKeyboard.instance.logicalKeysPressed.contains(
+                  LogicalKeyboardKey.shiftRight,
+                );
+
+            final canScrollHorizontally =
+                _horizontalScrollController.hasClients &&
+                _horizontalScrollController.position.maxScrollExtent > 0;
+            final shouldUseHorizontal =
+                canScrollHorizontally && (dx.abs() > 0.1 || isShiftPressed);
+
+            if (!shouldUseHorizontal) {
+              return;
+            }
+
+            final horizontalDelta = dx.abs() > 0.1 ? dx : dy;
+            final adjustedHorizontalDelta = horizontalDelta * 0.5;
+            final targetOffset =
+                (_horizontalScrollController.offset + adjustedHorizontalDelta)
+                    .clamp(
+                      0.0,
+                      _horizontalScrollController.position.maxScrollExtent,
+                    );
+
+            _horizontalScrollController.animateTo(
+              targetOffset,
+              duration: const Duration(milliseconds: 100),
+              curve: Curves.easeOutCubic,
+            );
           }
         },
-        gridLinesVisibility: GridLinesVisibility.horizontal,
-        headerGridLinesVisibility: GridLinesVisibility.horizontal,
-        selectionMode: SelectionMode.single,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final hasHorizontalOverflow =
+                totalColumnsWidth > constraints.maxWidth;
+            final horizontalOffset = _horizontalScrollController.hasClients
+                ? _horizontalScrollController.offset
+                : 0.0;
+            final maxHorizontalOffset = _horizontalScrollController.hasClients
+                ? _horizontalScrollController.position.maxScrollExtent
+                : 0.0;
+            final showLeftScrollHint =
+                hasHorizontalOverflow && horizontalOffset > 8;
+            final showRightScrollHint =
+                hasHorizontalOverflow &&
+                horizontalOffset < maxHorizontalOffset - 8;
+
+            final table = SizedBox(
+              width: hasHorizontalOverflow
+                  ? totalColumnsWidth
+                  : constraints.maxWidth,
+              child: SfDataGrid(
+                source: dataGridSource,
+                columnWidthMode: ColumnWidthMode.none,
+                columns: _buildColumns(),
+                rowHeight: 48,
+                headerRowHeight: 48,
+                onCellTap: (DataGridCellTapDetails details) {
+                  if (details.rowColumnIndex.rowIndex > 0) {
+                    final templateId = widget
+                        .templates[details.rowColumnIndex.rowIndex - 1]
+                        .id;
+                    widget.onTemplateSelected(templateId);
+                  }
+                },
+                gridLinesVisibility: GridLinesVisibility.horizontal,
+                headerGridLinesVisibility: GridLinesVisibility.horizontal,
+                selectionMode: SelectionMode.single,
+              ),
+            );
+
+            if (!hasHorizontalOverflow) {
+              return table;
+            }
+
+            return Stack(
+              children: [
+                SingleChildScrollView(
+                  controller: _horizontalScrollController,
+                  scrollDirection: Axis.horizontal,
+                  child: table,
+                ),
+                if (showLeftScrollHint)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _scrollHorizontallyBackward,
+                        child: Container(
+                          width: 34,
+                          height: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: [
+                                Theme.of(
+                                  context,
+                                ).colorScheme.surface.withValues(alpha: 0.92),
+                                Theme.of(
+                                  context,
+                                ).colorScheme.surface.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.chevron_left_rounded,
+                              size: 18,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant
+                                  .withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (showRightScrollHint)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _scrollHorizontallyForward,
+                        child: Container(
+                          width: 34,
+                          height: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: [
+                                Theme.of(
+                                  context,
+                                ).colorScheme.surface.withValues(alpha: 0.0),
+                                Theme.of(
+                                  context,
+                                ).colorScheme.surface.withValues(alpha: 0.92),
+                              ],
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant
+                                  .withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _horizontalScrollController.dispose();
+    super.dispose();
   }
 
   Widget _buildMobileList(BuildContext context) {
