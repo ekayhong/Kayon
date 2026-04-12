@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kayon_mobile/core/layout/screen_base.dart';
 import 'package:kayon_mobile/shared/widgets/logo_loader.dart';
@@ -19,6 +21,7 @@ class TransactionsMobileScreen extends ConsumerStatefulWidget {
 class _TransactionsMobileScreenState
     extends ConsumerState<TransactionsMobileScreen> {
   String? selectedStatut;
+  final ScrollController _kanbanHorizontalController = ScrollController();
   final List<String> statuts = [
     'Prospect',
     'Visite',
@@ -27,6 +30,63 @@ class _TransactionsMobileScreenState
     'Signature',
     'Archive',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _kanbanHorizontalController.addListener(_onKanbanHorizontalScroll);
+  }
+
+  void _onKanbanHorizontalScroll() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _scrollKanbanForward() {
+    if (!_kanbanHorizontalController.hasClients) {
+      return;
+    }
+
+    final position = _kanbanHorizontalController.position;
+    final step = (position.viewportDimension * 0.8).clamp(200.0, 360.0);
+    final targetOffset = (position.pixels + step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _kanbanHorizontalController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _scrollKanbanBackward() {
+    if (!_kanbanHorizontalController.hasClients) {
+      return;
+    }
+
+    final position = _kanbanHorizontalController.position;
+    final step = (position.viewportDimension * 0.8).clamp(200.0, 360.0);
+    final targetOffset = (position.pixels - step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _kanbanHorizontalController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _kanbanHorizontalController.removeListener(_onKanbanHorizontalScroll);
+    _kanbanHorizontalController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -364,103 +424,253 @@ class _TransactionsMobileScreenState
   }
 
   Widget _buildKanbanMini(List<Transaction> transactions) {
-    return ListView.builder(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.all(8),
-      itemCount: statuts.length,
-      itemBuilder: (context, index) {
-        final statut = statuts[index];
-        final statutTransactions = transactions
-            .where((t) => t.statutPipeline == statut)
-            .toList();
+    const laneWidth = 200.0;
+    const laneHorizontalMargin = 4.0;
+    final estimatedContentWidth =
+        statuts.length * (laneWidth + (laneHorizontalMargin * 2));
+    final viewportWidth = MediaQuery.of(context).size.width;
+    final hasHorizontalOverflow = estimatedContentWidth > viewportWidth;
 
-        return Container(
-          width: 200,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Row(
-                  children: [
-                    Text(
-                      statut,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '${statutTransactions.length}',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
+    final horizontalOffset = _kanbanHorizontalController.hasClients
+        ? _kanbanHorizontalController.offset
+        : 0.0;
+    final maxHorizontalOffset = _kanbanHorizontalController.hasClients
+        ? _kanbanHorizontalController.position.maxScrollExtent
+        : 0.0;
+    final showLeftScrollHint = hasHorizontalOverflow && horizontalOffset > 8;
+    final showRightScrollHint =
+        hasHorizontalOverflow &&
+        (!_kanbanHorizontalController.hasClients ||
+            horizontalOffset < maxHorizontalOffset - 8);
+
+    return Stack(
+      children: [
+        Listener(
+          onPointerSignal: (pointerSignal) {
+            if (pointerSignal is PointerScrollEvent) {
+              final dx = pointerSignal.scrollDelta.dx;
+              final dy = pointerSignal.scrollDelta.dy;
+              final isShiftPressed =
+                  HardwareKeyboard.instance.logicalKeysPressed.contains(
+                    LogicalKeyboardKey.shiftLeft,
+                  ) ||
+                  HardwareKeyboard.instance.logicalKeysPressed.contains(
+                    LogicalKeyboardKey.shiftRight,
+                  );
+
+              final shouldUseHorizontal =
+                  _kanbanHorizontalController.hasClients &&
+                  (dx.abs() > 0.1 || isShiftPressed);
+              if (!shouldUseHorizontal) {
+                return;
+              }
+
+              final horizontalDelta = dx.abs() > 0.1 ? dx : dy;
+              final adjustedHorizontalDelta = horizontalDelta * 0.5;
+              final targetOffset =
+                  (_kanbanHorizontalController.offset + adjustedHorizontalDelta)
+                      .clamp(
+                        0.0,
+                        _kanbanHorizontalController.position.maxScrollExtent,
+                      );
+
+              _kanbanHorizontalController.animateTo(
+                targetOffset,
+                duration: const Duration(milliseconds: 100),
+                curve: Curves.easeOutCubic,
+              );
+            }
+          },
+          child: Scrollbar(
+            controller: _kanbanHorizontalController,
+            thumbVisibility: true,
+            interactive: true,
+            notificationPredicate: (notification) =>
+                notification.metrics.axis == Axis.horizontal,
+            child: ListView.builder(
+              controller: _kanbanHorizontalController,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.all(8),
+              itemCount: statuts.length,
+              itemBuilder: (context, index) {
+                final statut = statuts[index];
+                final statutTransactions = transactions
+                    .where((t) => t.statutPipeline == statut)
+                    .toList();
+
+                return Container(
+                  width: laneWidth,
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: laneHorizontalMargin,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Row(
+                          children: [
+                            Text(
+                              statut,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${statutTransactions.length}',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(4),
-                    itemCount: statutTransactions.length,
-                    itemBuilder: (context, idx) {
-                      final transaction = statutTransactions[idx];
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 4),
-                        child: InkWell(
-                          onTap: () => _openTransactionDetail(transaction.id),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  transaction.reference,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: ListView.builder(
+                            padding: const EdgeInsets.all(4),
+                            itemCount: statutTransactions.length,
+                            itemBuilder: (context, idx) {
+                              final transaction = statutTransactions[idx];
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 4),
+                                child: InkWell(
+                                  onTap: () =>
+                                      _openTransactionDetail(transaction.id),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          transaction.reference,
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${(transaction.financieres.prixVenteTTC / 1000).toStringAsFixed(0)}k€',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  '${(transaction.financieres.prixVenteTTC / 1000).toStringAsFixed(0)}k€',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              );
+                            },
                           ),
                         ),
-                      );
-                    },
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        if (showLeftScrollHint)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _scrollKanbanBackward,
+                child: Container(
+                  width: 30,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.92),
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.chevron_left_rounded,
+                      size: 16,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+                    ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        );
-      },
+        if (showRightScrollHint)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _scrollKanbanForward,
+                child: Container(
+                  width: 30,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.0),
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.92),
+                      ],
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

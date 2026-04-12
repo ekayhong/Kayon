@@ -209,14 +209,24 @@ class _TransactionsPipelineScreenState
   }
 
   Widget _buildKanbanView(List<Transaction> transactions) {
+    const laneWidth = 300.0;
+    const laneHorizontalMargin = 8.0;
+    final estimatedContentWidth =
+        statuts.length * (laneWidth + (laneHorizontalMargin * 2));
+    final viewportWidth = MediaQuery.of(context).size.width;
+    final hasHorizontalOverflow = estimatedContentWidth > viewportWidth;
+
     final horizontalOffset = _scrollController.hasClients
         ? _scrollController.offset
         : 0.0;
     final maxHorizontalOffset = _scrollController.hasClients
         ? _scrollController.position.maxScrollExtent
         : 0.0;
-    final showLeftScrollHint = horizontalOffset > 8;
-    final showRightScrollHint = horizontalOffset < maxHorizontalOffset - 8;
+    final showLeftScrollHint = hasHorizontalOverflow && horizontalOffset > 8;
+    final showRightScrollHint =
+        hasHorizontalOverflow &&
+        (!_scrollController.hasClients ||
+            horizontalOffset < maxHorizontalOffset - 8);
 
     return Stack(
       children: [
@@ -255,100 +265,111 @@ class _TransactionsPipelineScreenState
               );
             }
           },
-          child: ListView.builder(
+          child: Scrollbar(
             controller: _scrollController,
-            scrollDirection: Axis.horizontal,
-            itemCount: statuts.length,
-            itemBuilder: (context, index) {
-              final statut = statuts[index];
-              final statutTransactions = transactions
-                  .where((t) => t.statutPipeline == statut)
-                  .toList();
+            thumbVisibility: true,
+            interactive: true,
+            notificationPredicate: (notification) =>
+                notification.metrics.axis == Axis.horizontal,
+            child: ListView.builder(
+              controller: _scrollController,
+              scrollDirection: Axis.horizontal,
+              itemCount: statuts.length,
+              itemBuilder: (context, index) {
+                final statut = statuts[index];
+                final statutTransactions = transactions
+                    .where((t) => t.statutPipeline == statut)
+                    .toList();
 
-              return Container(
-                width: 300,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: Row(
-                        children: [
-                          Text(
-                            statut,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${statutTransactions.length}',
+                return Container(
+                  width: laneWidth,
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: laneHorizontalMargin,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Row(
+                          children: [
+                            Text(
+                              statut,
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(8),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '${statutTransactions.length}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          itemCount: statutTransactions.length,
-                          itemBuilder: (context, idx) {
-                            final transaction = statutTransactions[idx];
-                            return Draggable<Transaction>(
-                              data: transaction,
-                              feedback: Material(
-                                elevation: 4,
-                                child: SizedBox(
-                                  width: 280,
+                      ),
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: ListView.builder(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            itemCount: statutTransactions.length,
+                            itemBuilder: (context, idx) {
+                              final transaction = statutTransactions[idx];
+                              return Draggable<Transaction>(
+                                data: transaction,
+                                feedback: Material(
+                                  elevation: 4,
+                                  child: SizedBox(
+                                    width: 280,
+                                    child: TransactionCard(
+                                      transaction: transaction,
+                                      onTap: () {},
+                                    ),
+                                  ),
+                                ),
+                                childWhenDragging: Opacity(
+                                  opacity: 0.3,
                                   child: TransactionCard(
                                     transaction: transaction,
                                     onTap: () {},
                                   ),
                                 ),
-                              ),
-                              childWhenDragging: Opacity(
-                                opacity: 0.3,
                                 child: TransactionCard(
                                   transaction: transaction,
-                                  onTap: () {},
+                                  onTap: () =>
+                                      _openTransactionDetail(transaction.id),
                                 ),
-                              ),
-                              child: TransactionCard(
-                                transaction: transaction,
-                                onTap: () =>
-                                    _openTransactionDetail(transaction.id),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
         if (showLeftScrollHint)
