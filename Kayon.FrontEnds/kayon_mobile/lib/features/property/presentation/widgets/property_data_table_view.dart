@@ -211,6 +211,44 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
     }
   }
 
+  void _scrollHorizontallyForward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels + step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _scrollHorizontallyBackward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels - step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   void _onHorizontalScroll() {
     if (!_horizontalScrollController.hasClients) {
       return;
@@ -1719,6 +1757,21 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                         final hasHorizontalOverflow =
                             widget.enableHorizontalScroll &&
                             minTableWidth > constraints.maxWidth;
+                        final horizontalOffset =
+                            _horizontalScrollController.hasClients
+                            ? _horizontalScrollController.offset
+                            : 0.0;
+                        final maxHorizontalOffset =
+                            _horizontalScrollController.hasClients
+                            ? _horizontalScrollController
+                                  .position
+                                  .maxScrollExtent
+                            : 0.0;
+                        final showLeftScrollHint =
+                            hasHorizontalOverflow && horizontalOffset > 8;
+                        final showRightScrollHint =
+                            hasHorizontalOverflow &&
+                            horizontalOffset < maxHorizontalOffset - 8;
 
                         if (!hasHorizontalOverflow) {
                           return table;
@@ -1731,32 +1784,81 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                               scrollDirection: Axis.horizontal,
                               child: table,
                             ),
-                            if (_showHorizontalScrollHint)
+                            if (showLeftScrollHint)
                               Align(
-                                alignment: Alignment.centerRight,
-                                child: IgnorePointer(
-                                  child: Container(
-                                    width: 34,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.centerLeft,
-                                        end: Alignment.centerRight,
-                                        colors: [
-                                          Theme.of(context).colorScheme.surface
-                                              .withValues(alpha: 0.0),
-                                          Theme.of(context).colorScheme.surface
-                                              .withValues(alpha: 0.92),
-                                        ],
+                                alignment: Alignment.centerLeft,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: _scrollHorizontallyBackward,
+                                    child: Container(
+                                      width: 34,
+                                      height: double.infinity,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                          colors: [
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.92),
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.0),
+                                          ],
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.chevron_left_rounded,
+                                          size: 18,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                              .withValues(alpha: 0.85),
+                                        ),
                                       ),
                                     ),
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 18,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant
-                                            .withValues(alpha: 0.75),
+                                  ),
+                                ),
+                              ),
+                            if (showRightScrollHint)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: _scrollHorizontallyForward,
+                                    child: Container(
+                                      width: 34,
+                                      height: double.infinity,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                          colors: [
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.0),
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.92),
+                                          ],
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 18,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                              .withValues(alpha: 0.85),
+                                        ),
                                       ),
                                     ),
                                   ),
