@@ -532,7 +532,6 @@ class _AppShellState extends ConsumerState<AppShell> {
       _NavItem(appNavItems[3], TransactionsScreen()),
       _NavItem(appNavItems[4], const AgenciesScreen()),
       _NavItem(appNavItems[5], const DocumentsScreen()),
-      _NavItem(appNavItems[6], const _PlaceholderScreen(title: 'Outils')),
     ];
   }
 
@@ -679,14 +678,6 @@ class _AppShellState extends ConsumerState<AppShell> {
               onTap: () {
                 Navigator.pop(context);
                 _navigateToIndex(5);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.build),
-              title: const Text('Outils'),
-              onTap: () {
-                Navigator.pop(context);
-                _navigateToIndex(6);
               },
             ),
           ],
