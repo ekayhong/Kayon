@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 
 import '../../domain/entities/address.dart';
@@ -25,6 +26,7 @@ class AgencyDataTableView extends StatefulWidget {
 
 class _AgencyDataTableViewState extends State<AgencyDataTableView> {
   late final DataGridController _dataGridController;
+  late final ScrollController _horizontalScrollController;
   late AgencyDataSource _dataSource;
   bool _isDataSourceInitialized = false;
   Map<String, String> _columnFilters = {};
@@ -45,6 +47,52 @@ class _AgencyDataTableViewState extends State<AgencyDataTableView> {
   void initState() {
     super.initState();
     _dataGridController = DataGridController();
+    _horizontalScrollController = ScrollController()
+      ..addListener(_onHorizontalScroll);
+  }
+
+  void _onHorizontalScroll() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _scrollHorizontallyForward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels + step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _scrollHorizontallyBackward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels - step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -78,13 +126,19 @@ class _AgencyDataTableViewState extends State<AgencyDataTableView> {
       ),
       onUsers: (agency) => Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => AgencyUsersPage(agencyId: agency.id, agencyName: agency.legalName),
+          builder: (_) => AgencyUsersPage(
+            agencyId: agency.id,
+            agencyName: agency.legalName,
+          ),
           fullscreenDialog: true,
         ),
       ),
       onSocial: (agency) => Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => AgencySocialConfigPage(agencyId: agency.id, agencyName: agency.legalName),
+          builder: (_) => AgencySocialConfigPage(
+            agencyId: agency.id,
+            agencyName: agency.legalName,
+          ),
           fullscreenDialog: true,
         ),
       ),
@@ -168,6 +222,9 @@ class _AgencyDataTableViewState extends State<AgencyDataTableView> {
   }
 
   Widget _buildDesktopGrid(ThemeData theme) {
+    final totalColumnsWidth =
+        _columnWidths.values.fold<double>(0, (sum, w) => sum + w) + 16;
+
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       decoration: BoxDecoration(
@@ -197,95 +254,279 @@ class _AgencyDataTableViewState extends State<AgencyDataTableView> {
                     PointerDeviceKind.trackpad,
                   },
                 ),
-                child: SfDataGrid(
-                  source: _dataSource,
-                  controller: _dataGridController,
-                  allowSorting: false,
-                  highlightRowOnHover: true,
-                  gridLinesVisibility: GridLinesVisibility.horizontal,
-                  headerGridLinesVisibility: GridLinesVisibility.horizontal,
-                  columnWidthMode: ColumnWidthMode.none,
-                  rowHeight: 72,
-                  headerRowHeight: 48,
-                  selectionMode: SelectionMode.single,
-                  navigationMode: GridNavigationMode.row,
-                  onCellTap: (details) {
-                    if (details.rowColumnIndex.rowIndex <= 0) {
-                      return;
-                    }
+                child: Listener(
+                  onPointerSignal: (pointerSignal) {
+                    if (pointerSignal is PointerScrollEvent) {
+                      final dx = pointerSignal.scrollDelta.dx;
+                      final dy = pointerSignal.scrollDelta.dy;
+                      final isShiftPressed =
+                          HardwareKeyboard.instance.logicalKeysPressed.contains(
+                            LogicalKeyboardKey.shiftLeft,
+                          ) ||
+                          HardwareKeyboard.instance.logicalKeysPressed.contains(
+                            LogicalKeyboardKey.shiftRight,
+                          );
 
-                    final agencyIndex = details.rowColumnIndex.rowIndex - 1;
-                    if (agencyIndex >= 0 &&
-                        agencyIndex < _filteredAgencies.length) {
-                      widget.onAgencyTap?.call(_filteredAgencies[agencyIndex]);
+                      final canScrollHorizontally =
+                          _horizontalScrollController.hasClients &&
+                          _horizontalScrollController.position.maxScrollExtent >
+                              0;
+                      final shouldUseHorizontal =
+                          canScrollHorizontally &&
+                          (dx.abs() > 0.1 || isShiftPressed);
+
+                      if (!shouldUseHorizontal) {
+                        return;
+                      }
+
+                      final horizontalDelta = dx.abs() > 0.1 ? dx : dy;
+                      final adjustedHorizontalDelta = horizontalDelta * 0.5;
+                      final targetOffset =
+                          (_horizontalScrollController.offset +
+                                  adjustedHorizontalDelta)
+                              .clamp(
+                                0.0,
+                                _horizontalScrollController
+                                    .position
+                                    .maxScrollExtent,
+                              );
+
+                      _horizontalScrollController.animateTo(
+                        targetOffset,
+                        duration: const Duration(milliseconds: 100),
+                        curve: Curves.easeOutCubic,
+                      );
                     }
                   },
-                  columns: [
-                    GridColumn(
-                      columnName: 'agency',
-                      width: _columnWidths['agency']!,
-                      label: _buildHeaderCell(context, 'Agence', 'agency'),
-                    ),
-                    GridColumn(
-                      columnName: 'code',
-                      width: _columnWidths['code']!,
-                      label: _buildHeaderCell(context, 'Code', 'code'),
-                    ),
-                    GridColumn(
-                      columnName: 'city',
-                      width: _columnWidths['city']!,
-                      label: _buildHeaderCell(context, 'Ville', 'city'),
-                    ),
-                    GridColumn(
-                      columnName: 'manager',
-                      width: _columnWidths['manager']!,
-                      label: _buildHeaderCell(
-                        context,
-                        'Responsable',
-                        'manager',
-                      ),
-                    ),
-                    GridColumn(
-                      columnName: 'phone',
-                      width: _columnWidths['phone']!,
-                      label: _buildHeaderCell(context, 'Téléphone', 'phone'),
-                    ),
-                    GridColumn(
-                      columnName: 'email',
-                      width: _columnWidths['email']!,
-                      label: _buildHeaderCell(context, 'Email', 'email'),
-                    ),
-                    GridColumn(
-                      columnName: 'staff',
-                      width: _columnWidths['staff']!,
-                      label: _buildHeaderCell(context, 'Utilisateurs', 'staff'),
-                    ),
-                    GridColumn(
-                      columnName: 'actions',
-                      width: _columnWidths['actions']!,
-                      allowSorting: false,
-                      label: Container(
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        child: Text(
-                          'Actions',
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final hasHorizontalOverflow =
+                          totalColumnsWidth > constraints.maxWidth;
+                      final horizontalOffset =
+                          _horizontalScrollController.hasClients
+                          ? _horizontalScrollController.offset
+                          : 0.0;
+                      final maxHorizontalOffset =
+                          _horizontalScrollController.hasClients
+                          ? _horizontalScrollController.position.maxScrollExtent
+                          : 0.0;
+                      final showLeftScrollHint =
+                          hasHorizontalOverflow && horizontalOffset > 8;
+                      final showRightScrollHint =
+                          hasHorizontalOverflow &&
+                          horizontalOffset < maxHorizontalOffset - 8;
+
+                      final grid = SizedBox(
+                        width: hasHorizontalOverflow
+                            ? totalColumnsWidth
+                            : constraints.maxWidth,
+                        child: SfDataGrid(
+                          source: _dataSource,
+                          controller: _dataGridController,
+                          allowSorting: false,
+                          highlightRowOnHover: true,
+                          gridLinesVisibility: GridLinesVisibility.horizontal,
+                          headerGridLinesVisibility:
+                              GridLinesVisibility.horizontal,
+                          columnWidthMode: ColumnWidthMode.none,
+                          rowHeight: 72,
+                          headerRowHeight: 48,
+                          selectionMode: SelectionMode.single,
+                          navigationMode: GridNavigationMode.row,
+                          onCellTap: (details) {
+                            if (details.rowColumnIndex.rowIndex <= 0) {
+                              return;
+                            }
+
+                            final agencyIndex =
+                                details.rowColumnIndex.rowIndex - 1;
+                            if (agencyIndex >= 0 &&
+                                agencyIndex < _filteredAgencies.length) {
+                              widget.onAgencyTap?.call(
+                                _filteredAgencies[agencyIndex],
+                              );
+                            }
+                          },
+                          columns: [
+                            GridColumn(
+                              columnName: 'agency',
+                              width: _columnWidths['agency']!,
+                              label: _buildHeaderCell(
+                                context,
+                                'Agence',
+                                'agency',
+                              ),
+                            ),
+                            GridColumn(
+                              columnName: 'code',
+                              width: _columnWidths['code']!,
+                              label: _buildHeaderCell(context, 'Code', 'code'),
+                            ),
+                            GridColumn(
+                              columnName: 'city',
+                              width: _columnWidths['city']!,
+                              label: _buildHeaderCell(context, 'Ville', 'city'),
+                            ),
+                            GridColumn(
+                              columnName: 'manager',
+                              width: _columnWidths['manager']!,
+                              label: _buildHeaderCell(
+                                context,
+                                'Responsable',
+                                'manager',
+                              ),
+                            ),
+                            GridColumn(
+                              columnName: 'phone',
+                              width: _columnWidths['phone']!,
+                              label: _buildHeaderCell(
+                                context,
+                                'Téléphone',
+                                'phone',
+                              ),
+                            ),
+                            GridColumn(
+                              columnName: 'email',
+                              width: _columnWidths['email']!,
+                              label: _buildHeaderCell(
+                                context,
+                                'Email',
+                                'email',
+                              ),
+                            ),
+                            GridColumn(
+                              columnName: 'staff',
+                              width: _columnWidths['staff']!,
+                              label: _buildHeaderCell(
+                                context,
+                                'Utilisateurs',
+                                'staff',
+                              ),
+                            ),
+                            GridColumn(
+                              columnName: 'actions',
+                              width: _columnWidths['actions']!,
+                              allowSorting: false,
+                              label: Container(
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHighest,
+                                child: Text(
+                                  'Actions',
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ],
+                          footerFrozenRowsCount: 0,
+                          frozenColumnsCount: 0,
+                          tableSummaryRows: const [],
+                          shrinkWrapRows: false,
+                          shrinkWrapColumns: false,
+                          verticalScrollPhysics: const BouncingScrollPhysics(),
+                          horizontalScrollPhysics:
+                              const BouncingScrollPhysics(),
                         ),
-                      ),
-                    ),
-                  ],
-                  footerFrozenRowsCount: 0,
-                  frozenColumnsCount: 0,
-                  tableSummaryRows: const [],
-                  shrinkWrapRows: false,
-                  shrinkWrapColumns: false,
-                  verticalScrollPhysics: const BouncingScrollPhysics(),
-                  horizontalScrollPhysics: const BouncingScrollPhysics(),
+                      );
+
+                      if (!hasHorizontalOverflow) {
+                        return grid;
+                      }
+
+                      return Stack(
+                        children: [
+                          SingleChildScrollView(
+                            controller: _horizontalScrollController,
+                            scrollDirection: Axis.horizontal,
+                            child: grid,
+                          ),
+                          if (showLeftScrollHint)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: _scrollHorizontallyBackward,
+                                  child: Container(
+                                    width: 34,
+                                    height: double.infinity,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        colors: [
+                                          Theme.of(context).colorScheme.surface
+                                              .withValues(alpha: 0.92),
+                                          Theme.of(context).colorScheme.surface
+                                              .withValues(alpha: 0.0),
+                                        ],
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.chevron_left_rounded,
+                                        size: 18,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                            .withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (showRightScrollHint)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: _scrollHorizontallyForward,
+                                  child: Container(
+                                    width: 34,
+                                    height: double.infinity,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        colors: [
+                                          Theme.of(context).colorScheme.surface
+                                              .withValues(alpha: 0.0),
+                                          Theme.of(context).colorScheme.surface
+                                              .withValues(alpha: 0.92),
+                                        ],
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 18,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                            .withValues(alpha: 0.85),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -293,6 +534,13 @@ class _AgencyDataTableViewState extends State<AgencyDataTableView> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _dataGridController.dispose();
+    _horizontalScrollController.dispose();
+    super.dispose();
   }
 
   Widget _buildToolbar(ThemeData theme) {
@@ -608,30 +856,43 @@ class _AgencyDataTableViewState extends State<AgencyDataTableView> {
                             Icons.edit_outlined,
                             'Modifier',
                             scheme.primary,
-                            () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => AgencyEditLoader(agencyId: agency.id),
-                              fullscreenDialog: true,
-                            )),
+                            () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    AgencyEditLoader(agencyId: agency.id),
+                                fullscreenDialog: true,
+                              ),
+                            ),
                           ),
                           _buildMobileActionButton(
                             context,
                             Icons.people_outline,
                             'Utilisateurs',
                             scheme.secondary,
-                            () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => AgencyUsersPage(agencyId: agency.id, agencyName: agency.legalName),
-                              fullscreenDialog: true,
-                            )),
+                            () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => AgencyUsersPage(
+                                  agencyId: agency.id,
+                                  agencyName: agency.legalName,
+                                ),
+                                fullscreenDialog: true,
+                              ),
+                            ),
                           ),
                           _buildMobileActionButton(
                             context,
                             Icons.share_outlined,
                             'Réseaux sociaux',
                             scheme.tertiary,
-                            () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => AgencySocialConfigPage(agencyId: agency.id, agencyName: agency.legalName),
-                              fullscreenDialog: true,
-                            )),
+                            () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => AgencySocialConfigPage(
+                                  agencyId: agency.id,
+                                  agencyName: agency.legalName,
+                                ),
+                                fullscreenDialog: true,
+                              ),
+                            ),
                           ),
                         ],
                       ),

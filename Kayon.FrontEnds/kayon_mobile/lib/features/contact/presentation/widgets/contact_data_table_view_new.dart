@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import '../../../../core/preferences/table_preferences.dart';
@@ -57,6 +58,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
   Map<String, String> _agencyBrandColorsById = const <String, String>{};
   final DataGridController _dataGridController = DataGridController();
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _horizontalScrollController = ScrollController();
   bool _isInitialized = false;
   bool _showScrollToTop = false;
 
@@ -182,6 +184,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
 
     // Écouter le scroll pour afficher/masquer le bouton "Retour en haut"
     _scrollController.addListener(_onScroll);
+    _horizontalScrollController.addListener(_onHorizontalScroll);
   }
 
   void _onScroll() {
@@ -203,6 +206,50 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
         curve: Curves.easeOutCubic,
       );
     }
+  }
+
+  void _onHorizontalScroll() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _scrollHorizontallyForward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels + step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _scrollHorizontallyBackward() {
+    if (!_horizontalScrollController.hasClients) {
+      return;
+    }
+
+    final position = _horizontalScrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels - step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _horizontalScrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -1404,6 +1451,14 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
   }
 
   Widget _buildDesktopGrid() {
+    final visibleColumns = _columnOrder
+        .where((columnName) => _visibleColumns[columnName] ?? false)
+        .toList(growable: false);
+    final columnsWidth = visibleColumns.fold<double>(
+      50,
+      (sum, columnName) => sum + (_columnMetadata[columnName]?.width ?? 120),
+    );
+
     return Column(
       children: [
         _buildToolbar(),
@@ -1415,19 +1470,53 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                 child: Listener(
                   onPointerSignal: (pointerSignal) {
                     if (pointerSignal is PointerScrollEvent) {
-                      // Intercepter le scroll de la molette pour le rendre plus fluide
-                      final scrollDelta = pointerSignal.scrollDelta.dy;
+                      final dx = pointerSignal.scrollDelta.dx;
+                      final dy = pointerSignal.scrollDelta.dy;
+                      final isShiftPressed =
+                          HardwareKeyboard.instance.logicalKeysPressed.contains(
+                            LogicalKeyboardKey.shiftLeft,
+                          ) ||
+                          HardwareKeyboard.instance.logicalKeysPressed.contains(
+                            LogicalKeyboardKey.shiftRight,
+                          );
 
-                      // Réduire la vitesse de scroll pour plus de contrôle (50%)
-                      final adjustedDelta = scrollDelta * 0.5;
+                      final canScrollHorizontally =
+                          _horizontalScrollController.hasClients &&
+                          _horizontalScrollController.position.maxScrollExtent >
+                              0;
+                      final shouldUseHorizontal =
+                          canScrollHorizontally &&
+                          (dx.abs() > 0.1 || isShiftPressed);
 
-                      // Appliquer le scroll progressivement
+                      if (shouldUseHorizontal) {
+                        final horizontalDelta = dx.abs() > 0.1 ? dx : dy;
+                        final adjustedHorizontalDelta = horizontalDelta * 0.5;
+                        final newHorizontalOffset =
+                            (_horizontalScrollController.offset +
+                                    adjustedHorizontalDelta)
+                                .clamp(
+                                  0.0,
+                                  _horizontalScrollController
+                                      .position
+                                      .maxScrollExtent,
+                                );
+
+                        _horizontalScrollController.animateTo(
+                          newHorizontalOffset,
+                          duration: const Duration(milliseconds: 100),
+                          curve: Curves.easeOutCubic,
+                        );
+                        return;
+                      }
+
                       if (_scrollController.hasClients) {
+                        final adjustedVerticalDelta = dy * 0.5;
                         final newOffset =
-                            (_scrollController.offset + adjustedDelta).clamp(
-                              0.0,
-                              _scrollController.position.maxScrollExtent,
-                            );
+                            (_scrollController.offset + adjustedVerticalDelta)
+                                .clamp(
+                                  0.0,
+                                  _scrollController.position.maxScrollExtent,
+                                );
 
                         _scrollController.animateTo(
                           newOffset,
@@ -1453,56 +1542,182 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
                       }
                       return false;
                     },
-                    child: SfDataGrid(
-                      source: _dataSource!,
-                      controller: _dataGridController,
-                      columns: _buildColumns(),
-                      rowHeight: 56,
-                      headerRowHeight: 48,
-                      columnWidthMode: ColumnWidthMode.none,
-                      allowColumnsResizing: true,
-                      columnResizeMode: ColumnResizeMode.onResize,
-                      onColumnResizeUpdate: (ColumnResizeUpdateDetails details) {
-                        // Bloquer le redimensionnement de la colonne actions
-                        if (details.column.columnName == 'actions') {
-                          return false;
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final minTableWidth = columnsWidth + 16;
+                        final hasHorizontalOverflow =
+                            minTableWidth > constraints.maxWidth;
+                        final horizontalOffset =
+                            _horizontalScrollController.hasClients
+                            ? _horizontalScrollController.offset
+                            : 0.0;
+                        final maxHorizontalOffset =
+                            _horizontalScrollController.hasClients
+                            ? _horizontalScrollController
+                                  .position
+                                  .maxScrollExtent
+                            : 0.0;
+                        final showLeftScrollHint =
+                            hasHorizontalOverflow && horizontalOffset > 8;
+                        final showRightScrollHint =
+                            hasHorizontalOverflow &&
+                            horizontalOffset < maxHorizontalOffset - 8;
+
+                        final table = SizedBox(
+                          width: hasHorizontalOverflow
+                              ? minTableWidth
+                              : constraints.maxWidth,
+                          child: SfDataGrid(
+                            source: _dataSource!,
+                            controller: _dataGridController,
+                            columns: _buildColumns(),
+                            rowHeight: 56,
+                            headerRowHeight: 48,
+                            columnWidthMode: ColumnWidthMode.none,
+                            allowColumnsResizing: true,
+                            columnResizeMode: ColumnResizeMode.onResize,
+                            onColumnResizeUpdate:
+                                (ColumnResizeUpdateDetails details) {
+                                  if (details.column.columnName == 'actions') {
+                                    return false;
+                                  }
+
+                                  setState(() {
+                                    if (_columnMetadata.containsKey(
+                                      details.column.columnName,
+                                    )) {
+                                      final oldMetadata =
+                                          _columnMetadata[details
+                                              .column
+                                              .columnName]!;
+                                      _columnMetadata[details
+                                          .column
+                                          .columnName] = ColumnMetadata(
+                                        oldMetadata.title,
+                                        details.width,
+                                        oldMetadata.alignment,
+                                        oldMetadata.filterable,
+                                      );
+                                    }
+                                  });
+                                  _saveTablePreferences();
+                                  return true;
+                                },
+                            allowSorting: false,
+                            allowFiltering: false,
+                            shrinkWrapRows: false,
+                            onCellTap: (DataGridCellTapDetails details) {
+                              if (details.rowColumnIndex.rowIndex > 0 &&
+                                  details.rowColumnIndex.columnIndex != 0) {
+                                final index =
+                                    details.rowColumnIndex.rowIndex - 1;
+                                if (index < widget.contacts.length) {
+                                  final contact = widget.contacts[index];
+                                  widget.onContactTap?.call(contact);
+                                }
+                              }
+                            },
+                            gridLinesVisibility: GridLinesVisibility.horizontal,
+                            headerGridLinesVisibility:
+                                GridLinesVisibility.horizontal,
+                            selectionMode: SelectionMode.multiple,
+                          ),
+                        );
+
+                        if (!hasHorizontalOverflow) {
+                          return table;
                         }
 
-                        // Mettre à jour la largeur de la colonne dans les métadonnées
-                        setState(() {
-                          if (_columnMetadata.containsKey(
-                            details.column.columnName,
-                          )) {
-                            final oldMetadata =
-                                _columnMetadata[details.column.columnName]!;
-                            _columnMetadata[details.column.columnName] =
-                                ColumnMetadata(
-                                  oldMetadata.title,
-                                  details.width,
-                                  oldMetadata.alignment,
-                                  oldMetadata.filterable,
-                                );
-                          }
-                        });
-                        _saveTablePreferences();
-                        return true;
+                        return Stack(
+                          children: [
+                            SingleChildScrollView(
+                              controller: _horizontalScrollController,
+                              scrollDirection: Axis.horizontal,
+                              child: table,
+                            ),
+                            if (showLeftScrollHint)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: _scrollHorizontallyBackward,
+                                    child: Container(
+                                      width: 34,
+                                      height: double.infinity,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                          colors: [
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.92),
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.0),
+                                          ],
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.chevron_left_rounded,
+                                          size: 18,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                              .withValues(alpha: 0.85),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (showRightScrollHint)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: _scrollHorizontallyForward,
+                                    child: Container(
+                                      width: 34,
+                                      height: double.infinity,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                          colors: [
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.0),
+                                            Theme.of(context)
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.92),
+                                          ],
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 18,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant
+                                              .withValues(alpha: 0.85),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
                       },
-                      allowSorting: false,
-                      allowFiltering: false,
-                      shrinkWrapRows: false,
-                      onCellTap: (DataGridCellTapDetails details) {
-                        if (details.rowColumnIndex.rowIndex > 0 &&
-                            details.rowColumnIndex.columnIndex != 0) {
-                          final index = details.rowColumnIndex.rowIndex - 1;
-                          if (index < widget.contacts.length) {
-                            final contact = widget.contacts[index];
-                            widget.onContactTap?.call(contact);
-                          }
-                        }
-                      },
-                      gridLinesVisibility: GridLinesVisibility.horizontal,
-                      headerGridLinesVisibility: GridLinesVisibility.horizontal,
-                      selectionMode: SelectionMode.multiple,
                     ),
                   ),
                 ),
@@ -2305,6 +2520,7 @@ class _ContactDataTableViewState extends ConsumerState<ContactDataTableView>
   void dispose() {
     _dataGridController.dispose();
     _scrollController.dispose();
+    _horizontalScrollController.dispose();
     super.dispose();
   }
 }

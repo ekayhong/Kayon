@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kayon_mobile/core/layout/screen_base.dart';
 import 'package:kayon_mobile/shared/widgets/logo_loader.dart';
@@ -30,7 +32,58 @@ class _TransactionsPipelineScreenState
   final ScrollController _scrollController = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onHorizontalScroll);
+  }
+
+  void _onHorizontalScroll() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _scrollHorizontallyForward() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+
+    final position = _scrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels + step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _scrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _scrollHorizontallyBackward() {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+
+    final position = _scrollController.position;
+    final step = (position.viewportDimension * 0.8).clamp(240.0, 420.0);
+    final targetOffset = (position.pixels - step).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+
+    _scrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
   void dispose() {
+    _scrollController.removeListener(_onHorizontalScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -156,97 +209,223 @@ class _TransactionsPipelineScreenState
   }
 
   Widget _buildKanbanView(List<Transaction> transactions) {
-    return ListView.builder(
-      controller: _scrollController,
-      scrollDirection: Axis.horizontal,
-      itemCount: statuts.length,
-      itemBuilder: (context, index) {
-        final statut = statuts[index];
-        final statutTransactions = transactions
-            .where((t) => t.statutPipeline == statut)
-            .toList();
+    final horizontalOffset = _scrollController.hasClients
+        ? _scrollController.offset
+        : 0.0;
+    final maxHorizontalOffset = _scrollController.hasClients
+        ? _scrollController.position.maxScrollExtent
+        : 0.0;
+    final showLeftScrollHint = horizontalOffset > 8;
+    final showRightScrollHint = horizontalOffset < maxHorizontalOffset - 8;
 
-        return Container(
-          width: 300,
-          margin: const EdgeInsets.symmetric(horizontal: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Row(
+    return Stack(
+      children: [
+        Listener(
+          onPointerSignal: (pointerSignal) {
+            if (pointerSignal is PointerScrollEvent) {
+              final dx = pointerSignal.scrollDelta.dx;
+              final dy = pointerSignal.scrollDelta.dy;
+              final isShiftPressed =
+                  HardwareKeyboard.instance.logicalKeysPressed.contains(
+                    LogicalKeyboardKey.shiftLeft,
+                  ) ||
+                  HardwareKeyboard.instance.logicalKeysPressed.contains(
+                    LogicalKeyboardKey.shiftRight,
+                  );
+
+              final shouldUseHorizontal =
+                  _scrollController.hasClients &&
+                  (dx.abs() > 0.1 || isShiftPressed);
+              if (!shouldUseHorizontal) {
+                return;
+              }
+
+              final horizontalDelta = dx.abs() > 0.1 ? dx : dy;
+              final adjustedHorizontalDelta = horizontalDelta * 0.5;
+              final targetOffset =
+                  (_scrollController.offset + adjustedHorizontalDelta).clamp(
+                    0.0,
+                    _scrollController.position.maxScrollExtent,
+                  );
+
+              _scrollController.animateTo(
+                targetOffset,
+                duration: const Duration(milliseconds: 100),
+                curve: Curves.easeOutCubic,
+              );
+            }
+          },
+          child: ListView.builder(
+            controller: _scrollController,
+            scrollDirection: Axis.horizontal,
+            itemCount: statuts.length,
+            itemBuilder: (context, index) {
+              final statut = statuts[index];
+              final statutTransactions = transactions
+                  .where((t) => t.statutPipeline == statut)
+                  .toList();
+
+              return Container(
+                width: 300,
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      statut,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Row(
+                        children: [
+                          Text(
+                            statut,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${statutTransactions.length}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${statutTransactions.length}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemCount: statutTransactions.length,
+                          itemBuilder: (context, idx) {
+                            final transaction = statutTransactions[idx];
+                            return Draggable<Transaction>(
+                              data: transaction,
+                              feedback: Material(
+                                elevation: 4,
+                                child: SizedBox(
+                                  width: 280,
+                                  child: TransactionCard(
+                                    transaction: transaction,
+                                    onTap: () {},
+                                  ),
+                                ),
+                              ),
+                              childWhenDragging: Opacity(
+                                opacity: 0.3,
+                                child: TransactionCard(
+                                  transaction: transaction,
+                                  onTap: () {},
+                                ),
+                              ),
+                              child: TransactionCard(
+                                transaction: transaction,
+                                onTap: () =>
+                                    _openTransactionDetail(transaction.id),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              Expanded(
+              );
+            },
+          ),
+        ),
+        if (showLeftScrollHint)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _scrollHorizontallyBackward,
                 child: Container(
+                  width: 34,
+                  height: double.infinity,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(8),
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.92),
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.0),
+                      ],
+                    ),
                   ),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: statutTransactions.length,
-                    itemBuilder: (context, idx) {
-                      final transaction = statutTransactions[idx];
-                      return Draggable<Transaction>(
-                        data: transaction,
-                        feedback: Material(
-                          elevation: 4,
-                          child: SizedBox(
-                            width: 280,
-                            child: TransactionCard(
-                              transaction: transaction,
-                              onTap: () {},
-                            ),
-                          ),
-                        ),
-                        childWhenDragging: Opacity(
-                          opacity: 0.3,
-                          child: TransactionCard(
-                            transaction: transaction,
-                            onTap: () {},
-                          ),
-                        ),
-                        child: TransactionCard(
-                          transaction: transaction,
-                          onTap: () => _openTransactionDetail(transaction.id),
-                        ),
-                      );
-                    },
+                  child: Center(
+                    child: Icon(
+                      Icons.chevron_left_rounded,
+                      size: 18,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+                    ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        );
-      },
+        if (showRightScrollHint)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _scrollHorizontallyForward,
+                child: Container(
+                  width: 34,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.0),
+                        Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.92),
+                      ],
+                    ),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
