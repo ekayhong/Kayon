@@ -84,81 +84,71 @@ class _AppSidebarState extends State<AppSidebar>
         child: Column(
           children: [
             Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: showLabels ? 20 : 8,
-                vertical: showLabels ? 20 : 16,
+              padding: EdgeInsets.fromLTRB(
+                showLabels ? 18 : 8,
+                showLabels ? 18 : 14,
+                showLabels ? 18 : 8,
+                showLabels ? 12 : 10,
               ),
-              child: showLabels
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          scheme.primary.withValues(alpha: 0.9),
+                          scheme.primaryContainer.withValues(alpha: 0.85),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      decoration: BoxDecoration(
-                        color: scheme.surface.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: scheme.outlineVariant.withValues(alpha: 0.35),
-                        ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        height: 18,
+                        width: 18,
                       ),
-                      child: Row(
+                    ),
+                  ),
+                  if (showLabels) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Image.asset(
-                            'assets/images/logo.png',
-                            height: 32,
-                            width: 32,
+                          Text(
+                            l10n.appTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  l10n.appTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onSurface,
-                                  ),
-                                ),
-                              ],
+                          const SizedBox(height: 2),
+                          Text(
+                            'Backoffice',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                         ],
                       ),
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(
-                          'assets/images/logo.png',
-                          height: 28,
-                          width: 28,
-                        ),
-                      ],
                     ),
+                  ],
+                ],
+              ),
             ),
             // Carte d'agence
             if (showLabels) const AgencyCardWidget(),
-            if (showLabels)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Navigation',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
             Expanded(
               child: ListView.separated(
                 padding: EdgeInsets.symmetric(
@@ -252,8 +242,8 @@ class _SidebarDestination extends StatelessWidget {
     final labelColor = isSelected ? scheme.primary : scheme.onSurface;
     final iconColor = isSelected ? scheme.primary : scheme.onSurfaceVariant;
     final background = isSelected
-        ? scheme.primary.withValues(alpha: 0.14)
-        : scheme.surface.withValues(alpha: 0.62);
+        ? scheme.primary.withValues(alpha: 0.08)
+        : Colors.transparent;
 
     Widget child;
     if (showLabel) {
@@ -264,13 +254,13 @@ class _SidebarDestination extends StatelessWidget {
             height: 34,
             decoration: BoxDecoration(
               color: isSelected
-                  ? scheme.primary.withValues(alpha: 0.16)
-                  : scheme.surface,
-              borderRadius: BorderRadius.circular(10),
+                  ? scheme.primary.withValues(alpha: 0.12)
+                  : scheme.surface.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(item.icon, color: iconColor, size: 18),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               _sidebarNavLabelForKey(l10n, item.key),
@@ -311,22 +301,17 @@ class _SidebarDestination extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   width: showLabel ? double.infinity : compactWidth,
                   padding: EdgeInsets.symmetric(
-                    horizontal: showLabel ? 16 : 0,
-                    vertical: 10,
+                    horizontal: showLabel ? 14 : 0,
+                    vertical: 9,
                   ),
                   decoration: BoxDecoration(
                     color: background,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected
-                          ? scheme.primary.withValues(alpha: 0.35)
-                          : scheme.outlineVariant.withValues(alpha: 0.22),
-                    ),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: child,
                 ),

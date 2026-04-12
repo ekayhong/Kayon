@@ -25,5 +25,4 @@ const List<AppNavItem> appNavItems = [
   AppNavItem(AppNavKey.transactions, Icons.handshake_outlined, 'Transactions'),
   AppNavItem(AppNavKey.agency, Icons.business, 'Agence'),
   AppNavItem(AppNavKey.documents, Icons.description, 'Documents'),
-  AppNavItem(AppNavKey.tools, Icons.build, 'Outils'),
 ];
