@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 import 'package:kayon_mobile/core/preferences/table_preferences.dart';
@@ -1574,19 +1575,55 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
                 child: Listener(
                   onPointerSignal: (pointerSignal) {
                     if (pointerSignal is PointerScrollEvent) {
-                      // Intercepter le scroll de la molette pour le rendre plus fluide
-                      final scrollDelta = pointerSignal.scrollDelta.dy;
+                      final dx = pointerSignal.scrollDelta.dx;
+                      final dy = pointerSignal.scrollDelta.dy;
+                      final isShiftPressed =
+                          HardwareKeyboard.instance.logicalKeysPressed.contains(
+                            LogicalKeyboardKey.shiftLeft,
+                          ) ||
+                          HardwareKeyboard.instance.logicalKeysPressed.contains(
+                            LogicalKeyboardKey.shiftRight,
+                          );
 
-                      // Réduire la vitesse de scroll pour plus de contrôle (50%)
-                      final adjustedDelta = scrollDelta * 0.5;
+                      final canScrollHorizontally =
+                          widget.enableHorizontalScroll &&
+                          _horizontalScrollController.hasClients &&
+                          _horizontalScrollController.position.maxScrollExtent >
+                              0;
+                      final shouldUseHorizontal =
+                          canScrollHorizontally &&
+                          (dx.abs() > 0.1 || isShiftPressed);
 
-                      // Appliquer le scroll progressivement
+                      if (shouldUseHorizontal) {
+                        final horizontalDelta = dx.abs() > 0.1 ? dx : dy;
+                        final adjustedHorizontalDelta = horizontalDelta * 0.5;
+                        final newHorizontalOffset =
+                            (_horizontalScrollController.offset +
+                                    adjustedHorizontalDelta)
+                                .clamp(
+                                  0.0,
+                                  _horizontalScrollController
+                                      .position
+                                      .maxScrollExtent,
+                                );
+
+                        _horizontalScrollController.animateTo(
+                          newHorizontalOffset,
+                          duration: const Duration(milliseconds: 100),
+                          curve: Curves.easeOutCubic,
+                        );
+                        return;
+                      }
+
+                      // Scroll vertical par défaut
                       if (_scrollController.hasClients) {
+                        final adjustedVerticalDelta = dy * 0.5;
                         final newOffset =
-                            (_scrollController.offset + adjustedDelta).clamp(
-                              0.0,
-                              _scrollController.position.maxScrollExtent,
-                            );
+                            (_scrollController.offset + adjustedVerticalDelta)
+                                .clamp(
+                                  0.0,
+                                  _scrollController.position.maxScrollExtent,
+                                );
 
                         _scrollController.animateTo(
                           newOffset,
