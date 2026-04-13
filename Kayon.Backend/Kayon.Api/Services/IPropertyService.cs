@@ -21,6 +21,7 @@ public interface IPropertyService
         PropertyStatus? status,
         TransactionType? transactionType,
         string? agencyId = null,
+        IEnumerable<string>? allowedAgencyIds = null,
         bool apartment = false,
         bool house = false,
         bool land = false,

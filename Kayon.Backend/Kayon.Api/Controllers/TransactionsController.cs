@@ -12,13 +12,13 @@ namespace Kayon.Api.Controllers;
 public class TransactionsController : ControllerBase
 {
     private readonly ITransactionService _transactionService;
-    private readonly IUserService _userService;
+    private readonly IUserAgencyService _userAgencyService;
     private readonly ILogger<TransactionsController> _logger;
 
-    public TransactionsController(ITransactionService transactionService, IUserService userService, ILogger<TransactionsController> logger)
+    public TransactionsController(ITransactionService transactionService, IUserAgencyService userAgencyService, ILogger<TransactionsController> logger)
     {
         _transactionService = transactionService;
-        _userService = userService;
+        _userAgencyService = userAgencyService;
         _logger = logger;
     }
 
@@ -27,8 +27,8 @@ public class TransactionsController : ControllerBase
     {
         _logger.LogInformation("GET /api/transactions requested with page={Page}, pageSize={PageSize}, statut={Statut}", page, pageSize, statut);
 
-        var agenceId = await ResolveAgencyIdAsync();
-        if (string.IsNullOrEmpty(agenceId))
+        var allowedAgencyIds = await ResolveAllowedAgencyIdsAsync();
+        if (allowedAgencyIds.Count == 0)
         {
             _logger.LogInformation("No agency resolved for GET /api/transactions, returning empty result");
             return Ok(new PagedResult<Transaction>
@@ -40,9 +40,9 @@ public class TransactionsController : ControllerBase
             });
         }
 
-        _logger.LogInformation("Resolved agencyId {AgencyId} for GET /api/transactions", agenceId);
+        _logger.LogInformation("Resolved {AgencyCount} agency memberships for GET /api/transactions", allowedAgencyIds.Count);
 
-        var result = await _transactionService.GetTransactionsAsync(agenceId, page, pageSize, statut);
+        var result = await _transactionService.GetTransactionsAsync(allowedAgencyIds, page, pageSize, statut);
         
         // Log pour déboguer
         if (result.Items.Any())
@@ -58,12 +58,23 @@ public class TransactionsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(string id)
     {
+        var allowedAgencyIds = await ResolveAllowedAgencyIdsAsync();
+        if (allowedAgencyIds.Count == 0)
+        {
+            return Forbid();
+        }
+
         Console.WriteLine($"🔍 TransactionsController.GetById called with id: {id}");
         var transaction = await _transactionService.GetByIdAsync(id);
         if (transaction == null)
         {
             Console.WriteLine($"❌ Transaction not found: {id}");
             return NotFound(new { message = $"Transaction with id {id} not found" });
+        }
+
+        if (string.IsNullOrWhiteSpace(transaction.AgenceId) || !allowedAgencyIds.Contains(transaction.AgenceId, StringComparer.Ordinal))
+        {
+            return Forbid();
         }
 
         Console.WriteLine($"✅ Transaction found: {transaction.Reference}");
@@ -89,11 +100,21 @@ public class TransactionsController : ControllerBase
         {
             _logger.LogInformation("POST /api/transactions requested");
 
-            var agenceId = await ResolveAgencyIdAsync();
-            if (string.IsNullOrEmpty(agenceId))
+            var allowedAgencyIds = await ResolveAllowedAgencyIdsAsync();
+            if (allowedAgencyIds.Count == 0)
             {
                 _logger.LogInformation("No agency resolved for POST /api/transactions, returning empty response");
                 return NoContent();
+            }
+
+            var requestedAgencyId = transaction.AgenceId?.Trim();
+            var effectiveAgencyId = !string.IsNullOrWhiteSpace(requestedAgencyId)
+                ? requestedAgencyId
+                : allowedAgencyIds[0];
+
+            if (!allowedAgencyIds.Contains(effectiveAgencyId, StringComparer.Ordinal))
+            {
+                return Forbid();
             }
 
             Console.WriteLine($"📥 Creating transaction: {transaction.Reference}");
@@ -101,7 +122,7 @@ public class TransactionsController : ControllerBase
             Console.WriteLine($"   AgentId: {transaction.AgentPrincipalId}");
             Console.WriteLine($"   Prix: {transaction.Financieres.PrixVenteTTC}");
 
-            transaction.AgenceId = agenceId;
+            transaction.AgenceId = effectiveAgencyId;
             var created = await _transactionService.CreateAsync(transaction);
             Console.WriteLine($"✅ Transaction created: {created.Id}");
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
@@ -114,40 +135,43 @@ public class TransactionsController : ControllerBase
         }
     }
 
-    private async Task<string?> ResolveAgencyIdAsync()
+    private async Task<List<string>> ResolveAllowedAgencyIdsAsync()
     {
-        var agencyId = User.FindFirst("agencyId")?.Value
-            ?? User.FindFirst("AgencyId")?.Value
-            ?? User.FindFirst("agency_id")?.Value;
-
-        if (!string.IsNullOrWhiteSpace(agencyId))
-        {
-            _logger.LogDebug("agencyId resolved from token claim: {AgencyId}", agencyId);
-            return agencyId;
-        }
-
-        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrWhiteSpace(userId))
         {
-            _logger.LogWarning("No agencyId claim found and NameIdentifier is missing in the JWT");
-            return null;
+            _logger.LogWarning("NameIdentifier is missing in JWT when resolving allowed agencies");
+            return new List<string>();
         }
 
-        _logger.LogDebug("No agencyId claim found, falling back to primary agency lookup for user {UserId}", userId);
-
-        var primaryAgencyId = await _userService.GetUserPrimaryAgencyIdAsync(userId);
-        if (string.IsNullOrWhiteSpace(primaryAgencyId))
-            _logger.LogWarning("Primary agency lookup returned no result for user {UserId}", userId);
-        else
-            _logger.LogInformation("Primary agency lookup resolved agencyId {AgencyId} for user {UserId}", primaryAgencyId, userId);
-
-        return primaryAgencyId;
+        var agencies = await _userAgencyService.GetUserAgenciesAsync(userId);
+        return agencies
+            .Select(a => a.AgencyId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(string id, [FromBody] Transaction transaction)
     {
+        var allowedAgencyIds = await ResolveAllowedAgencyIdsAsync();
+        if (allowedAgencyIds.Count == 0)
+        {
+            return Forbid();
+        }
+
+        var existing = await _transactionService.GetByIdAsync(id);
+        if (existing == null)
+            return NotFound();
+
+        if (string.IsNullOrWhiteSpace(existing.AgenceId) || !allowedAgencyIds.Contains(existing.AgenceId, StringComparer.Ordinal))
+        {
+            return Forbid();
+        }
+
         transaction.Id = id;
+        transaction.AgenceId = existing.AgenceId;
         var updated = await _transactionService.UpdateAsync(id, transaction);
         if (updated == null)
             return NotFound();
@@ -158,6 +182,21 @@ public class TransactionsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id)
     {
+        var allowedAgencyIds = await ResolveAllowedAgencyIdsAsync();
+        if (allowedAgencyIds.Count == 0)
+        {
+            return Forbid();
+        }
+
+        var existing = await _transactionService.GetByIdAsync(id);
+        if (existing == null)
+            return NotFound();
+
+        if (string.IsNullOrWhiteSpace(existing.AgenceId) || !allowedAgencyIds.Contains(existing.AgenceId, StringComparer.Ordinal))
+        {
+            return Forbid();
+        }
+
         var deleted = await _transactionService.DeleteAsync(id);
         if (!deleted)
             return NotFound();

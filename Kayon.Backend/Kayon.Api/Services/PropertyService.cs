@@ -379,6 +379,7 @@ public class PropertyService : IPropertyService
         PropertyStatus? status, 
         TransactionType? transactionType,
         string? agencyId = null,
+        IEnumerable<string>? allowedAgencyIds = null,
         bool apartment = false,
         bool house = false,
         bool land = false,
@@ -392,6 +393,11 @@ public class PropertyService : IPropertyService
         agencyId = NormalizeAgencyId(agencyId);
 
         var selectedPropertyTypes = new List<PropertyType>();
+        var normalizedAllowedAgencyIds = (allowedAgencyIds ?? Enumerable.Empty<string>())
+            .Select(id => id?.Trim())
+            .Where(id => !string.IsNullOrWhiteSpace(id) && ObjectId.TryParse(id, out _))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
         if (apartment) selectedPropertyTypes.Add(PropertyType.Apartment);
         if (house) selectedPropertyTypes.Add(PropertyType.House);
         if (land) selectedPropertyTypes.Add(PropertyType.Land);
@@ -402,7 +408,7 @@ public class PropertyService : IPropertyService
         if (other) selectedPropertyTypes.Add(PropertyType.Other);
 
         _logger.LogInformation(
-            "PropertyService.GetPagedAsync called | page={Page} pageSize={PageSize} search={Search} status={Status} transactionType={TransactionType} rawAgencyId={RawAgencyId} normalizedAgencyId={AgencyId} propertyTypes={PropertyTypes}",
+            "PropertyService.GetPagedAsync called | page={Page} pageSize={PageSize} search={Search} status={Status} transactionType={TransactionType} rawAgencyId={RawAgencyId} normalizedAgencyId={AgencyId} allowedAgencyCount={AllowedAgencyCount} propertyTypes={PropertyTypes}",
             page,
             pageSize,
             search,
@@ -410,10 +416,17 @@ public class PropertyService : IPropertyService
             transactionType,
             rawAgencyId,
             agencyId,
+            normalizedAllowedAgencyIds.Count,
             selectedPropertyTypes.Count == 0 ? "[]" : string.Join(",", selectedPropertyTypes));
         
         var filterBuilder = Builders<Property>.Filter;
         var filters = new List<FilterDefinition<Property>>();
+
+        // Cloisonnement principal: limiter aux agences autorisées de l'utilisateur.
+        if (normalizedAllowedAgencyIds.Count == 0)
+        {
+            filters.Add(filterBuilder.Where(_ => false));
+        }
 
         // Filtre par agence si fourni
         if (!string.IsNullOrEmpty(agencyId))
@@ -427,8 +440,20 @@ public class PropertyService : IPropertyService
             }
             else
             {
-                filters.Add(filterBuilder.Eq("agencyId", agencyObjectId));
+                if (normalizedAllowedAgencyIds.Count > 0 && !normalizedAllowedAgencyIds.Contains(agencyId, StringComparer.Ordinal))
+                {
+                    filters.Add(filterBuilder.Where(_ => false));
+                }
+                else
+                {
+                    filters.Add(filterBuilder.Eq("agencyId", agencyObjectId));
+                }
             }
+        }
+        else if (normalizedAllowedAgencyIds.Count > 0)
+        {
+            var allowedObjectIds = normalizedAllowedAgencyIds.Select(ObjectId.Parse).ToList();
+            filters.Add(filterBuilder.In("agencyId", allowedObjectIds));
         }
 
         // Filtre par statut

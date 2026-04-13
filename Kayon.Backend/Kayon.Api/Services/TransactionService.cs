@@ -13,10 +13,27 @@ public class TransactionService : BaseMongoService<Transaction>, ITransactionSer
         _contactsCollection = database.GetCollection<Contact>("contacts");
     }
 
-    public async Task<PagedResult<Transaction>> GetTransactionsAsync(string agenceId, int page = 1, int pageSize = 20, StatutPipeline? statut = null)
+    public async Task<PagedResult<Transaction>> GetTransactionsAsync(IEnumerable<string> agenceIds, int page = 1, int pageSize = 20, StatutPipeline? statut = null)
     {
+        var allowedAgencyIds = (agenceIds ?? Enumerable.Empty<string>())
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (allowedAgencyIds.Count == 0)
+        {
+            return new PagedResult<Transaction>
+            {
+                Items = new List<Transaction>(),
+                TotalCount = 0,
+                Page = page,
+                PageSize = pageSize
+            };
+        }
+
         var filterBuilder = Builders<Transaction>.Filter;
-        var filter = filterBuilder.Eq(t => t.AgenceId, agenceId) & filterBuilder.Eq(t => t.Supprime, false);
+        var filter = filterBuilder.In(t => t.AgenceId, allowedAgencyIds) & filterBuilder.Eq(t => t.Supprime, false);
 
         if (statut.HasValue)
             filter &= filterBuilder.Eq(t => t.StatutPipeline, statut.Value);

@@ -17,13 +17,16 @@ namespace Kayon.Api.Controllers;
 public class PropertiesController : ControllerBase
 {
     private readonly IPropertyService _propertyService;
+    private readonly IUserAgencyService _userAgencyService;
     private readonly ILogger<PropertiesController> _logger;
 
     public PropertiesController(
         IPropertyService propertyService,
+        IUserAgencyService userAgencyService,
         ILogger<PropertiesController> logger)
     {
         _propertyService = propertyService;
+        _userAgencyService = userAgencyService;
         _logger = logger;
     }
 
@@ -75,13 +78,21 @@ public class PropertiesController : ControllerBase
 
         agencyId = string.IsNullOrWhiteSpace(agencyId) ? null : agencyId.Trim();
 
-        if (page == 1 && pageSize == 20 && string.IsNullOrEmpty(search) && !status.HasValue && !parsedTransactionType.HasValue && string.IsNullOrEmpty(agencyId))
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
         {
-            var allItems = await _propertyService.GetAllAsync();
-            _logger.LogInformation(
-                "Properties listing default request served | resultCount={ResultCount}",
-                allItems.Count());
-            return Ok(allItems);
+            return Unauthorized("Utilisateur non authentifié");
+        }
+
+        var allowedAgencyIds = (await _userAgencyService.GetUserAgenciesAsync(userId))
+            .Select(ua => ua.AgencyId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (!string.IsNullOrEmpty(agencyId) && !allowedAgencyIds.Contains(agencyId, StringComparer.Ordinal))
+        {
+            return Forbid();
         }
 
         var result = await _propertyService.GetPagedAsync(
@@ -91,6 +102,7 @@ public class PropertiesController : ControllerBase
             status,
             parsedTransactionType,
             agencyId,
+            allowedAgencyIds,
             apartment,
             house,
             land,
@@ -111,8 +123,20 @@ public class PropertiesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<Property>> GetById(string id)
     {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized("Utilisateur non authentifié");
+        }
+
         var property = await _propertyService.GetByIdAsync(id);
         if (property == null) return NotFound();
+
+        if (string.IsNullOrWhiteSpace(property.AgencyId) || !await _userAgencyService.UserBelongsToAgencyAsync(userId, property.AgencyId))
+        {
+            return Forbid();
+        }
+
         return Ok(property);
     }
 
