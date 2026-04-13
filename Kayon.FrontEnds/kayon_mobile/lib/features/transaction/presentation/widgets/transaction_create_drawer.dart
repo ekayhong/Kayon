@@ -132,6 +132,21 @@ class _TransactionCreateDrawerState
 
   bool get _isContactLocked => _isFromContactFlow && _lockInitialContact;
 
+  bool get _hasRequiredDealLinks {
+    final bienId = (selectedBienId ?? '').trim();
+    final contactId = (selectedContactId ?? '').trim();
+    return bienId.isNotEmpty && contactId.isNotEmpty;
+  }
+
+  bool get _hasAgencyMismatch {
+    final bienAgency = (selectedBienAgencyId ?? '').trim();
+    final contactAgency = (selectedContactAgencyId ?? '').trim();
+    if (bienAgency.isEmpty || contactAgency.isEmpty) {
+      return false;
+    }
+    return bienAgency != contactAgency;
+  }
+
   Set<_DealPrimaryContactRole> _allowedRolesForContact(Contact contact) {
     final allowed = <_DealPrimaryContactRole>{};
 
@@ -676,6 +691,46 @@ class _TransactionCreateDrawerState
       return roleTag;
     }
     return '$roleTag · $details';
+  }
+
+  List<String> _queryTokens(String query) {
+    return query
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  int _tokenScore(String source, List<String> tokens) {
+    if (source.isEmpty || tokens.isEmpty) {
+      return 0;
+    }
+
+    var score = 0;
+    for (final token in tokens) {
+      if (!source.contains(token)) {
+        continue;
+      }
+      score += token.length >= 4 ? 2 : 1;
+    }
+    return score;
+  }
+
+  String _formatPrice(dynamic price) {
+    final amount = switch (price) {
+      num value => value.toDouble(),
+      String value => double.tryParse(value) ?? 0,
+      _ => 0,
+    };
+    return _priceFormatter.format(amount);
+  }
+
+  String _safeText(Object? value) {
+    if (value == null) {
+      return '';
+    }
+    return value.toString();
   }
 
   void _performSearch(String query) async {
