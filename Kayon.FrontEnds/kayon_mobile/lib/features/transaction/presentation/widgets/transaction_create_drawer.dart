@@ -86,121 +86,56 @@ class _TransactionCreateDrawerState
 
     final initialContactId = (widget.initialContactId ?? '').trim();
     if (initialContactId.isNotEmpty) {
+      _lockInitialContact = true;
+      selectedContactId = initialContactId;
+      selectedContactLabel = (widget.initialContactLabel ?? '').trim().isEmpty
+          ? null
+          : widget.initialContactLabel!.trim();
+      selectedContactAgencyId =
+          (widget.initialContactAgencyId ?? '').trim().isEmpty
+          ? null
+          : widget.initialContactAgencyId!.trim();
 
-    final steps = [
-      Step(
-        title: const Text('Bien + Contact'),
-        content: _buildStep1(),
-        isActive: _currentStep >= 0,
-      ),
-      Step(
-        title: const Text('Type & Objectifs'),
-        content: _buildStep2(),
-        isActive: _currentStep >= 1,
-      ),
-      Step(
-        title: const Text('Équipe'),
-        content: _buildStep3(),
-        isActive: _currentStep >= 2,
-      ),
-      Step(
-        title: const Text('Go Live'),
-        content: _buildStep4(),
-        isActive: _currentStep >= 3,
-      ),
-    ];
+      ref
+          .read(contactsProvider.future)
+          .then((payload) {
+            if (!mounted) {
+              return;
+            }
 
-    final lastStepIndex = steps.length - 1;
-    final safeCurrentStep = _currentStep.clamp(0, lastStepIndex);
+            final rawContacts = payload['contacts'] as List? ?? const [];
+            final matchingContacts = rawContacts
+                .whereType<Contact>()
+                .where((contact) => contact.id == initialContactId)
+                .toList(growable: false);
 
-    if (safeCurrentStep != _currentStep) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() => _currentStep = safeCurrentStep);
-      });
-    }
+            if (matchingContacts.isEmpty) {
+              return;
+            }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Nouveau Deal'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: Column(
-        children: [
-          if (!hasAgencySelected)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: AgencyWarningWidget(
-                message:
-                    'Veuillez sélectionner une agence avant de créer un deal.',
-              ),
-            ),
-          Expanded(
-            child: Stepper(
-              currentStep: safeCurrentStep,
-              onStepContinue: safeCurrentStep < lastStepIndex
-                  ? () => setState(() => _currentStep = safeCurrentStep + 1)
-                  : _createTransaction,
-              body: Column(
-                children: [
-                  if (!hasAgencySelected)
-                    const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: AgencyWarningWidget(
-                        message:
-                            'Veuillez sélectionner une agence avant de créer un deal.',
-                      ),
-                    ),
-                  Expanded(
-                    child: Stepper(
-                      currentStep: safeCurrentStep,
-                      onStepContinue: safeCurrentStep < lastStepIndex
-                          ? () => setState(() => _currentStep = safeCurrentStep + 1)
-                          : _createTransaction,
-                      onStepCancel: safeCurrentStep > 0
-                          ? () => setState(() => _currentStep = safeCurrentStep - 1)
-                          : null,
-                      controlsBuilder: (context, details) => Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Row(
-                          children: [
-                            ElevatedButton(
-                              onPressed: isCreating
-                                  ? null
-                                  : (safeCurrentStep == lastStepIndex &&
-                                          (!hasAgencySelected ||
-                                              !_hasRequiredDealLinks ||
-                                              _hasAgencyMismatch))
-                                      ? null
-                                      : details.onStepContinue,
-                              child: Text(
-                                safeCurrentStep == lastStepIndex
-                                    ? (isCreating ? 'Création...' : 'Créer Deal')
-                                    : 'Suivant',
-                              ),
-                            ),
-                            if (safeCurrentStep > 0) ...[
-                              const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: details.onStepCancel,
-                                child: const Text('Retour'),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      steps: steps,
-                    ),
-                  ),
-                ],
-              ),
+            final allowedRoles = _allowedRolesForContact(
+              matchingContacts.first,
             );
-          }
+            setState(() {
+              _allowedContactRoles = allowedRoles;
+              if (!_isRoleSelectable(_primaryContactRole)) {
+                _primaryContactRole = allowedRoles.first;
+              }
+            });
+          })
+          .catchError((_) {});
+    }
+  }
 
-          Widget _buildStep1() {
+  bool get _isFromContactFlow =>
+      (widget.initialContactId ?? '').trim().isNotEmpty;
+
+  bool get _isContactLocked => _isFromContactFlow && _lockInitialContact;
+
+  Set<_DealPrimaryContactRole> _allowedRolesForContact(Contact contact) {
+    final allowed = <_DealPrimaryContactRole>{};
+
+    if (DealContactRoleValidator.canBeBuyer(contact)) {
       allowed.add(_DealPrimaryContactRole.buyer);
     }
     if (DealContactRoleValidator.canBeTenant(contact)) {
@@ -212,6 +147,7 @@ class _TransactionCreateDrawerState
     if (allowed.isEmpty) {
       allowed.add(_DealPrimaryContactRole.buyer);
     }
+
     return allowed;
   }
 
@@ -427,11 +363,11 @@ class _TransactionCreateDrawerState
                       onPressed: isCreating
                           ? null
                           : (safeCurrentStep == lastStepIndex &&
-                                  (!hasAgencySelected ||
-                                      !_hasRequiredDealLinks ||
-                                      _hasAgencyMismatch))
-                              ? null
-                              : details.onStepContinue,
+                                (!hasAgencySelected ||
+                                    !_hasRequiredDealLinks ||
+                                    _hasAgencyMismatch))
+                          ? null
+                          : details.onStepContinue,
                       child: Text(
                         safeCurrentStep == lastStepIndex
                             ? (isCreating ? 'Création...' : 'Créer Deal')
@@ -457,6 +393,49 @@ class _TransactionCreateDrawerState
   }
 
   Widget _buildStep1() {
+    final query = _searchController.text.trim();
+    final queryLen = query.length;
+    final bienResults = _bienResults;
+    final contactResults = _contactResults;
+    final hasResults = bienResults.isNotEmpty || contactResults.isNotEmpty;
+    final canShowContacts =
+        !_isContactLocked &&
+        ((selectedBienAgencyId ?? '').trim().isNotEmpty ||
+            selectedBienId != null);
+
+    final roleOptions = _DealPrimaryContactRole.values
+        .map(
+          (role) => DealRoleOption(
+            label: _primaryRoleLabel(role),
+            selected: _primaryContactRole == role,
+            selectable: _isRoleSelectable(role),
+            onSelect: () {
+              if (!_isRoleSelectable(role)) {
+                return;
+              }
+              setState(() {
+                _primaryContactRole = role;
+                _contactTarget = switch (role) {
+                  _DealPrimaryContactRole.buyer => _DealContactTarget.all,
+                  _DealPrimaryContactRole.tenant => _DealContactTarget.tenant,
+                  _DealPrimaryContactRole.sellerOwner =>
+                    _DealContactTarget.owner,
+                };
+              });
+            },
+            tooltip: _isRoleSelectable(role)
+                ? null
+                : _roleIncompatibilityReason(role),
+          ),
+        )
+        .toList(growable: false);
+
+    final disabledRoleLabels = roleOptions
+        .where((option) => !option.selectable)
+        .map((option) => option.label)
+        .toList(growable: false);
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DealRoleSelector(
@@ -488,7 +467,7 @@ class _TransactionCreateDrawerState
             hintText: _isContactLocked
                 ? 'Ex: Appart Plateau, Villa Akanda...'
                 : 'Ex: Appart Plateau, Jean Dupont...',
-            prefixIcon: Icon(Icons.search),
+            prefixIcon: const Icon(Icons.search),
           ),
           onChanged: _performSearch,
         ),
