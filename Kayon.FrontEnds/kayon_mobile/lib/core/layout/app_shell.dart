@@ -20,12 +20,15 @@ import '../../features/transaction/presentation/transactions_screen.dart';
 import '../../features/contact/presentation/pages/contact_list_page.dart';
 import '../../features/agency/presentation/screens/agencies_screen.dart';
 import '../../features/agency/presentation/providers/agency_context_provider.dart';
+import '../../features/agency/presentation/providers/agency_providers.dart';
 import '../../features/agency/presentation/widgets/agency_switcher_menu.dart';
 import '../../features/agency/domain/entities/address.dart';
+import '../../features/dashboard/presentation/providers/dashboard_providers.dart';
 import '../../features/property/presentation/providers/property_providers.dart';
 import '../../features/contact/presentation/providers/contact_providers.dart';
 import '../../features/document/presentation/screens/documents_screen.dart';
 import '../../features/document/presentation/providers/document_providers.dart';
+import '../../features/transaction/presentation/providers/transaction_providers.dart';
 import '../../features/notification/presentation/notifiers/notification_notifier.dart';
 import '../../features/notification/presentation/screens/notifications_center_screen.dart';
 import '../../features/social_media/presentation/screens/social_calendar_screen.dart';
@@ -146,6 +149,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _logout() async {
+    _resetUserScopedState();
     await ref.read(authNotifierProvider.notifier).logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
@@ -269,6 +273,46 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     // Contacts
     ref.invalidate(contactsProvider);
+  }
+
+  void _resetUserScopedState() {
+    // Agence context and listing
+    ref.invalidate(userAgenciesProvider);
+    ref.invalidate(currentAgencyProvider);
+    ref.invalidate(agenciesProvider);
+    ref.invalidate(selectedAgencyIdProvider);
+
+    // Dashboard
+    ref.invalidate(dashboardStatsProvider);
+    ref.invalidate(propertyLocationsProvider);
+
+    // Property lists and paginations
+    ref.invalidate(allPropertiesProvider);
+    ref.invalidate(salePropertiesProvider);
+    ref.invalidate(rentalPropertiesProvider);
+    ref.invalidate(saleAndLifeAnnuityPropertiesProvider);
+    ref.invalidate(propertyPaginationProvider);
+    ref.invalidate(allPropertiesPaginationProvider);
+    ref.invalidate(salePaginationProvider);
+    ref.invalidate(rentalPaginationProvider);
+    ref.invalidate(propertyDetailProvider);
+
+    // Contacts
+    ref.invalidate(contactsProvider);
+    ref.invalidate(contactPaginationProvider);
+    ref.invalidate(contactTypeFiltersProvider);
+    ref.invalidate(contactDetailProvider);
+
+    // Transactions
+    ref.invalidate(transactionsProvider);
+    ref.invalidate(transactionDetailProvider);
+
+    // Documents
+    ref.invalidate(documentTemplatesProvider);
+    ref.invalidate(documentTemplateDetailProvider);
+    ref.invalidate(selectedTemplateIdProvider);
+    ref.invalidate(selectedCategoryProvider);
+    ref.invalidate(documentSelectionProvider);
   }
 
   /// Rafraîchit les données selon l'onglet sélectionné

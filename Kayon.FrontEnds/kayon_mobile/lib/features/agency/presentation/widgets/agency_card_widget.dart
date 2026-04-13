@@ -159,7 +159,7 @@ class AgencyCardWidget extends ConsumerWidget {
                               Text(
                                 canChangeAgency
                                     ? 'Changer d\'agence'
-                                    : 'Agence unique',
+                                    : 'Aucune agence',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
