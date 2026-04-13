@@ -33,4 +33,15 @@ public class StorageSettings
     /// Container Azure Blob Storage pour les templates HTML
     /// </summary>
     public string AzureContainer { get; set; } = "document-templates";
+
+    /// <summary>
+    /// Clé HMAC pour signer les URLs de téléchargement de documents.
+    /// Si vide, la signature d'URL est désactivée (authentification JWT reste requise).
+    /// </summary>
+    public string DownloadUrlSigningKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Durée de validité (en minutes) des URLs de téléchargement signées.
+    /// </summary>
+    public int DownloadUrlTtlMinutes { get; set; } = 15;
 }

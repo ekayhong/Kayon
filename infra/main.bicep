@@ -44,6 +44,9 @@ param facebookAppSecret string
 param altchaHmacKey string
 
 @secure()
+param downloadUrlSigningKey string
+
+@secure()
 param ghcrPat string
 
 // ── Paramètres non-secrets ───────────────────────────────────
@@ -149,6 +152,7 @@ module keyVault 'modules/keyvault.bicep' = {
     backOfficeApiKey: backOfficeApiKey
     facebookAppSecret: facebookAppSecret
     altchaHmacKey: altchaHmacKey
+    downloadUrlSigningKey: downloadUrlSigningKey
     storageConnectionString: storage.outputs.connectionString
   }
 }
@@ -182,6 +186,7 @@ module containerApps 'modules/container-apps.bicep' = {
     kvSecretUriBackOfficeKey: keyVault.outputs.secretUriBackOfficeKey
     kvSecretUriFacebookSecret: keyVault.outputs.secretUriFacebookSecret
     kvSecretUriAltcha: keyVault.outputs.secretUriAltcha
+    kvSecretUriDocumentDownloadSigningKey: keyVault.outputs.secretUriDocumentDownloadSigningKey
     kvSecretUriStorage: keyVault.outputs.secretUriStorage
     // Non-secrets
     facebookAppId: facebookAppId
