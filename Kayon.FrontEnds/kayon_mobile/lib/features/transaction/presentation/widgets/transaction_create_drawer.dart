@@ -10,6 +10,7 @@ import '../../../agency/presentation/providers/agency_context_provider.dart';
 import '../../../contact/presentation/providers/contact_providers.dart';
 import '../../../contact/domain/entities/contact.dart';
 import '../../../user/presentation/providers/profile_providers.dart';
+import '../../../../shared/widgets/agency_warning_widget.dart';
 import 'transaction_create_components.dart';
 
 enum _DealContactTarget { all, buyer, tenant, owner }
@@ -85,172 +86,121 @@ class _TransactionCreateDrawerState
 
     final initialContactId = (widget.initialContactId ?? '').trim();
     if (initialContactId.isNotEmpty) {
-      selectedContactId = initialContactId;
-      selectedContactLabel =
-          (widget.initialContactLabel ?? '').trim().isNotEmpty
-          ? widget.initialContactLabel!.trim()
-          : initialContactId;
-      selectedContactAgencyId = (widget.initialContactAgencyId ?? '').trim();
-      _lockInitialContact = true;
 
+    final steps = [
+      Step(
+        title: const Text('Bien + Contact'),
+        content: _buildStep1(),
+        isActive: _currentStep >= 0,
+      ),
+      Step(
+        title: const Text('Type & Objectifs'),
+        content: _buildStep2(),
+        isActive: _currentStep >= 1,
+      ),
+      Step(
+        title: const Text('Équipe'),
+        content: _buildStep3(),
+        isActive: _currentStep >= 2,
+      ),
+      Step(
+        title: const Text('Go Live'),
+        content: _buildStep4(),
+        isActive: _currentStep >= 3,
+      ),
+    ];
+
+    final lastStepIndex = steps.length - 1;
+    final safeCurrentStep = _currentStep.clamp(0, lastStepIndex);
+
+    if (safeCurrentStep != _currentStep) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
-          return;
-        }
-        _configureFromInitialContact(initialContactId);
+        if (!mounted) return;
+        setState(() => _currentStep = safeCurrentStep);
       });
     }
-  }
 
-  Future<void> _configureFromInitialContact(String contactId) async {
-    try {
-      final contact = await ref.read(contactDetailProvider(contactId).future);
-      if (!mounted) {
-        return;
-      }
-
-      final allowed = _resolveAllowedRolesForContact(contact);
-      setState(() => _allowedContactRoles = allowed);
-
-      if (DealContactRoleValidator.canBeTenant(contact)) {
-        _setPrimaryContactRole(_DealPrimaryContactRole.tenant);
-      } else if (DealContactRoleValidator.canBeSellerOwner(contact)) {
-        _setPrimaryContactRole(_DealPrimaryContactRole.sellerOwner);
-      } else if (DealContactRoleValidator.canBeBuyer(contact)) {
-        _setPrimaryContactRole(_DealPrimaryContactRole.buyer);
-      }
-    } catch (_) {
-      // Si le chargement échoue, on garde le rôle par défaut.
-    }
-  }
-
-  bool get _isFromContactFlow {
-    return (widget.initialContactId ?? '').trim().isNotEmpty;
-  }
-
-  bool get _isContactLocked {
-    if (_isFromContactFlow) {
-      return true;
-    }
-    return _lockInitialContact;
-  }
-
-  bool get _hasRequiredDealLinks {
-    final hasBien = selectedBienId != null && selectedBienId!.isNotEmpty;
-    final hasContact =
-        selectedContactId != null && selectedContactId!.isNotEmpty;
-    return hasBien && hasContact;
-  }
-
-  bool get _hasAgencyMismatch {
-    final bienAgencyId = (selectedBienAgencyId ?? '').trim();
-    final contactAgencyId = (selectedContactAgencyId ?? '').trim();
-    return bienAgencyId.isNotEmpty &&
-        contactAgencyId.isNotEmpty &&
-        bienAgencyId != contactAgencyId;
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _mandatNumeroController.dispose();
-    _officeNotarialController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
-
-  String _safeText(dynamic value) {
-    if (value is String) return value;
-    return '';
-  }
-
-  List<String> _queryTokens(String query) {
-    return query
-        .toLowerCase()
-        .split(RegExp(r'[^a-z0-9à-ÿ]+'))
-        .map((token) => token.trim())
-        .where((token) => token.length >= 2)
-        .toList(growable: false);
-  }
-
-  int _tokenScore(String haystack, List<String> tokens) {
-    if (haystack.isEmpty || tokens.isEmpty) {
-      return 0;
-    }
-
-    var score = 0;
-    for (final token in tokens) {
-      if (haystack.contains(token)) {
-        score += 1;
-      }
-    }
-    return score;
-  }
-
-  String _formatPrice(dynamic rawPrice) {
-    if (rawPrice is num) {
-      return _priceFormatter.format(rawPrice);
-    }
-
-    if (rawPrice is String) {
-      final normalized = rawPrice
-          .replaceAll(RegExp(r'[^0-9,.-]'), '')
-          .replaceAll(',', '.');
-      final parsed = double.tryParse(normalized);
-      if (parsed != null) {
-        return _priceFormatter.format(parsed);
-      }
-    }
-
-    return 'Prix indisponible';
-  }
-
-  void _setPrimaryContactRole(_DealPrimaryContactRole role) {
-    if (_primaryContactRole == role) {
-      return;
-    }
-
-    if (_isFromContactFlow &&
-        _allowedContactRoles.isNotEmpty &&
-        !_allowedContactRoles.contains(role)) {
-      final allowedLabels =
-          _allowedContactRoles.map(_primaryRoleLabel).toList(growable: false)
-            ..sort();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Rôle incompatible avec le contact initial. Rôles autorisés: ${allowedLabels.join(', ')}.',
-          ),
-          backgroundColor: Colors.orange,
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Nouveau Deal'),
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.pop(context),
         ),
-      );
-      return;
-    }
+      ),
+      body: Column(
+        children: [
+          if (!hasAgencySelected)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: AgencyWarningWidget(
+                message:
+                    'Veuillez sélectionner une agence avant de créer un deal.',
+              ),
+            ),
+          Expanded(
+            child: Stepper(
+              currentStep: safeCurrentStep,
+              onStepContinue: safeCurrentStep < lastStepIndex
+                  ? () => setState(() => _currentStep = safeCurrentStep + 1)
+                  : _createTransaction,
+              body: Column(
+                children: [
+                  if (!hasAgencySelected)
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: AgencyWarningWidget(
+                        message:
+                            'Veuillez sélectionner une agence avant de créer un deal.',
+                      ),
+                    ),
+                  Expanded(
+                    child: Stepper(
+                      currentStep: safeCurrentStep,
+                      onStepContinue: safeCurrentStep < lastStepIndex
+                          ? () => setState(() => _currentStep = safeCurrentStep + 1)
+                          : _createTransaction,
+                      onStepCancel: safeCurrentStep > 0
+                          ? () => setState(() => _currentStep = safeCurrentStep - 1)
+                          : null,
+                      controlsBuilder: (context, details) => Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Row(
+                          children: [
+                            ElevatedButton(
+                              onPressed: isCreating
+                                  ? null
+                                  : (safeCurrentStep == lastStepIndex &&
+                                          (!hasAgencySelected ||
+                                              !_hasRequiredDealLinks ||
+                                              _hasAgencyMismatch))
+                                      ? null
+                                      : details.onStepContinue,
+                              child: Text(
+                                safeCurrentStep == lastStepIndex
+                                    ? (isCreating ? 'Création...' : 'Créer Deal')
+                                    : 'Suivant',
+                              ),
+                            ),
+                            if (safeCurrentStep > 0) ...[
+                              const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: details.onStepCancel,
+                                child: const Text('Retour'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      steps: steps,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
 
-    setState(() {
-      _primaryContactRole = role;
-      if (role == _DealPrimaryContactRole.tenant) {
-        _contactTarget = _DealContactTarget.tenant;
-        transactionType = 'Location';
-      } else if (role == _DealPrimaryContactRole.sellerOwner) {
-        _contactTarget = _DealContactTarget.owner;
-        if (transactionType == 'Location') {
-          transactionType = 'Vente';
-        }
-      } else {
-        _contactTarget = _DealContactTarget.buyer;
-        if (transactionType == 'Location') {
-          transactionType = 'Vente';
-        }
-      }
-    });
-
-    _performSearch(_searchController.text);
-  }
-
-  Set<_DealPrimaryContactRole> _resolveAllowedRolesForContact(Contact contact) {
-    final allowed = <_DealPrimaryContactRole>{};
-    if (DealContactRoleValidator.canBeBuyer(contact)) {
+          Widget _buildStep1() {
       allowed.add(_DealPrimaryContactRole.buyer);
     }
     if (DealContactRoleValidator.canBeTenant(contact)) {
@@ -405,6 +355,10 @@ class _TransactionCreateDrawerState
 
   @override
   Widget build(BuildContext context) {
+    final currentAgencyId = ref.watch(currentAgencyProvider);
+    final hasAgencySelected =
+        currentAgencyId != null && currentAgencyId.isNotEmpty;
+
     final steps = [
       Step(
         title: const Text('Bien + Contact'),
@@ -455,6 +409,9 @@ class _TransactionCreateDrawerState
             ? () => setState(() => _currentStep = safeCurrentStep - 1)
             : null,
         controlsBuilder: (context, details) => Padding(
+            final currentAgencyId = ref.watch(currentAgencyProvider);
+            final hasAgencySelected =
+                currentAgencyId != null && currentAgencyId.isNotEmpty;
           padding: const EdgeInsets.only(top: 16),
           child: Row(
             children: [
@@ -464,71 +421,66 @@ class _TransactionCreateDrawerState
                     : (safeCurrentStep == lastStepIndex &&
                           (!_hasRequiredDealLinks || _hasAgencyMismatch))
                     ? null
-                    : details.onStepContinue,
-                child: Text(
-                  safeCurrentStep == lastStepIndex
-                      ? (isCreating ? 'Création...' : 'Créer Deal')
-                      : 'Suivant',
-                ),
-              ),
-              if (safeCurrentStep > 0) ...[
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: details.onStepCancel,
-                  child: const Text('Retour'),
-                ),
-              ],
-            ],
-          ),
-        ),
-        steps: steps,
-      ),
-    );
-  }
-
-  Widget _buildStep1() {
-    final bienResults = _bienResults;
-    final contactResults = _contactResults;
-    final canShowContacts = !_isContactLocked;
-    final hasResults =
-        bienResults.isNotEmpty ||
-        (canShowContacts && contactResults.isNotEmpty);
-    final queryLen = _searchController.text.trim().length;
-    final disabledRoleLabels =
-        _isFromContactFlow && _allowedContactRoles.isNotEmpty
-        ? _DealPrimaryContactRole.values
-              .where((role) => !_allowedContactRoles.contains(role))
-              .map(_primaryRoleLabel)
-              .toList(growable: false)
-        : const <String>[];
-    final roleOptions = [
-      DealRoleOption(
-        label: 'Acquereur',
-        selected: _primaryContactRole == _DealPrimaryContactRole.buyer,
-        selectable: _isRoleSelectable(_DealPrimaryContactRole.buyer),
-        onSelect: () => _setPrimaryContactRole(_DealPrimaryContactRole.buyer),
-        tooltip:
-            'Rôle incompatible: ${_roleIncompatibilityReason(_DealPrimaryContactRole.buyer)} Utilise un rôle autorisé.',
-      ),
-      DealRoleOption(
-        label: 'Locataire',
-        selected: _primaryContactRole == _DealPrimaryContactRole.tenant,
-        selectable: _isRoleSelectable(_DealPrimaryContactRole.tenant),
-        onSelect: () => _setPrimaryContactRole(_DealPrimaryContactRole.tenant),
-        tooltip:
-            'Rôle incompatible: ${_roleIncompatibilityReason(_DealPrimaryContactRole.tenant)} Utilise un rôle autorisé.',
-      ),
-      DealRoleOption(
-        label: 'Vendeur/Proprietaire',
-        selected: _primaryContactRole == _DealPrimaryContactRole.sellerOwner,
-        selectable: _isRoleSelectable(_DealPrimaryContactRole.sellerOwner),
-        onSelect: () =>
-            _setPrimaryContactRole(_DealPrimaryContactRole.sellerOwner),
-        tooltip:
-            'Rôle incompatible: ${_roleIncompatibilityReason(_DealPrimaryContactRole.sellerOwner)} Utilise un rôle autorisé.',
-      ),
-    ];
-
+              body: Column(
+                children: [
+                  if (!hasAgencySelected)
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: AgencyWarningWidget(
+                        message:
+                            'Veuillez sélectionner une agence avant de créer un deal.',
+                body: Column(
+                  children: [
+                    if (!hasAgencySelected)
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: AgencyWarningWidget(
+                          message:
+                              'Veuillez sélectionner une agence avant de créer un deal.',
+                        ),
+                      ),
+                    Expanded(
+                      child: Stepper(
+                        currentStep: safeCurrentStep,
+                        onStepContinue: safeCurrentStep < lastStepIndex
+                            ? () => setState(() => _currentStep = safeCurrentStep + 1)
+                            : _createTransaction,
+                        onStepCancel: safeCurrentStep > 0
+                            ? () => setState(() => _currentStep = safeCurrentStep - 1)
+                            : null,
+                        controlsBuilder: (context, details) => Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Row(
+                            children: [
+                              ElevatedButton(
+                                onPressed: isCreating
+                                    ? null
+                                    : (safeCurrentStep == lastStepIndex &&
+                                          (!hasAgencySelected ||
+                                              !_hasRequiredDealLinks ||
+                                              _hasAgencyMismatch))
+                                    ? null
+                                    : details.onStepContinue,
+                                child: Text(
+                                  safeCurrentStep == lastStepIndex
+                                      ? (isCreating ? 'Création...' : 'Créer Deal')
+                                      : 'Suivant',
+                                ),
+                              ),
+                              if (safeCurrentStep > 0) ...[
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: details.onStepCancel,
+                                  child: const Text('Retour'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        steps: steps,
+                      ),
+                    ),
+                  ],
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1164,6 +1116,18 @@ class _TransactionCreateDrawerState
   }
 
   Future<void> _createTransaction() async {
+    final currentAgencyId = ref.read(currentAgencyProvider);
+    if (currentAgencyId == null || currentAgencyId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Veuillez sélectionner une agence avant de créer un deal.',
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
     if (!_hasRequiredDealLinks) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

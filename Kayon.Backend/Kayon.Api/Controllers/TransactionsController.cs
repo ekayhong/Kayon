@@ -100,19 +100,24 @@ public class TransactionsController : ControllerBase
         {
             _logger.LogInformation("POST /api/transactions requested");
 
+            var requestedAgencyId = transaction.AgenceId?.Trim();
+            if (string.IsNullOrWhiteSpace(requestedAgencyId))
+            {
+                return BadRequest(new { message = "AgenceId est obligatoire. Veuillez sélectionner une agence." });
+            }
+
+            if (!MongoDB.Bson.ObjectId.TryParse(requestedAgencyId, out _))
+            {
+                return BadRequest(new { message = "AgenceId invalide. Format ObjectId attendu." });
+            }
+
             var allowedAgencyIds = await ResolveAllowedAgencyIdsAsync();
             if (allowedAgencyIds.Count == 0)
             {
-                _logger.LogInformation("No agency resolved for POST /api/transactions, returning empty response");
-                return NoContent();
+                return Forbid();
             }
 
-            var requestedAgencyId = transaction.AgenceId?.Trim();
-            var effectiveAgencyId = !string.IsNullOrWhiteSpace(requestedAgencyId)
-                ? requestedAgencyId
-                : allowedAgencyIds[0];
-
-            if (!allowedAgencyIds.Contains(effectiveAgencyId, StringComparer.Ordinal))
+            if (!allowedAgencyIds.Contains(requestedAgencyId, StringComparer.Ordinal))
             {
                 return Forbid();
             }
@@ -122,7 +127,7 @@ public class TransactionsController : ControllerBase
             Console.WriteLine($"   AgentId: {transaction.AgentPrincipalId}");
             Console.WriteLine($"   Prix: {transaction.Financieres.PrixVenteTTC}");
 
-            transaction.AgenceId = effectiveAgencyId;
+            transaction.AgenceId = requestedAgencyId;
             var created = await _transactionService.CreateAsync(transaction);
             Console.WriteLine($"✅ Transaction created: {created.Id}");
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
