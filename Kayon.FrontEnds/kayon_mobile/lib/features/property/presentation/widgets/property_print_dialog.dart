@@ -44,8 +44,8 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
   Widget build(BuildContext context) {
     final templatesAsync = ref.watch(documentTemplatesProvider);
     final currentAgencyId = ref.watch(currentAgencyProvider);
-    final hasAgencySelected =
-        currentAgencyId != null && currentAgencyId.isNotEmpty;
+    final effectiveAgencyId = _resolveEffectiveAgencyId(currentAgencyId);
+    final hasAgencySelected = effectiveAgencyId.isNotEmpty;
     final isDesktop = MediaQuery.of(context).size.width > 900;
 
     return Dialog(
@@ -312,7 +312,8 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
     if (_selectedTemplateId == null) return;
 
     final currentAgencyId = ref.read(currentAgencyProvider);
-    if (currentAgencyId == null || currentAgencyId.isEmpty) {
+    final effectiveAgencyId = _resolveEffectiveAgencyId(currentAgencyId);
+    if (effectiveAgencyId.isEmpty) {
       setState(() {
         _errorMessage =
             'Veuillez sélectionner une agence avant de générer un document.';
@@ -338,7 +339,10 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
           orElse: () => null,
         );
       }
-      final selectedAgency = _resolveSelectedAgency(currentAgencyId, agencies);
+      final selectedAgency = _resolveSelectedAgency(
+        effectiveAgencyId,
+        agencies,
+      );
 
       if (selectedAgency == null) {
         throw Exception(
@@ -639,19 +643,34 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
     }
   }
 
+  String _resolveEffectiveAgencyId(String? selectedAgencyId) {
+    if (selectedAgencyId != null && selectedAgencyId.trim().isNotEmpty) {
+      return selectedAgencyId.trim();
+    }
+
+    final agencyIds = _effectiveProperties
+        .map((property) => property.agencyId.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+
+    if (agencyIds.length == 1) {
+      return agencyIds.first;
+    }
+
+    return '';
+  }
+
   agency_entity.Agency? _resolveSelectedAgency(
-    String? selectedAgencyId,
+    String selectedAgencyId,
     List<agency_entity.Agency>? agencies,
   ) {
     if (agencies == null || agencies.isEmpty) {
       return null;
     }
 
-    if (selectedAgencyId != null && selectedAgencyId.isNotEmpty) {
-      for (final agency in agencies) {
-        if (agency.id == selectedAgencyId) {
-          return agency;
-        }
+    for (final agency in agencies) {
+      if (agency.id == selectedAgencyId) {
+        return agency;
       }
     }
 
