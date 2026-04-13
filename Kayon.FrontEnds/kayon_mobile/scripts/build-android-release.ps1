@@ -1,7 +1,7 @@
 param(
     [string]$BuildName = "1.0.0",
     [int]$BuildNumber = 1,
-    [string]$ApiBaseUrl = "https://api.kayon.fr",
+    [string]$ApiBaseUrl = "https://kayon-api.agreeablemushroom-a4831006.francecentral.azurecontainerapps.io",
     [string]$BillingBaseUrl = "https://billing.kayon.fr",
     [string]$DocumentsBaseUrl = "https://documents.kayon.fr/api",
     [string]$SocialBaseUrl = "https://social.kayon.fr/api",
