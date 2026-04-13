@@ -400,88 +400,63 @@ class _TransactionCreateDrawerState
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: Stepper(
-        currentStep: safeCurrentStep,
-        onStepContinue: safeCurrentStep < lastStepIndex
-            ? () => setState(() => _currentStep = safeCurrentStep + 1)
-            : _createTransaction,
-        onStepCancel: safeCurrentStep > 0
-            ? () => setState(() => _currentStep = safeCurrentStep - 1)
-            : null,
-        controlsBuilder: (context, details) => Padding(
-            final currentAgencyId = ref.watch(currentAgencyProvider);
-            final hasAgencySelected =
-                currentAgencyId != null && currentAgencyId.isNotEmpty;
-          padding: const EdgeInsets.only(top: 16),
-          child: Row(
-            children: [
-              ElevatedButton(
-                onPressed: isCreating
-                    ? null
-                    : (safeCurrentStep == lastStepIndex &&
-                          (!_hasRequiredDealLinks || _hasAgencyMismatch))
-                    ? null
-              body: Column(
-                children: [
-                  if (!hasAgencySelected)
-                    const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: AgencyWarningWidget(
-                        message:
-                            'Veuillez sélectionner une agence avant de créer un deal.',
-                body: Column(
+      body: Column(
+        children: [
+          if (!hasAgencySelected)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: AgencyWarningWidget(
+                message:
+                    'Veuillez sélectionner une agence avant de créer un deal.',
+              ),
+            ),
+          Expanded(
+            child: Stepper(
+              currentStep: safeCurrentStep,
+              onStepContinue: safeCurrentStep < lastStepIndex
+                  ? () => setState(() => _currentStep = safeCurrentStep + 1)
+                  : _createTransaction,
+              onStepCancel: safeCurrentStep > 0
+                  ? () => setState(() => _currentStep = safeCurrentStep - 1)
+                  : null,
+              controlsBuilder: (context, details) => Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Row(
                   children: [
-                    if (!hasAgencySelected)
-                      const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: AgencyWarningWidget(
-                          message:
-                              'Veuillez sélectionner une agence avant de créer un deal.',
-                        ),
-                      ),
-                    Expanded(
-                      child: Stepper(
-                        currentStep: safeCurrentStep,
-                        onStepContinue: safeCurrentStep < lastStepIndex
-                            ? () => setState(() => _currentStep = safeCurrentStep + 1)
-                            : _createTransaction,
-                        onStepCancel: safeCurrentStep > 0
-                            ? () => setState(() => _currentStep = safeCurrentStep - 1)
-                            : null,
-                        controlsBuilder: (context, details) => Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Row(
-                            children: [
-                              ElevatedButton(
-                                onPressed: isCreating
-                                    ? null
-                                    : (safeCurrentStep == lastStepIndex &&
-                                          (!hasAgencySelected ||
-                                              !_hasRequiredDealLinks ||
-                                              _hasAgencyMismatch))
-                                    ? null
-                                    : details.onStepContinue,
-                                child: Text(
-                                  safeCurrentStep == lastStepIndex
-                                      ? (isCreating ? 'Création...' : 'Créer Deal')
-                                      : 'Suivant',
-                                ),
-                              ),
-                              if (safeCurrentStep > 0) ...[
-                                const SizedBox(width: 8),
-                                TextButton(
-                                  onPressed: details.onStepCancel,
-                                  child: const Text('Retour'),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        steps: steps,
+                    ElevatedButton(
+                      onPressed: isCreating
+                          ? null
+                          : (safeCurrentStep == lastStepIndex &&
+                                  (!hasAgencySelected ||
+                                      !_hasRequiredDealLinks ||
+                                      _hasAgencyMismatch))
+                              ? null
+                              : details.onStepContinue,
+                      child: Text(
+                        safeCurrentStep == lastStepIndex
+                            ? (isCreating ? 'Création...' : 'Créer Deal')
+                            : 'Suivant',
                       ),
                     ),
+                    if (safeCurrentStep > 0) ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: details.onStepCancel,
+                        child: const Text('Retour'),
+                      ),
+                    ],
                   ],
-    return Column(
+                ),
+              ),
+              steps: steps,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStep1() {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DealRoleSelector(
