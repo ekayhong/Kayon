@@ -38,6 +38,19 @@ namespace Kayon.Api.Controllers
         [HttpGet("user/{userId}")]
         public async Task<ActionResult> GetUserAgencies(string userId)
         {
+            var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(currentUserId))
+            {
+                return Unauthorized("User not authenticated");
+            }
+
+            var role = User.FindFirst("role")?.Value ?? User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+            var isSuperAdmin = string.Equals(role, "superadmin", StringComparison.OrdinalIgnoreCase);
+            if (!isSuperAdmin && !string.Equals(currentUserId, userId, StringComparison.Ordinal))
+            {
+                return Forbid();
+            }
+
             _logger.LogInformation($"Getting agencies for user {userId}");
             
             var userAgencies = await _userAgencyService.GetUserAgenciesAsync(userId);

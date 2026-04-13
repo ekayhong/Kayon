@@ -86,24 +86,83 @@ namespace Kayon.Api.Controllers
             }
 
         [HttpGet]
+        [Authorize]
         public async Task<ActionResult> GetAll(
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
             [FromQuery] string? search = null)
         {
-            _logger.LogWarning("CONTROLLER: GetAll called");
-            // Si aucun paramètre de pagination/recherche, retourne tout (pour compatibilité)
-            if (page == 1 && pageSize == 20 && string.IsNullOrEmpty(search))
-                return Ok(await _agencyService.GetAllAsync());
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized("Utilisateur non authentifié");
+            }
 
-            var result = await _agencyService.GetPagedAsync(page, pageSize, search);
+            var allowedAgencyIds = await GetAllowedAgencyIdsAsync(userId);
+
+            if (allowedAgencyIds.Count == 0)
+            {
+                if (page == 1 && pageSize == 20 && string.IsNullOrEmpty(search))
+                {
+                    return Ok(Array.Empty<Agency>());
+                }
+
+                return Ok(new PagedResult<Agency>
+                {
+                    Items = Array.Empty<Agency>(),
+                    TotalCount = 0,
+                    Page = page,
+                    PageSize = pageSize
+                });
+            }
+
+            var allScopedAgencies = (await _agencyService.GetAllAsync())
+                .Where(a => !string.IsNullOrWhiteSpace(a.Id) && allowedAgencyIds.Contains(a.Id!));
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var searchTerm = search.Trim();
+                allScopedAgencies = allScopedAgencies.Where(a =>
+                    (!string.IsNullOrWhiteSpace(a.LegalName) && a.LegalName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(a.Code) && a.Code.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(a.Address?.City) && a.Address!.City!.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            // Compatibilité historique: sans pagination explicite/recherche, retourner une liste.
+            if (page == 1 && pageSize == 20 && string.IsNullOrEmpty(search))
+            {
+                return Ok(allScopedAgencies.ToList());
+            }
+
+            var scopedList = allScopedAgencies.ToList();
+            var result = new PagedResult<Agency>
+            {
+                Items = scopedList.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+                TotalCount = scopedList.Count,
+                Page = page,
+                PageSize = pageSize
+            };
+
             return Ok(result);
         }
 
         [HttpGet("{id}")]
+        [Authorize]
         public async Task<ActionResult<Agency>> GetById(string id)
         {
-            _logger.LogInformation($"CONTROLLER: GetById called with id: {id}");
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized("Utilisateur non authentifié");
+            }
+
+            var allowedAgencyIds = await GetAllowedAgencyIdsAsync(userId);
+            if (!allowedAgencyIds.Contains(id))
+            {
+                return Forbid();
+            }
+
             var agency = await _agencyService.GetByIdAsync(id);
             if (agency == null) return NotFound();
             return Ok(agency);
@@ -360,6 +419,15 @@ namespace Kayon.Api.Controllers
             }
 
             return null;
+        }
+
+        private async Task<HashSet<string>> GetAllowedAgencyIdsAsync(string userId)
+        {
+            var userAgencies = await _userAgencyService.GetUserAgenciesAsync(userId);
+            return userAgencies
+                .Select(ua => ua.AgencyId)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .ToHashSet(StringComparer.Ordinal);
         }
 
         [HttpPost("{id}/logo")]
