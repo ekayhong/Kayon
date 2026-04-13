@@ -19,6 +19,7 @@ param firebaseServiceAccountJson = '{}'
 param backOfficeApiKey = 'REPLACE_ME'
 param facebookAppSecret = 'REPLACE_ME'
 param altchaHmacKey = 'REPLACE_ME'
+param downloadUrlSigningKey = 'REPLACE_ME'
 
 // ── Non-secrets ───────────────────────────────────────────────
 param facebookAppId = '929879046319728'

@@ -33,6 +33,7 @@ param kvSecretUriFirebase string
 param kvSecretUriBackOfficeKey string
 param kvSecretUriFacebookSecret string
 param kvSecretUriAltcha string
+param kvSecretUriDocumentDownloadSigningKey string
 param kvSecretUriStorage string
 
 // Non-secrets
@@ -298,6 +299,7 @@ resource kayonDocuments 'Microsoft.App/containerApps@2023-05-01' = {
       secrets: concat(ghcrSecret, [
         { name: 'jwt-secret-key',            keyVaultUrl: kvSecretUriJwt,     identity: documentsIdentityId }
         { name: 'mongodb-connection-string', keyVaultUrl: kvSecretUriMongo,   identity: documentsIdentityId }
+        { name: 'document-download-signing-key', keyVaultUrl: kvSecretUriDocumentDownloadSigningKey, identity: documentsIdentityId }
         { name: 'storage-connection-string', keyVaultUrl: kvSecretUriStorage, identity: documentsIdentityId }
       ])
     }
@@ -317,6 +319,7 @@ resource kayonDocuments 'Microsoft.App/containerApps@2023-05-01' = {
             { name: 'StorageSettings__Provider',              value: 'AzureBlob' }
             { name: 'StorageSettings__AzureBlobConnectionString', secretRef: 'storage-connection-string' }
             { name: 'StorageSettings__AzureContainer',        value: 'kayon-documents' }
+            { name: 'DOCUMENT_DOWNLOAD_SIGNING_KEY',          secretRef: 'document-download-signing-key' }
             { name: 'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT',  value: 'true' }
           ])
           probes: [

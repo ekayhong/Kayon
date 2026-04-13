@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
 using System.Security.Claims;
+using System.Text;
 using Kayon.Documents.Api.Configurations;
 using Kayon.Documents.Api.DTOs;
 using Kayon.Documents.Api.Models;
@@ -135,7 +137,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Internal server error",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -390,7 +392,7 @@ public class DocumentsController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error generating preview for template {TemplateId}", id);
-            return StatusCode(500, new { message = "Error generating preview", error = ex.Message });
+            return StatusCode(500, new { message = "Error generating preview" });
         }
     }
 
@@ -413,9 +415,11 @@ public class DocumentsController : ControllerBase
         try
         {
             var agencyId = User.FindFirst("agencyId")?.Value;
-            var role = User.FindFirst("role")?.Value ?? string.Empty;
-            var isSuperAdmin = role == "superadmin";
-            var isAdministrator = role == "Administrator";
+            agencyId = string.IsNullOrWhiteSpace(agencyId) ? null : agencyId.Trim();
+
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
+            var isAdministrator = IsRole(role, "administrator");
 
             // Un admin sans agencyId ne peut rien créer
             if (isAdministrator && string.IsNullOrEmpty(agencyId))
@@ -432,6 +436,16 @@ public class DocumentsController : ControllerBase
                     Success = false,
                     Message = "No active agency association found for this user."
                 });
+
+            // Validation format agencyId quand fourni
+            if (!string.IsNullOrWhiteSpace(agencyId) && !MongoDB.Bson.ObjectId.TryParse(agencyId, out _))
+            {
+                return BadRequest(new ApiResponse<UploadHtmlTemplateResponse>
+                {
+                    Success = false,
+                    Message = "AgencyId invalide. Format ObjectId attendu."
+                });
+            }
 
             // Validation du fichier
             if (htmlFile == null || htmlFile.Length == 0)
@@ -515,7 +529,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Invalid HTML template",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "Template validation failed." }
             });
         }
         catch (Exception ex)
@@ -525,7 +539,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Internal server error",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -583,7 +597,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Internal server error",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -688,7 +702,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Invalid HTML template",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "Template validation failed." }
             });
         }
         catch (Exception ex)
@@ -698,7 +712,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Internal server error",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -752,7 +766,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Internal server error",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -788,6 +802,13 @@ public class DocumentsController : ControllerBase
                     Message = "agencyId is required"
                 });
 
+            if (!MongoDB.Bson.ObjectId.TryParse(agencyId, out _))
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "agencyId invalide. Format ObjectId attendu."
+                });
+
             var updated = await _makeTemplateGlobalUseCase.ExecuteAsync(id, agencyId);
             if (!updated)
             {
@@ -811,7 +832,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Internal server error",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -847,6 +868,13 @@ public class DocumentsController : ControllerBase
                     Message = "agencyId is required"
                 });
 
+            if (!MongoDB.Bson.ObjectId.TryParse(agencyId, out _))
+                return BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    Message = "agencyId invalide. Format ObjectId attendu."
+                });
+
             var modifiedCount = await _makeTemplatesGlobalUseCase.ExecuteAsync(agencyId, category);
 
             return Ok(new ApiResponse<object>
@@ -863,7 +891,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Internal server error",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -945,7 +973,7 @@ public class DocumentsController : ControllerBase
             {
                 Success = false,
                 Message = "Error generating document",
-                Errors = new List<string> { ex.Message }
+                Errors = new List<string> { "An unexpected error occurred." }
             });
         }
     }
@@ -1006,17 +1034,58 @@ public class DocumentsController : ControllerBase
     /// GET /api/documents/download/{documentId}
     /// </summary>
     [HttpGet("download/{documentId}")]
-    [AllowAnonymous] // Permet accès direct via URL (sécurité: implémenter signature temporelle si besoin)
-    public async Task<IActionResult> DownloadDocument(string documentId)
+    public async Task<IActionResult> DownloadDocument(
+        string documentId,
+        [FromQuery] long? expires = null,
+        [FromQuery] string? sig = null)
     {
         try
         {
+            var signingKey = ResolveDownloadSigningKey();
+            if (!string.IsNullOrWhiteSpace(signingKey))
+            {
+                if (!expires.HasValue || string.IsNullOrWhiteSpace(sig))
+                {
+                    return Unauthorized("Signed download URL is required.");
+                }
+
+                var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (expires.Value < now)
+                {
+                    return Unauthorized("Download link has expired.");
+                }
+
+                if (!IsValidDownloadSignature(documentId, expires.Value, sig!, signingKey))
+                {
+                    return Unauthorized("Invalid download signature.");
+                }
+            }
+
+            var role = GetUserRole();
+            var isSuperAdmin = IsRole(role, "superadmin");
+            var allowedAgencyIds = GetAllowedAgencyIdsFromClaims();
+
+            if (!isSuperAdmin && allowedAgencyIds.Count == 0)
+            {
+                return Unauthorized("Agency ID not found in token");
+            }
+
             var document = await _generationService.GetGeneratedDocumentAsync(documentId);
             if (document == null)
                 return NotFound("Document not found");
 
             if (document.Status != "success")
                 return BadRequest("Document generation failed");
+
+            if (!isSuperAdmin)
+            {
+                var documentAgencyId = document.AgencyId?.Trim();
+                if (string.IsNullOrWhiteSpace(documentAgencyId) ||
+                    !allowedAgencyIds.Contains(documentAgencyId, StringComparer.OrdinalIgnoreCase))
+                {
+                    return Forbid();
+                }
+            }
 
             // Incrémente le compteur de téléchargement
             await _generationService.UpdateDownloadCountAsync(documentId);
@@ -1162,30 +1231,75 @@ public class DocumentsController : ControllerBase
         return relativePath;
     }
 
-            private string BuildDocumentDownloadUrl(string? documentId)
+    private string BuildDocumentDownloadUrl(string? documentId)
+    {
+        if (string.IsNullOrWhiteSpace(documentId))
+        {
+            return string.Empty;
+        }
+
+        var basePath = $"/api/documents/download/{documentId}";
+        var signingKey = ResolveDownloadSigningKey();
+        var querySuffix = string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(signingKey))
+        {
+            var ttlMinutes = _storageSettings.DownloadUrlTtlMinutes <= 0
+                ? 15
+                : _storageSettings.DownloadUrlTtlMinutes;
+            var expires = DateTimeOffset.UtcNow.AddMinutes(ttlMinutes).ToUnixTimeSeconds();
+            var sig = ComputeDownloadSignature(documentId, expires, signingKey);
+            querySuffix = $"?expires={expires}&sig={Uri.EscapeDataString(sig)}";
+        }
+
+        var request = HttpContext?.Request;
+        if (request != null)
+        {
+            var scheme = request.Headers["X-Forwarded-Proto"].FirstOrDefault();
+            var host = request.Headers["X-Forwarded-Host"].FirstOrDefault();
+
+            scheme = string.IsNullOrWhiteSpace(scheme) ? request.Scheme : scheme;
+            host = string.IsNullOrWhiteSpace(host) ? request.Host.Value : host;
+
+            if (!string.IsNullOrWhiteSpace(host))
             {
-                if (string.IsNullOrWhiteSpace(documentId))
-                {
-                    return string.Empty;
-                }
-
-                var request = HttpContext?.Request;
-                if (request != null)
-                {
-                    var scheme = request.Headers["X-Forwarded-Proto"].FirstOrDefault();
-                    var host = request.Headers["X-Forwarded-Host"].FirstOrDefault();
-
-                    scheme = string.IsNullOrWhiteSpace(scheme) ? request.Scheme : scheme;
-                    host = string.IsNullOrWhiteSpace(host) ? request.Host.Value : host;
-
-                    if (!string.IsNullOrWhiteSpace(host))
-                    {
-                        return $"{scheme}://{host}{request.PathBase}/api/documents/download/{documentId}";
-                    }
-                }
-
-                return $"/api/documents/download/{documentId}";
+                return $"{scheme}://{host}{request.PathBase}{basePath}{querySuffix}";
             }
+        }
+
+        return $"{basePath}{querySuffix}";
+    }
+
+    private string ResolveDownloadSigningKey()
+    {
+        var envKey = Environment.GetEnvironmentVariable("DOCUMENT_DOWNLOAD_SIGNING_KEY");
+        if (!string.IsNullOrWhiteSpace(envKey))
+        {
+            return envKey.Trim();
+        }
+
+        return _storageSettings.DownloadUrlSigningKey?.Trim() ?? string.Empty;
+    }
+
+    private static string ComputeDownloadSignature(string documentId, long expires, string signingKey)
+    {
+        var payload = $"{documentId}:{expires}";
+        var keyBytes = Encoding.UTF8.GetBytes(signingKey);
+        var payloadBytes = Encoding.UTF8.GetBytes(payload);
+
+        using var hmac = new HMACSHA256(keyBytes);
+        var hash = hmac.ComputeHash(payloadBytes);
+        return Convert.ToBase64String(hash);
+    }
+
+    private static bool IsValidDownloadSignature(string documentId, long expires, string providedSignature, string signingKey)
+    {
+        var expected = ComputeDownloadSignature(documentId, expires, signingKey);
+        var expectedBytes = Encoding.UTF8.GetBytes(expected);
+        var providedBytes = Encoding.UTF8.GetBytes(providedSignature);
+
+        return CryptographicOperations.FixedTimeEquals(expectedBytes, providedBytes);
+    }
 
     private static string BuildInlinePreviewLogoDataUri()
     {

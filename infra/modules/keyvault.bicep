@@ -53,6 +53,8 @@ param facebookAppSecret string
 @secure()
 param altchaHmacKey string
 @secure()
+param downloadUrlSigningKey string
+@secure()
 param storageConnectionString string
 
 // ── Key Vault ─────────────────────────────────────────────────
@@ -129,6 +131,12 @@ resource secretAltcha 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   properties: { value: altchaHmacKey }
 }
 
+resource secretDocumentDownloadSigningKey 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: keyVault
+  name: 'document-download-signing-key'
+  properties: { value: downloadUrlSigningKey }
+}
+
 resource secretStorage 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   parent: keyVault
   name: 'storage-connection-string'
@@ -192,4 +200,5 @@ output secretUriFirebase string = secretFirebase.properties.secretUri
 output secretUriBackOfficeKey string = secretBackOfficeKey.properties.secretUri
 output secretUriFacebookSecret string = secretFacebookSecret.properties.secretUri
 output secretUriAltcha string = secretAltcha.properties.secretUri
+output secretUriDocumentDownloadSigningKey string = secretDocumentDownloadSigningKey.properties.secretUri
 output secretUriStorage string = secretStorage.properties.secretUri
