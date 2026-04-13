@@ -1,4 +1,5 @@
 using MongoDB.Driver;
+using MongoDB.Bson;
 using Kayon.Api.Models;
 using Kayon.Api.DTOs.Dashboard;
 
@@ -14,27 +15,47 @@ public class DashboardService : IDashboardService
     private readonly IMongoCollection<Property> _properties;
     private readonly IMongoCollection<Contact> _contacts;
     private readonly IMongoCollection<Agency> _agencies;
+    private readonly IMongoCollection<UserAgency> _userAgencies;
 
     public DashboardService(IMongoDatabase database)
     {
         _properties = database.GetCollection<Property>("properties");
         _contacts = database.GetCollection<Contact>("contacts");
         _agencies = database.GetCollection<Agency>("agencies");
+        _userAgencies = database.GetCollection<UserAgency>("userAgencies");
     }
 
     public async Task<DashboardStatsDto> GetDashboardStatsAsync(string userId, string? agencyId = null)
     {
-        // Créer le filtre de base
-        var filterBuilder = Builders<Property>.Filter;
-        var propertyFilter = filterBuilder.Empty;
-        var contactFilter = Builders<Contact>.Filter.Empty;
+        var allowedAgencyIds = await GetAllowedAgencyObjectIdsAsync(userId);
+        var scopedAgencyIds = ResolveScopedAgencyIds(allowedAgencyIds, agencyId);
 
-        // Appliquer le filtre agence si fourni
-        if (!string.IsNullOrEmpty(agencyId) && MongoDB.Bson.ObjectId.TryParse(agencyId, out var agencyObjectId))
+        if (scopedAgencyIds.Count == 0)
         {
-            propertyFilter = filterBuilder.Eq("agencyId", agencyObjectId);
-            contactFilter = Builders<Contact>.Filter.Eq("agencyId", agencyObjectId);
+            return new DashboardStatsDto
+            {
+                TotalProperties = 0,
+                ActiveProperties = 0,
+                TotalContacts = 0,
+                TotalAgencies = 0,
+                AveragePrice = 0,
+                OccupancyRate = 0,
+                AvailableProperties = 0,
+                UnderOfferProperties = 0,
+                SoldProperties = 0,
+                RentedProperties = 0,
+                ArchivedProperties = 0,
+                WithdrawnProperties = 0,
+                PriceTrends = new List<TrendDataDto>(),
+                Opportunities = new List<OpportunityMatchDto>(),
+                Alerts = new List<DashboardAlertDto>()
+            };
         }
+
+        // Créer le filtre de base scoped
+        var filterBuilder = Builders<Property>.Filter;
+        var propertyFilter = filterBuilder.In("agencyId", scopedAgencyIds);
+        var contactFilter = Builders<Contact>.Filter.In("agencyId", scopedAgencyIds);
 
         var totalProperties = await _properties.CountDocumentsAsync(propertyFilter);
         
@@ -97,7 +118,7 @@ public class DashboardService : IDashboardService
         
         var totalContacts = await _contacts.CountDocumentsAsync(contactFilter);
         
-        var totalAgencies = await _agencies.CountDocumentsAsync(a => true);
+        var totalAgencies = scopedAgencyIds.Count;
 
         var properties = await _properties.Find(propertyFilter).ToListAsync();
         var averagePrice = properties.Any() 
@@ -105,8 +126,8 @@ public class DashboardService : IDashboardService
             : 0;
         var occupancyRate = totalProperties > 0 ? (double)availableProperties / totalProperties * 100 : 0;
 
-        var priceTrends = await GetPriceTrendsAsync(agencyId);
-        var opportunities = await GetOpportunitiesAsync(agencyId);
+        var priceTrends = await GetPriceTrendsAsync(scopedAgencyIds);
+        var opportunities = await GetOpportunitiesAsync(scopedAgencyIds);
         var alerts = await GetAlertsAsync();
 
         return new DashboardStatsDto
@@ -132,20 +153,14 @@ public class DashboardService : IDashboardService
         };
     }
 
-    private async Task<List<TrendDataDto>> GetPriceTrendsAsync(string? agencyId = null)
+    private async Task<List<TrendDataDto>> GetPriceTrendsAsync(IReadOnlyCollection<ObjectId> scopedAgencyIds)
     {
         var now = DateTime.UtcNow;
         var trends = new List<TrendDataDto>();
 
-        // Créer le filtre de base
+        // Créer le filtre de base scoped
         var filterBuilder = Builders<Property>.Filter;
-        var baseFilter = filterBuilder.Empty;
-
-        // Appliquer le filtre agence si fourni
-        if (!string.IsNullOrEmpty(agencyId) && MongoDB.Bson.ObjectId.TryParse(agencyId, out var agencyObjectId))
-        {
-            baseFilter = filterBuilder.Eq("agencyId", agencyObjectId);
-        }
+        var baseFilter = filterBuilder.In("agencyId", scopedAgencyIds);
 
         for (int i = 5; i >= 0; i--)
         {
@@ -176,27 +191,20 @@ public class DashboardService : IDashboardService
         return trends;
     }
 
-    private async Task<List<OpportunityMatchDto>> GetOpportunitiesAsync(string? agencyId = null)
+    private async Task<List<OpportunityMatchDto>> GetOpportunitiesAsync(IReadOnlyCollection<ObjectId> scopedAgencyIds)
     {
-        // Créer le filtre de base
+        // Créer le filtre de base scoped
         var propertyFilterBuilder = Builders<Property>.Filter;
-        var propertyFilter = propertyFilterBuilder.Eq(p => p.Status, PropertyStatus.Available);
+        var propertyFilter = propertyFilterBuilder.And(
+            propertyFilterBuilder.Eq(p => p.Status, PropertyStatus.Available),
+            propertyFilterBuilder.In("agencyId", scopedAgencyIds)
+        );
         
         var contactFilterBuilder = Builders<Contact>.Filter;
-        var contactFilter = contactFilterBuilder.AnyIn(c => c.Roles, new[] { ContactType.Buyer });
-
-        // Appliquer le filtre agence si fourni
-        if (!string.IsNullOrEmpty(agencyId) && MongoDB.Bson.ObjectId.TryParse(agencyId, out var agencyObjectId))
-        {
-            propertyFilter = propertyFilterBuilder.And(
-                propertyFilter,
-                propertyFilterBuilder.Eq("agencyId", agencyObjectId)
-            );
-            contactFilter = contactFilterBuilder.And(
-                contactFilter,
-                contactFilterBuilder.Eq("agencyId", agencyObjectId)
-            );
-        }
+        var contactFilter = contactFilterBuilder.And(
+            contactFilterBuilder.AnyIn(c => c.Roles, new[] { ContactType.Buyer }),
+            contactFilterBuilder.In("agencyId", scopedAgencyIds)
+        );
 
         var properties = await _properties.Find(propertyFilter).Limit(10).ToListAsync();
         var contacts = await _contacts.Find(contactFilter).Limit(10).ToListAsync();
@@ -243,5 +251,41 @@ public class DashboardService : IDashboardService
     {
         var alerts = new List<DashboardAlertDto>();
         return Task.FromResult(alerts);
+    }
+
+    private async Task<List<ObjectId>> GetAllowedAgencyObjectIdsAsync(string userId)
+    {
+        var userAgencies = await _userAgencies
+            .Find(ua => ua.UserId == userId && ua.IsActive)
+            .ToListAsync();
+
+        return userAgencies
+            .Select(ua => ua.AgencyId)
+            .Where(id => !string.IsNullOrWhiteSpace(id) && ObjectId.TryParse(id, out _))
+            .Select(ObjectId.Parse)
+            .Distinct()
+            .ToList();
+    }
+
+    private static List<ObjectId> ResolveScopedAgencyIds(IReadOnlyCollection<ObjectId> allowedAgencyIds, string? requestedAgencyId)
+    {
+        if (allowedAgencyIds.Count == 0)
+        {
+            return new List<ObjectId>();
+        }
+
+        if (string.IsNullOrWhiteSpace(requestedAgencyId))
+        {
+            return allowedAgencyIds.ToList();
+        }
+
+        if (!ObjectId.TryParse(requestedAgencyId, out var requestedId))
+        {
+            return new List<ObjectId>();
+        }
+
+        return allowedAgencyIds.Contains(requestedId)
+            ? new List<ObjectId> { requestedId }
+            : new List<ObjectId>();
     }
 }
