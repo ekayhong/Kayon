@@ -6,6 +6,13 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/layout/app_shell.dart';
 import '../../../../core/services/altcha_service.dart';
 import '../../../../core/utils/confirmation_login_message_storage.dart';
+import '../../../agency/presentation/providers/agency_context_provider.dart';
+import '../../../agency/presentation/providers/agency_providers.dart';
+import '../../../contact/presentation/providers/contact_providers.dart';
+import '../../../dashboard/presentation/providers/dashboard_providers.dart';
+import '../../../document/presentation/providers/document_providers.dart';
+import '../../../property/presentation/providers/property_providers.dart';
+import '../../../transaction/presentation/providers/transaction_providers.dart';
 import '../../../../shared/widgets/altcha_widget.dart';
 import '../../../settings/presentation/screens/policy_viewer_screen.dart';
 import '../../../user/presentation/screens/register_screen.dart';
@@ -79,6 +86,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       next.maybeWhen(
         authenticated: (_) {
+          _resetUserScopedProvidersAfterLogin();
           ScaffoldMessenger.of(context).clearSnackBars();
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -128,6 +136,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         orElse: () {},
       );
     });
+  }
+
+  void _resetUserScopedProvidersAfterLogin() {
+    ref.invalidate(userAgenciesProvider);
+    ref.invalidate(currentAgencyProvider);
+    ref.invalidate(agenciesProvider);
+    ref.invalidate(selectedAgencyIdProvider);
+
+    ref.invalidate(dashboardStatsProvider);
+    ref.invalidate(propertyLocationsProvider);
+
+    ref.invalidate(allPropertiesProvider);
+    ref.invalidate(salePropertiesProvider);
+    ref.invalidate(rentalPropertiesProvider);
+    ref.invalidate(saleAndLifeAnnuityPropertiesProvider);
+    ref.invalidate(propertyPaginationProvider);
+    ref.invalidate(allPropertiesPaginationProvider);
+    ref.invalidate(salePaginationProvider);
+    ref.invalidate(rentalPaginationProvider);
+    ref.invalidate(propertyDetailProvider);
+
+    ref.invalidate(contactsProvider);
+    ref.invalidate(contactPaginationProvider);
+    ref.invalidate(contactTypeFiltersProvider);
+    ref.invalidate(contactDetailProvider);
+
+    ref.invalidate(transactionsProvider);
+    ref.invalidate(transactionDetailProvider);
+
+    ref.invalidate(documentTemplatesProvider);
+    ref.invalidate(documentTemplateDetailProvider);
+    ref.invalidate(selectedTemplateIdProvider);
+    ref.invalidate(selectedCategoryProvider);
+    ref.invalidate(documentSelectionProvider);
   }
 
   Future<void> _restoreFlashMessageIfNeeded() async {
