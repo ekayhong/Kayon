@@ -3,7 +3,7 @@ set -euo pipefail
 
 BUILD_NAME="${BUILD_NAME:-1.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
-API_BASE_URL="${API_BASE_URL:-https://api.kayon.fr}"
+API_BASE_URL="${API_BASE_URL:-https://kayon-api.agreeablemushroom-a4831006.francecentral.azurecontainerapps.io}"
 BILLING_BASE_URL="${BILLING_BASE_URL:-https://billing.kayon.fr}"
 DOCUMENTS_BASE_URL="${DOCUMENTS_BASE_URL:-https://documents.kayon.fr/api}"
 SOCIAL_BASE_URL="${SOCIAL_BASE_URL:-https://social.kayon.fr/api}"
