@@ -26,6 +26,7 @@ namespace Kayon.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IUserService _userService;
+    private readonly IUserAgencyService _userAgencyService;
     private readonly JwtSettings _jwtSettings;
     private readonly ILogger<AuthController> _logger;
     private readonly IAltchaService _altchaService;
@@ -38,6 +39,7 @@ public class AuthController : ControllerBase
 
     public AuthController(
         IUserService userService,
+        IUserAgencyService userAgencyService,
         IOptions<JwtSettings> jwtSettings,
         ILogger<AuthController> logger,
         IAltchaService altchaService,
@@ -45,6 +47,7 @@ public class AuthController : ControllerBase
         IConfiguration configuration)
     {
         _userService = userService;
+        _userAgencyService = userAgencyService;
         _jwtSettings = jwtSettings.Value;
         _logger = logger;
         _altchaService = altchaService;
@@ -674,6 +677,17 @@ public class AuthController : ControllerBase
         if (!string.IsNullOrEmpty(agencyId))
         {
             claims.Add(new Claim("agencyId", agencyId));
+        }
+
+        var userAgencyIds = (await _userAgencyService.GetUserAgenciesAsync(user.Id))
+            .Select(ua => ua.AgencyId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (userAgencyIds.Count > 0)
+        {
+            claims.Add(new Claim("agencyIds", string.Join(',', userAgencyIds)));
         }
 
 

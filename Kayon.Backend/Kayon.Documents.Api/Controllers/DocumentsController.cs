@@ -76,7 +76,7 @@ public class DocumentsController : ControllerBase
     {
         try
         {
-            var tokenAgencyId = User.FindFirst("agencyId")?.Value;
+            var allowedAgencyIds = GetAllowedAgencyIdsFromClaims();
             var role = GetUserRole();
             var isSuperAdmin = IsRole(role, "superadmin");
             var isAdministrator = IsRole(role, "administrator");
@@ -90,33 +90,32 @@ public class DocumentsController : ControllerBase
                 if (globalOnly == true)
                     templates = templates.Where(t => t.IsGlobal).ToList();
             }
+            else if (allowedAgencyIds.Count > 0)
+            {
+                templates = await LoadTemplatesForAllowedAgenciesAsync(allowedAgencyIds);
+
+                if (globalOnly == true)
+                    templates = templates.Where(t => t.IsGlobal).ToList();
+            }
             else if (isAdministrator)
             {
-                if (!string.IsNullOrEmpty(tokenAgencyId))
-                {
-                    // Administrator avec agencyId : ses propres templates + globaux
-                    templates = await _listTemplatesUseCase.ExecuteAsync(tokenAgencyId, activeOnly: true);
-                }
-                else
-                {
-                    // Administrator sans agencyId : TOUS les templates globaux
-                    templates = await _listTemplatesUseCase.ExecuteAsync(null, activeOnly: true);
-                    templates = templates.Where(t => t.IsGlobal).ToList();
-                }
+                // Administrator sans aucune agence rattachée : templates globaux seulement
+                templates = await _listTemplatesUseCase.ExecuteAsync(null, activeOnly: true);
+                templates = templates.Where(t => t.IsGlobal).ToList();
 
                 if (globalOnly == true)
                     templates = templates.Where(t => t.IsGlobal).ToList();
             }
             else
             {
-                if (string.IsNullOrEmpty(tokenAgencyId))
+                if (allowedAgencyIds.Count == 0)
                     return StatusCode(403, new ApiResponse<List<DocumentTemplateDto>>
                     {
                         Success = false,
                         Message = "No active agency association found for this user. Please log out and log back in."
                     });
 
-                templates = await _listTemplatesUseCase.ExecuteAsync(tokenAgencyId, activeOnly: true);
+                templates = await LoadTemplatesForAllowedAgenciesAsync(allowedAgencyIds);
                 if (globalOnly == true)
                     templates = templates.Where(t => t.IsGlobal).ToList();
             }
@@ -153,16 +152,16 @@ public class DocumentsController : ControllerBase
     {
         try
         {
-            var agencyId = User.FindFirst("agencyId")?.Value;
+            var allowedAgencyIds = GetAllowedAgencyIdsFromClaims();
             var role = GetUserRole();
             var isAdministrator = IsRole(role, "administrator");
 
             DocumentTemplate? template = null;
 
-            if (!string.IsNullOrEmpty(agencyId))
+            if (allowedAgencyIds.Count > 0)
             {
-                // Utilisateur avec une agencyId (Admin ou Agence) : accès aux templates de son agence + globaux
-                template = await _getTemplateUseCase.ExecuteAsync(id, agencyId, activeOnly: true);
+                // Accès aux templates de toutes les agences rattachées + globaux
+                template = await TryGetTemplateForAllowedAgenciesAsync(id, allowedAgencyIds);
             }
             else if (isAdministrator)
             {
@@ -222,16 +221,18 @@ public class DocumentsController : ControllerBase
     {
         try
         {
-            var agencyId = User.FindFirst("agencyId")?.Value;
+            var allowedAgencyIds = GetAllowedAgencyIdsFromClaims();
             var role = GetUserRole();
             var isAdministrator = IsRole(role, "administrator");
 
             DocumentTemplate? template = null;
+            var effectiveAgencyId = string.Empty;
 
-            if (!string.IsNullOrEmpty(agencyId))
+            if (allowedAgencyIds.Count > 0)
             {
-                // Utilisateur avec une agencyId (Admin ou Agence) : accès aux templates de son agence + globaux
-                template = await _getTemplateUseCase.ExecuteAsync(id, agencyId, activeOnly: true);
+                // Accès aux templates de toutes les agences rattachées + globaux
+                template = await TryGetTemplateForAllowedAgenciesAsync(id, allowedAgencyIds);
+                effectiveAgencyId = allowedAgencyIds[0];
             }
             else if (isAdministrator)
             {
@@ -257,7 +258,6 @@ public class DocumentsController : ControllerBase
 
             // Preview for global templates can be requested by administrators
             // without an agencyId claim. Use a safe storage/enrichment scope.
-            var effectiveAgencyId = agencyId;
             if (string.IsNullOrWhiteSpace(effectiveAgencyId))
             {
                 effectiveAgencyId = !string.IsNullOrWhiteSpace(template.AgencyId)
@@ -1080,6 +1080,65 @@ public class DocumentsController : ControllerBase
     private static bool IsRole(string role, string expected)
     {
         return string.Equals(role, expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private List<string> GetAllowedAgencyIdsFromClaims()
+    {
+        var values = new List<string>();
+
+        var agencyIdsClaim = User.FindFirst("agencyIds")?.Value;
+        if (!string.IsNullOrWhiteSpace(agencyIdsClaim))
+        {
+            values.AddRange(
+                agencyIdsClaim
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(x => !string.IsNullOrWhiteSpace(x)));
+        }
+
+        var agencyIdClaim = User.FindFirst("agencyId")?.Value;
+        if (!string.IsNullOrWhiteSpace(agencyIdClaim))
+        {
+            values.Add(agencyIdClaim);
+        }
+
+        return values
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private async Task<List<DocumentTemplate>> LoadTemplatesForAllowedAgenciesAsync(IEnumerable<string> allowedAgencyIds)
+    {
+        var byId = new Dictionary<string, DocumentTemplate>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var agencyId in allowedAgencyIds.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var templates = await _listTemplatesUseCase.ExecuteAsync(agencyId, activeOnly: true);
+            foreach (var template in templates)
+            {
+                if (string.IsNullOrWhiteSpace(template.Id))
+                {
+                    continue;
+                }
+
+                byId[template.Id] = template;
+            }
+        }
+
+        return byId.Values.ToList();
+    }
+
+    private async Task<DocumentTemplate?> TryGetTemplateForAllowedAgenciesAsync(string templateId, IEnumerable<string> allowedAgencyIds)
+    {
+        foreach (var agencyId in allowedAgencyIds.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var template = await _getTemplateUseCase.ExecuteAsync(templateId, agencyId, activeOnly: true);
+            if (template != null)
+            {
+                return template;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

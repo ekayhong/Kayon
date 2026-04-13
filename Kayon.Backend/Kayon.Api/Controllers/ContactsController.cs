@@ -16,11 +16,13 @@ namespace Kayon.Api.Controllers;
 public class ContactsController : ControllerBase
 {
     private readonly IContactService _contactService;
+    private readonly IUserAgencyService _userAgencyService;
     private readonly ILogger<ContactsController> _logger;
 
-    public ContactsController(IContactService contactService, ILogger<ContactsController> logger)
+    public ContactsController(IContactService contactService, IUserAgencyService userAgencyService, ILogger<ContactsController> logger)
     {
         _contactService = contactService;
+        _userAgencyService = userAgencyService;
         _logger = logger;
     }
 
@@ -45,24 +47,56 @@ public class ContactsController : ControllerBase
 
         agencyId = string.IsNullOrWhiteSpace(agencyId) ? null : agencyId.Trim();
 
-        if (page == 1 && pageSize == 20 && string.IsNullOrEmpty(search) && !parsedContactType.HasValue && string.IsNullOrEmpty(agencyId) && !minPrice.HasValue && !maxPrice.HasValue)
-            return Ok(await _contactService.GetAllAsync());
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized("Utilisateur non authentifié");
+        }
 
-        var result = await _contactService.GetPagedAsync(page, pageSize, search, parsedContactType, agencyId, minPrice, maxPrice);
+        var allowedAgencyIds = (await _userAgencyService.GetUserAgenciesAsync(userId))
+            .Select(ua => ua.AgencyId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (!string.IsNullOrEmpty(agencyId) && !allowedAgencyIds.Contains(agencyId, StringComparer.Ordinal))
+        {
+            return Forbid();
+        }
+
+        var result = await _contactService.GetPagedAsync(page, pageSize, search, parsedContactType, agencyId, allowedAgencyIds, minPrice, maxPrice);
         return Ok(result);
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<Contact>> GetById(string id)
     {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized("Utilisateur non authentifié");
+        }
+
         var contact = await _contactService.GetByIdAsync(id);
         if (contact == null) return NotFound();
+
+        if (string.IsNullOrWhiteSpace(contact.AgencyId) || !await _userAgencyService.UserBelongsToAgencyAsync(userId, contact.AgencyId))
+        {
+            return Forbid();
+        }
+
         return Ok(contact);
     }
 
     [HttpGet("reserve-reference")]
     public async Task<ActionResult> ReserveReference([FromQuery] string agencyId)
     {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized("Utilisateur non authentifié");
+        }
+
         if (string.IsNullOrWhiteSpace(agencyId))
         {
             return BadRequest(new { message = "agencyId est obligatoire." });
@@ -71,6 +105,11 @@ public class ContactsController : ControllerBase
         if (!MongoDB.Bson.ObjectId.TryParse(agencyId, out _))
         {
             return BadRequest(new { message = "agencyId invalide. Format ObjectId attendu." });
+        }
+
+        if (!await _userAgencyService.UserBelongsToAgencyAsync(userId, agencyId))
+        {
+            return Forbid();
         }
 
         try
@@ -88,6 +127,12 @@ public class ContactsController : ControllerBase
     [HttpGet("preview-reference")]
     public async Task<ActionResult> PreviewReference([FromQuery] string agencyId)
     {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized("Utilisateur non authentifié");
+        }
+
         if (string.IsNullOrWhiteSpace(agencyId))
         {
             return BadRequest(new { message = "agencyId est obligatoire." });
@@ -96,6 +141,11 @@ public class ContactsController : ControllerBase
         if (!MongoDB.Bson.ObjectId.TryParse(agencyId, out _))
         {
             return BadRequest(new { message = "agencyId invalide. Format ObjectId attendu." });
+        }
+
+        if (!await _userAgencyService.UserBelongsToAgencyAsync(userId, agencyId))
+        {
+            return Forbid();
         }
 
         try
@@ -139,6 +189,11 @@ public class ContactsController : ControllerBase
         {
             _logger.LogWarning($"❌ Invalid AgencyId format: {contact.AgencyId}");
             return BadRequest(new { message = "AgencyId invalide. Format ObjectId attendu." });
+        }
+
+        if (!await _userAgencyService.UserBelongsToAgencyAsync(userId, contact.AgencyId))
+        {
+            return Forbid();
         }
 
         contact.CreatedBy = userId;
@@ -189,6 +244,22 @@ public class ContactsController : ControllerBase
             return BadRequest(new { message = "AgencyId invalide. Format ObjectId attendu." });
         }
 
+        if (!await _userAgencyService.UserBelongsToAgencyAsync(userId, contact.AgencyId))
+        {
+            return Forbid();
+        }
+
+        var existing = await _contactService.GetByIdAsync(id);
+        if (existing == null)
+        {
+            return NotFound();
+        }
+
+        if (string.IsNullOrWhiteSpace(existing.AgencyId) || !await _userAgencyService.UserBelongsToAgencyAsync(userId, existing.AgencyId))
+        {
+            return Forbid();
+        }
+
         contact.UpdatedBy = userId;
         contact.Id = id;
 
@@ -221,6 +292,23 @@ public class ContactsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id)
     {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized("Utilisateur non authentifié");
+        }
+
+        var existing = await _contactService.GetByIdAsync(id);
+        if (existing == null)
+        {
+            return NotFound();
+        }
+
+        if (string.IsNullOrWhiteSpace(existing.AgencyId) || !await _userAgencyService.UserBelongsToAgencyAsync(userId, existing.AgencyId))
+        {
+            return Forbid();
+        }
+
         var deleted = await _contactService.DeleteAsync(id);
         if (!deleted) return NotFound();
         return NoContent();

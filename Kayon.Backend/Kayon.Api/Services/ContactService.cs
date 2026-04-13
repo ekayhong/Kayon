@@ -170,13 +170,24 @@ public class ContactService : IContactService
         string? search, 
         ContactType? contactType,
         string? agencyId = null,
+        IEnumerable<string>? allowedAgencyIds = null,
         double? minPrice = null,
         double? maxPrice = null)
     {
         agencyId = NormalizeAgencyId(agencyId);
+        var normalizedAllowedAgencyIds = (allowedAgencyIds ?? Enumerable.Empty<string>())
+            .Select(id => id?.Trim())
+            .Where(id => !string.IsNullOrWhiteSpace(id) && ObjectId.TryParse(id, out _))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
         
         var filterBuilder = Builders<Contact>.Filter;
         var filters = new List<FilterDefinition<Contact>>();
+
+        if (normalizedAllowedAgencyIds.Count == 0)
+        {
+            filters.Add(filterBuilder.Where(_ => false));
+        }
 
         // Filtre par agence si fourni
         if (!string.IsNullOrEmpty(agencyId))
@@ -187,8 +198,20 @@ public class ContactService : IContactService
             }
             else
             {
-                filters.Add(filterBuilder.Eq("agencyId", agencyObjectId));
+                if (normalizedAllowedAgencyIds.Count > 0 && !normalizedAllowedAgencyIds.Contains(agencyId, StringComparer.Ordinal))
+                {
+                    filters.Add(filterBuilder.Where(_ => false));
+                }
+                else
+                {
+                    filters.Add(filterBuilder.Eq("agencyId", agencyObjectId));
+                }
             }
+        }
+        else if (normalizedAllowedAgencyIds.Count > 0)
+        {
+            var allowedObjectIds = normalizedAllowedAgencyIds.Select(ObjectId.Parse).ToList();
+            filters.Add(filterBuilder.In("agencyId", allowedObjectIds));
         }
 
         // Filtre par type de contact

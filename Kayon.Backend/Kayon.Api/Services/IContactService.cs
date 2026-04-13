@@ -14,5 +14,5 @@ public interface IContactService
     Task<Contact> CreateAsync(Contact contact);
     Task<bool> UpdateAsync(string id, Contact contact);
     Task<bool> DeleteAsync(string id);
-    Task<PagedResult<Contact>> GetPagedAsync(int page, int pageSize, string? search, ContactType? contactType, string? agencyId = null, double? minPrice = null, double? maxPrice = null);
+    Task<PagedResult<Contact>> GetPagedAsync(int page, int pageSize, string? search, ContactType? contactType, string? agencyId = null, IEnumerable<string>? allowedAgencyIds = null, double? minPrice = null, double? maxPrice = null);
 }
