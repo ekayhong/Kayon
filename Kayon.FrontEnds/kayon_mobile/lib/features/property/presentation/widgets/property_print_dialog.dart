@@ -11,6 +11,7 @@ import '../../../agency/presentation/providers/agency_context_provider.dart';
 import '../../../document/domain/entities/document_template.dart';
 import '../../../document/presentation/providers/document_providers.dart';
 import '../../../document/presentation/widgets/template_pdf_preview.dart';
+import '../../../../shared/widgets/agency_warning_widget.dart';
 import '../../../user/presentation/providers/profile_providers.dart';
 import '../../domain/entities/property.dart';
 
@@ -42,6 +43,9 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
   @override
   Widget build(BuildContext context) {
     final templatesAsync = ref.watch(documentTemplatesProvider);
+    final currentAgencyId = ref.watch(currentAgencyProvider);
+    final hasAgencySelected =
+        currentAgencyId != null && currentAgencyId.isNotEmpty;
     final isDesktop = MediaQuery.of(context).size.width > 900;
 
     return Dialog(
@@ -91,6 +95,11 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
                 ],
               ),
             ),
+            if (!hasAgencySelected)
+              const AgencyWarningWidget(
+                message:
+                    'Veuillez sélectionner une agence avant de générer un document.',
+              ),
             // Content
             Expanded(
               child: isDesktop
@@ -272,7 +281,10 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
                   ),
                   const SizedBox(width: 8),
                   FilledButton.icon(
-                    onPressed: _selectedTemplateId != null && !_isGenerating
+                    onPressed:
+                        _selectedTemplateId != null &&
+                            !_isGenerating &&
+                            hasAgencySelected
                         ? _generateDocument
                         : null,
                     icon: _isGenerating
@@ -299,6 +311,15 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
   Future<void> _generateDocument() async {
     if (_selectedTemplateId == null) return;
 
+    final currentAgencyId = ref.read(currentAgencyProvider);
+    if (currentAgencyId == null || currentAgencyId.isEmpty) {
+      setState(() {
+        _errorMessage =
+            'Veuillez sélectionner une agence avant de générer un document.';
+      });
+      return;
+    }
+
     setState(() {
       _isGenerating = true;
       _errorMessage = null;
@@ -317,13 +338,13 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
           orElse: () => null,
         );
       }
-      final currentAgencyId = ref.read(currentAgencyProvider);
+      final selectedAgency = _resolveSelectedAgency(currentAgencyId, agencies);
 
-      final selectedAgency = _resolveSelectedAgency(
-        agencies,
-        currentAgencyId,
-        currentUser?.agencyId,
-      );
+      if (selectedAgency == null) {
+        throw Exception(
+          'Agence introuvable pour la sélection courante. Veuillez sélectionner une autre agence.',
+        );
+      }
 
       final isBatchGeneration = _effectiveProperties.length > 1;
       var generatedCount = 0;
@@ -619,9 +640,8 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
   }
 
   agency_entity.Agency? _resolveSelectedAgency(
-    List<agency_entity.Agency>? agencies,
     String? selectedAgencyId,
-    String? userAgencyId,
+    List<agency_entity.Agency>? agencies,
   ) {
     if (agencies == null || agencies.isEmpty) {
       return null;
@@ -635,15 +655,7 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
       }
     }
 
-    if (userAgencyId != null && userAgencyId.isNotEmpty) {
-      for (final agency in agencies) {
-        if (agency.id == userAgencyId) {
-          return agency;
-        }
-      }
-    }
-
-    return agencies.first;
+    return null;
   }
 
   List<DocumentTemplate> _filterCompatibleTemplates(
