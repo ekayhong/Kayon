@@ -649,7 +649,7 @@ class _PropertyPrintDialogState extends ConsumerState<PropertyPrintDialog> {
     }
 
     final agencyIds = _effectiveProperties
-        .map((property) => property.agencyId.trim())
+        .map((property) => (property.agencyId ?? '').trim())
         .where((id) => id.isNotEmpty)
         .toSet();
 
