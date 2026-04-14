@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/document_template.dart';
+import '../../../agency/presentation/providers/agency_context_provider.dart';
 import '../providers/document_providers.dart';
 import '../widgets/document_category_tabs.dart';
 import '../widgets/document_data_table_view.dart';
@@ -210,6 +211,19 @@ class DocumentsScreen extends ConsumerWidget {
   }
 
   void _showUploadDialog(BuildContext context, WidgetRef ref) {
+    final currentAgencyId = ref.read(currentAgencyProvider);
+    if (currentAgencyId == null || currentAgencyId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Aucune agence sélectionnée. Veuillez sélectionner une agence avant de créer un document.',
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const TemplateCreateScreen(),

@@ -7,8 +7,10 @@ import '../../domain/entities/template_upload_file.dart';
 import '../providers/document_providers.dart';
 import '../widgets/template_variables_help_panel.dart';
 import '../widgets/template_example_dialog.dart';
+import '../../../agency/presentation/providers/agency_context_provider.dart';
 import '../../../property/domain/entities/property.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/agency_warning_widget.dart';
 
 class TemplateCreateScreen extends ConsumerStatefulWidget {
   const TemplateCreateScreen({super.key});
@@ -53,6 +55,9 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width > 900;
     final scheme = Theme.of(context).colorScheme;
+    final currentAgencyId = ref.watch(currentAgencyProvider);
+    final hasAgencySelected =
+        currentAgencyId != null && currentAgencyId.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -70,7 +75,16 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
         children: [
           Expanded(
             flex: _showHelp && isDesktop ? 2 : 1,
-            child: _buildForm(context),
+            child: Column(
+              children: [
+                if (!hasAgencySelected)
+                  const AgencyWarningWidget(
+                    message:
+                        'Aucune agence sélectionnée. Veuillez sélectionner une agence avant de créer un document.',
+                  ),
+                Expanded(child: _buildForm(context)),
+              ],
+            ),
           ),
           if (_showHelp && isDesktop)
             Container(
@@ -494,6 +508,9 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
 
   Widget _buildBottomBar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final currentAgencyId = ref.watch(currentAgencyProvider);
+    final hasAgencySelected =
+        currentAgencyId != null && currentAgencyId.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -510,7 +527,8 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
           ),
           const SizedBox(width: 12),
           FilledButton.icon(
-            onPressed: _isUploading || _selectedFile == null
+            onPressed:
+                _isUploading || _selectedFile == null || !hasAgencySelected
                 ? null
                 : _handleSubmit,
             icon: _isUploading
@@ -574,6 +592,19 @@ class _TemplateCreateScreenState extends ConsumerState<TemplateCreateScreen> {
   }
 
   Future<void> _handleSubmit() async {
+    final currentAgencyId = ref.read(currentAgencyProvider);
+    if (currentAgencyId == null || currentAgencyId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Veuillez sélectionner une agence avant de créer un document.',
+          ),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
