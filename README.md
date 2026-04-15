@@ -1,377 +1,569 @@
-
-
-## 💸 Coût des services Azure & perspectives d'amélioration
-
-### Coût actuel (mars 2026)
-
-| Service Azure                | Offre utilisée         | Coût mensuel | Détail |
-|-----------------------------|-----------------------|--------------|--------|
-| Container Apps (API, Billing, Documents, Social) | Free Tier (scale-to-zero) | 0 € | 180 000 vCPU-s/mois gratuits, cold start possible |
-| Static Web Apps (Web, Backoffice, Mobile)         | Free Tier                | 0 € | Limité à 3 apps gratuites |
-| Cosmos DB vCore (MongoDB)                        | M0 (Free)                | 0 € | 1 base gratuite, 1 vCore, 32 Go |
-| Key Vault Standard                               | Payant                  | ~0,10 € | 10-20 secrets, <1000 lectures/mois |
-| Blob Storage Standard_LRS                        | Free/Payant              | ~0,01 € | <1 Go/mois |
-| Log Analytics + App Insights                     | Free Tier                | 0 € | 5 Go logs/mois gratuits |
-| Azure Functions (Purge)                          | Free Tier                | 0 € | 1 million exécutions/mois |
-| Budget Alert                                     | Gratuit                  | 0 € | Alertes coût |
-
-**Total mensuel typique : ~0,10 à 0,20 €**
-
-> **Remarque :** Le projet reste dans le free tier Azure pour 99% des usages. Seul Key Vault (sécurité) génère un coût symbolique.
-
-### Avec vos dons, Kayon peut…
-
-- **Améliorer la performance** :
-  - Passer les Container Apps en S1 (scale-out, cold start quasi-nul) → +7 €/mois/service
-  - Ajouter un CDN Azure Front Door pour accélérer le web → +35 €/mois
-- **Sécurité avancée** :
-  - Key Vault Premium (HSM, audit) → +0,30 €/mois
-  - Sauvegardes automatiques Cosmos DB → +4 €/mois/base
-- **Scalabilité & fiabilité** :
-  - Cosmos DB S1 (production, 1000 RU/s) → +25 €/mois/base
-  - Blob Storage Hot (10 Go) → +0,20 €/mois
-- **Monitoring avancé** :
-  - Application Insights Standard (30 Go logs) → +20 €/mois
-
-**Exemple d’infra “pro” (~4 microservices, 4 bases, monitoring, CDN) : ~120 €/mois**
-
-> **Chaque don permet d’améliorer la rapidité, la sécurité et la fiabilité de Kayon pour tous. Merci !**
-
----
 # Kayon
 
-Plateforme de gestion immobilière full-stack avec une app mobile Flutter, un back-office Vue.js 3 et des APIs .NET + MongoDB.
+Plateforme immobiliere full-stack, composee de microservices .NET, d'un back-office Vue.js 3, d'une application mobile Flutter, et d'une infrastructure Azure (Bicep) avec option Kubernetes pour le dev/test.
 
+## Sommaire
 
-## Architecture globale (schéma)
+1. Vision du projet
+2. Architecture globale
+3. Structure du monorepo
+4. Stack technique
+5. Demarrage rapide local
+6. Configuration et secrets
+7. Tests et qualite
+8. Deploiement Azure (Bicep)
+9. Deploiement Kubernetes (optionnel)
+10. CI/CD GitHub Actions
+11. Observabilite et exploitation
+12. Documentation interne utile
+13. Commandes pratiques
+14. Roadmap technique suggeree
+15. Guide contributeurs
+16. Architecture visuelle
 
-```mermaid
-flowchart TD
-  subgraph FrontEnds
-    FE1["kayon_mobile (Flutter)"]
-    FE2["kayon_backoffice (Vue.js)"]
-    FE3["kayon_website (Static Web)"]
-  end
+## 1) Vision du projet
 
-  subgraph Azure_Container_Apps
-    API["kayon-api\n(.NET, REST)"]
-    BILLING["kayon-billing\n(.NET, REST)"]
-    DOCS["kayon-documents\n(.NET, PDF)"]
-    SOCIAL["kayon-social\n(.NET, Facebook)"]
-  end
+Kayon est une plateforme de gestion immobiliere orientee usage terrain:
 
-  subgraph Azure_Functions
-    PURGE["PurgePendingUsersFunction\n(.NET Azure Function)"]
-  end
+- Gestion des utilisateurs/agences/biens/contacts/notifications
+- Paiement et donations (Stripe)
+- Generation de documents
+- Integrations reseaux sociaux
+- Experience admin (back-office web) + experience mobile (Flutter)
 
-  subgraph Databases
-    DB1["Cosmos DB vCore\nkayon_db (API)"]
-    DB2["Cosmos DB vCore\nkayon_billing_db (Billing)"]
-    DB3["Cosmos DB vCore\nkayon_documents_db (Documents)"]
-    DB4["Cosmos DB vCore\nkayon_social_db (Social)"]
-  end
+Le projet vise un cout d'infrastructure bas (free tiers Azure) avec une architecture evolutive.
 
-  subgraph Azure_Infra
-    KV["Key Vault"]
-    MI["Managed Identities"]
-    BLOB["Blob Storage"]
-    LOGS["Log Analytics\n+ App Insights"]
-    SWA["Static Web Apps"]
-  end
+## 2) Architecture globale
 
-  FE1 -- REST/SignalR --> API
-  FE2 -- REST --> API
-  FE2 -- REST --> BILLING
-  FE2 -- REST --> DOCS
-  FE2 -- REST --> SOCIAL
-  FE3 -- REST --> API
-  FE3 -- REST --> BILLING
-  FE3 -- REST --> DOCS
-  FE3 -- REST --> SOCIAL
+### Frontends
 
-  API -- MongoDB --> DB1
-  BILLING -- MongoDB --> DB2
-  DOCS -- MongoDB --> DB3
-  SOCIAL -- MongoDB --> DB4
+- `Kayon.FrontEnds/kayon_backoffice`: SPA Vue.js 3 (admin)
+- `Kayon.FrontEnds/kayon_mobile`: app Flutter (web + mobile)
+- `Kayon.FrontEnds/kayon_website`: site vitrine statique
 
-  API -- Calls --> PURGE
-  PURGE -- MongoDB --> DB1
+### Backend
 
-  API -- Secrets --> KV
-  BILLING -- Secrets --> KV
-  DOCS -- Secrets --> KV
-  SOCIAL -- Secrets --> KV
-  PURGE -- Secrets --> KV
+- `Kayon.Backend/Kayon.Api`: API principale
+- `Kayon.Backend/Kayon.Billing.Api`: billing/donations Stripe
+- `Kayon.Backend/Kayon.Documents.Api`: templates + generation PDF
+- `Kayon.Backend/Kayon.SocialService.Api`: integrations sociales
+- `Kayon.Functions.Isolated`: Azure Functions (purge utilisateurs en attente)
 
-  API -- Files --> BLOB
-  DOCS -- Files --> BLOB
+### Donnees et messaging
 
-  API -- Logs --> LOGS
-  BILLING -- Logs --> LOGS
-  DOCS -- Logs --> LOGS
-  SOCIAL -- Logs --> LOGS
-  PURGE -- Logs --> LOGS
+- MongoDB par service (bases separees)
+- RabbitMQ present en local via Docker Compose
+- Pattern Outbox MongoDB mentionne dans l'infra Azure pour limiter les couts
 
-  FE1 -- SWA --> SWA
-  FE2 -- SWA --> SWA
-  FE3 -- SWA --> SWA
+### Cloud
 
-  classDef azure fill:#e3f2fd,stroke:#1976d2,stroke-width:2px;
-  class Azure_Container_Apps,Azure_Functions,Azure_Infra azure;
+- Azure Container Apps pour les APIs
+- Azure Static Web Apps pour les fronts web
+- Azure Cosmos DB vCore (API MongoDB)
+- Azure Key Vault + Managed Identities
+- Log Analytics + Application Insights
+
+## 3) Structure du monorepo
+
+```text
+Kayon/
+|- Kayon.Backend/
+|  |- Kayon.Api/
+|  |- Kayon.Billing.Api/
+|  |- Kayon.Documents.Api/
+|  |- Kayon.SocialService.Api/
+|  |- Kayon.Api.Tests/
+|  |- docker-compose.yml
+|- Kayon.FrontEnds/
+|  |- kayon_backoffice/
+|  |- kayon_mobile/
+|  |- kayon_website/
+|- Kayon.Functions.Isolated/
+|- infra/
+|  |- main.bicep
+|  |- main.bicepparam.example
+|  |- modules/
+|- k8s/
+|  |- namespace.yaml
+|  |- mongodb.yaml
+|  |- kayon-api.yaml
+|  |- secrets.yaml.example
+|- .github/workflows/
+|- Kayon.sln
 ```
 
-**Résumé :**
-- Chaque microservice a sa propre base Cosmos DB (MongoDB vCore)
-- Azure Function (purge utilisateurs) accède à la même base que l’API
-- Sécurité centralisée (Key Vault, Managed Identities)
-- Stockage fichiers (Blob Storage)
-- Monitoring (Log Analytics, App Insights)
-- Déploiement web/mobile (Static Web Apps)
+Notes:
 
----
+- `Kayon.sln` inclut actuellement `Kayon.Api`, `Kayon.Billing.Api`, `Kayon.SocialService.Api`.
+- `Kayon.Documents.Api` existe bien dans le repo mais n'apparait pas dans la solution actuelle.
 
-> **Note :** L'ancien back-office Blazor Server (`Kayon.FrontEnds/Kayon.BackOffice/`) a été remplacé par une SPA Vue.js 3.
-> Voir [infra/INFRASTRUCTURE.md](infra/INFRASTRUCTURE.md#migration-backoffice--blazor-server--vuejs-3) pour les raisons de ce choix.
+## 4) Stack technique
 
-## Services
+### Backend
 
-| Service | Port local | Description |
-|---|---|---|
-| kayon-api | 8080 | API principale (users, agencies, properties, notifications) |
-| kayon-billing | 8081 | Billing (donations, plans, Stripe, webhooks) |
-| mongo-express | 8082 | Interface MongoDB |
-| kayon-documents | 8083 | Templates et génération PDF |
-| kayon-social | 8084 | Réseaux sociaux (Facebook OAuth) |
+- .NET `net9.0` (APIs)
+- Azure Function en `net8.0` (isolated worker)
+- MongoDB.Driver, JWT, Serilog, Swagger
+- Stripe.net (billing)
+- Playwright + Scriban (documents)
 
-## Stack Technique
+### Frontend
 
-**Frontend**
-- Vue.js 3 + TypeScript + Vite — back-office admin (SPA)
-- Flutter / Dart — app mobile (iOS, Android, Web)
-- Riverpod, go_router, Dio
+- Vue 3 + TypeScript + Vite (back-office)
+- Flutter/Dart 3 (mobile + web)
+- Riverpod, go_router, dio, firebase messaging
 
-**Backend**
-- .NET 9 — MongoDB, JWT, SignalR, Stripe
-- Serilog + Application Insights
-- FluentValidation, AutoMapper, BCrypt
-- Firebase Messaging (FCM v1)
+### Infra/DevOps
 
-**Infrastructure**
-- Azure Container Apps (4 services backend, scale-to-zero)
-- Azure Static Web Apps Free (backoffice, website, mobile-web)
-- Cosmos DB vCore M0 (MongoDB)
-- Outbox Pattern sur MongoDB (remplace Service Bus — économie ~$10/mois)
-- Docker + docker-compose (développement local)
+- Bicep modulaire (`infra/modules/*.bicep`)
+- Docker Compose local
+- Kubernetes manifests de dev (`k8s/`)
+- GitHub Actions (build/test/deploy)
 
-## Démarrage rapide (Docker)
+## 5) Demarrage rapide local
 
-### Prérequis
+### Prerequis
+
 - Docker Desktop
-- Créer `Kayon.Backend/docker-compose.override.yml` à partir de l'exemple ci-dessous
+- .NET SDK (pour run local hors Docker/tests)
+- Node.js 20+ (back-office)
+- Flutter SDK (mobile/web)
+- (Optionnel) kubectl pour le mode Kubernetes
 
-### docker-compose.override.yml (local)
-```yaml
-services:
-  kayon-api:
-    environment:
-      - JwtSettings__SecretKey=VOTRE_CLE_JWT
-      - BackOfficeApiKey=VOTRE_CLE_BACKOFFICE
-      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
-      - Altcha__HmacKey=VOTRE_CLE_ALTCHA_MIN_32_CHARS
+### 5.1 Lancer le backend local (Docker Compose)
 
-  kayon-billing:
-    environment:
-      - JwtSettings__SecretKey=VOTRE_CLE_JWT
-      - StripeSettings__ApiKey=sk_test_...
-      - StripeSettings__WebhookSecret=whsec_...
-      - NotificationSettings__ApiKey=VOTRE_CLE_BACKOFFICE
-      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
+Depuis `Kayon.Backend/`:
 
-  kayon-documents:
-    environment:
-      - JwtSettings__SecretKey=VOTRE_CLE_JWT
-      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
-
-  kayon-social:
-    environment:
-      - JwtSettings__SecretKey=VOTRE_CLE_JWT
-      - MongoDbSettings__ConnectionString=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
-      - FacebookApp__AppId=VOTRE_APP_ID
-      - FacebookApp__AppSecret=VOTRE_APP_SECRET
-
-  mongo:
-    environment:
-      - MONGO_INITDB_ROOT_PASSWORD=VOTRE_MDP
-
-  mongo-express:
-    environment:
-      - ME_CONFIG_MONGODB_URL=mongodb://admin:VOTRE_MDP@mongo:27017/?authSource=admin
-```
-
-### Lancer les services backend
 ```bash
-cd Kayon.Backend
 docker compose up -d --build
 ```
 
-### Lancer le back-office (développement)
+Services exposes localement:
+
+- API: `http://localhost:8080`
+- Billing: `http://localhost:8081`
+- Documents: `http://localhost:8083`
+- Social: `http://localhost:8084`
+- Mongo Express: `http://localhost:8082`
+- RabbitMQ UI: `http://localhost:15672`
+
+### 5.2 Lancer le back-office Vue
+
+Depuis `Kayon.FrontEnds/kayon_backoffice/`:
+
+```bash
+npm install
+npm run dev
+```
+
+Par defaut: `http://localhost:5173`.
+
+### 5.3 Lancer le mobile Flutter
+
+Depuis `Kayon.FrontEnds/kayon_mobile/`:
+
+```bash
+flutter pub get
+flutter run -d chrome
+```
+
+Exemple avec URLs backend locales:
+
+```bash
+flutter run -d chrome \
+  --dart-define=API_BASE_URL_WEB=http://localhost:8080 \
+  --dart-define=BILLING_BASE_URL_WEB=http://localhost:8081 \
+  --dart-define=DOCUMENTS_BASE_URL_WEB=http://localhost:8083/api \
+  --dart-define=SOCIAL_BASE_URL_WEB=http://localhost:8084/api
+```
+
+## 6) Configuration et secrets
+
+### Local Docker
+
+Le projet utilise des variables d'environnement sensibles (JWT, Mongo, Stripe, Firebase, etc.) via:
+
+- `Kayon.Backend/docker-compose.yml` (references)
+- un fichier override local non versionne (ou `.env` local selon votre usage)
+
+### Infra Azure
+
+- Copier `infra/main.bicepparam.example` vers `infra/main.bicepparam`
+- Remplir les secrets requis (`jwtSecretKey`, `mongoDbAdminPassword`, `stripeApiKey`, etc.)
+
+### Kubernetes
+
+- Copier `k8s/secrets.yaml.example` vers `k8s/secrets.yaml`
+- Encoder les valeurs en base64
+
+Important: ne jamais commiter de secrets reels.
+
+## 7) Tests et qualite
+
+### Backend (.NET)
+
+Projet de tests disponible:
+
+- `Kayon.Backend/Kayon.Api.Tests`
+
+Exemple de lancement:
+
+```bash
+dotnet test Kayon.Backend/Kayon.Api.Tests/Kayon.Api.Tests.csproj
+```
+
+### Back-office
+
+Depuis `Kayon.FrontEnds/kayon_backoffice/`:
+
+```bash
+npm run lint
+npm run build
+```
+
+### Mobile
+
+Tests executes en CI via workflow dedie (`ci-mobile-tests.yml`) avec couverture.
+
+## 8) Deploiement Azure (Bicep)
+
+### 8.1 Principe
+
+Le dossier `infra/` decrit une infra complete et modulable:
+
+- Monitoring
+- CosmosDB (Mongo vCore)
+- Storage
+- Managed Identity
+- Key Vault
+- Container Apps
+- Static Web Apps
+- Budget
+- Function App
+
+### 8.2 Commandes
+
+PowerShell:
+
+```powershell
+.\infra\deploy.ps1
+```
+
+Dry-run:
+
+```powershell
+.\infra\deploy.ps1 -WhatIf
+```
+
+Le script controle notamment un cas dangereux: `env=prod` avec Stripe test key.
+
+## 9) Deploiement Kubernetes (optionnel)
+
+Le dossier `k8s/` fournit un scenario de deploiement local/dev Kubernetes (namespace, MongoDB, API).
+
+Rapide:
+
+- Windows: `./k8s/deploy.ps1`
+- Linux/macOS: `./k8s/deploy.sh`
+
+Manuel:
+
+```bash
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/mongodb-config.yaml
+kubectl apply -f k8s/mongodb.yaml
+kubectl apply -f k8s/secrets.yaml
+kubectl apply -f k8s/kayon-api.yaml
+```
+
+## 10) CI/CD GitHub Actions
+
+Workflows identifies:
+
+- `deploy-api.yml`
+- `deploy-billing.yml`
+- `deploy-documents.yml`
+- `deploy-social.yml`
+- `deploy-functions.yml`
+- `deploy-backoffice.yml`
+- `deploy-website.yml`
+- `deploy-mobile-web.yml`
+- `deploy-mobile-android.yml`
+- `ci-mobile-tests.yml`
+
+Chaque domaine (API, fronts, mobile, functions) est isole, ce qui simplifie les deploiements cibles.
+
+## 11) Observabilite et exploitation
+
+Le projet est prepare pour:
+
+- Application Insights
+- Log Analytics
+- Health checks sur APIs
+- Alertes budget Azure
+
+Conseille:
+
+- Corriger et centraliser les seuils d'alertes par environnement
+- Formaliser des dashboards (latence, erreurs, redemarrages, cout)
+
+## 12) Documentation interne utile
+
+- `infra/INFRASTRUCTURE.md`
+- `Kayon.Backend/README.md`
+- `k8s/README.md`
+- `Kayon.FrontEnds/kayon_mobile/README.md`
+- `Kayon.FrontEnds/kayon_website/README.md`
+- `LIENS_UNIVERSAUX_DEEP_LINKS.md`
+
+## 13) Commandes pratiques
+
+### Backend Docker
+
+```bash
+cd Kayon.Backend
+docker compose up -d --build
+docker compose logs -f kayon-api
+docker compose down
+```
+
+### Tests backend
+
+```bash
+dotnet test Kayon.Backend/Kayon.Api.Tests/Kayon.Api.Tests.csproj
+```
+
+### Back-office
+
 ```bash
 cd Kayon.FrontEnds/kayon_backoffice
 npm install
 npm run dev
-# Accessible sur http://localhost:5173
+npm run lint
+npm run build
 ```
 
-### Créer le compte SuperAdmin
-```powershell
-# Éditer Kayon.Backend/create-superadmin.js avec vos credentials
-Get-Content create-superadmin.js | docker exec -i kayonbackend-mongo-1 mongosh "mongodb://admin:VOTRE_MDP@localhost:27017/?authSource=admin"
-```
-
-## Bases de données MongoDB
-
-| Base | Service | Collections principales |
-|---|---|---|
-| kayon_db | kayon-api | users, agencies, properties, contacts, notifications |
-| kayon_billing_db | kayon-billing | donations, plans, subscriptions, customers |
-| kayon_documents_db | kayon-documents | document_templates, generated_documents |
-| kayon_social_db | kayon-social | social_connections, social_campaigns |
-
-## Interfaces locales
-
-- Back-office : http://localhost:5173
-- Swagger API : http://localhost:8080/swagger
-- Swagger Billing : http://localhost:8081/swagger
-- Swagger Documents : http://localhost:8083/swagger
-- Mongo Express : http://localhost:8082
-
-## Variables d'environnement
-
-Toutes les valeurs sensibles passent par `docker-compose.override.yml` (non commité) ou `.env.local`.
-
-Voir `Kayon.Backend/.env.example` pour la liste complète des variables.
-
-## Déploiement Azure
-
-L'infrastructure est entièrement décrite en Bicep dans `infra/`. Voir [infra/INFRASTRUCTURE.md](infra/INFRASTRUCTURE.md) pour le détail complet.
-
-```powershell
-# Copier et remplir les paramètres
-Copy-Item infra/main.bicepparam.example infra/main.bicepparam
-
-# Dry-run
-.\infra\deploy.ps1 -WhatIf
-
-# Déploiement
-.\infra\deploy.ps1
-```
-
-Le CI/CD est géré par GitHub Actions (`.github/workflows/`) — chaque push sur `main` déclenche le déploiement du service concerné.
-Pour le mobile, un workflow de non-régression exécute la suite de tests avant les déploiements Android et Web, et sur les `pull_request` ciblant `Kayon.FrontEnds/kayon_mobile/**`.
-
-## Déploiement Kubernetes (optionnel)
-
-```bash
-cd k8s
-kubectl apply -f namespace.yaml
-kubectl apply -f secrets.yaml   # à créer depuis secrets.yaml.example
-kubectl apply -f .
-```
-
-## Mobile
+### Mobile
 
 ```bash
 cd Kayon.FrontEnds/kayon_mobile
 flutter pub get
-flutter run
+flutter test
+flutter run -d chrome
 ```
 
-Configurer les URLs API dans `lib/core/constants/api_constants.dart`.
-La non-régression mobile est couverte par `.github/workflows/ci-mobile-tests.yml` et par les workflows de déploiement mobile.
+## 14) Roadmap technique suggeree
+
+1. Ajouter `Kayon.Documents.Api` dans `Kayon.sln` pour homogeneiiser les commandes dev Visual Studio.
+2. Ajouter un README technique dedie par microservice (variables, endpoints, scenarios de test).
+3. Ajouter une strategie de versionning unifiee (API + mobile + back-office).
+4. Completer la politique de secrets (rotation et verification automatisee en CI).
+5. Ajouter des tests d'integration cross-services (auth, billing, notifications, documents).
+
+## 15) Guide contributeurs
+
+Cette section sert d'onboarding rapide pour contribuer proprement au projet.
+
+### 15.1 Parcours onboarding (15-30 min)
+
+1. Cloner le repo et verifier les prerequis locaux (Docker, Node, Flutter, .NET).
+2. Lancer le socle backend local avec Docker Compose.
+3. Lancer le back-office ou le mobile selon votre scope de travail.
+4. Verifier les tests/lints de votre domaine avant tout commit.
+5. Ouvrir une PR avec une description orientee impact metier + impact technique.
+
+### 15.2 Workflow Git recommande
+
+- Branche de travail: `feature/...`, `fix/...`, `chore/...`
+- Commits atomiques (un objectif clair par commit)
+- Message de commit explicite:
+  - `feat(api): ajout endpoint X`
+  - `fix(mobile): corrige la gestion du token refresh`
+  - `chore(infra): ajuste variable Bicep`
+
+### 15.3 Checklist avant push
+
+- Aucun secret dans les fichiers versionnes
+- Build/lint local OK sur la zone modifiee
+- Pas de modification hors scope fonctionnel
+- README/doc mis a jour si impact run/deploy/config
+
+### 15.4 Checklist PR (review-ready)
+
+- Contexte du probleme clairement decrit
+- Solution expliquee en 5-10 lignes max
+- Risques et impacts identifies
+- Strategie de test explicite (manuel + auto)
+- Rollback possible decrit si changement sensible
+
+### 15.5 Standards de contribution par zone
+
+Backend .NET:
+
+- Privilegier des changements ciblés et testables
+- Ajouter/adapter les tests dans `Kayon.Backend/Kayon.Api.Tests` si logique metier impactee
+- Maintenir la coherence des contrats API (DTOs, endpoints, erreurs)
+
+Back-office Vue:
+
+- Verifier `npm run lint` et `npm run build`
+- Eviter les regressions UX sur les ecrans admin critiques
+
+Mobile Flutter:
+
+- Verifier au minimum `flutter test`
+- Tester les variables `--dart-define` quand endpoints ou config changent
+
+Infra Bicep/K8s:
+
+- Eviter les modifications destructives non necessaires
+- Documenter explicitement l'impact cout/securite/exploitation
+
+### 15.6 Politique de secrets
+
+- Ne jamais commiter: mots de passe, tokens, JSON de service account, clefs Stripe, etc.
+- Utiliser les templates fournis:
+  - `infra/main.bicepparam.example`
+  - `k8s/secrets.yaml.example`
+- Local: surcharges non versionnees (`docker-compose.override.yml`, fichiers .env locaux)
+
+### 15.7 Ou contribuer selon votre objectif
+
+- Features metier API: `Kayon.Backend/Kayon.Api`
+- Paiements: `Kayon.Backend/Kayon.Billing.Api`
+- Documents/PDF: `Kayon.Backend/Kayon.Documents.Api`
+- Integrations sociales: `Kayon.Backend/Kayon.SocialService.Api`
+- Admin web: `Kayon.FrontEnds/kayon_backoffice`
+- Mobile: `Kayon.FrontEnds/kayon_mobile`
+- Infra cloud: `infra/`
+- Infra K8s locale: `k8s/`
+
+## 16) Architecture visuelle
+
+### 16.1 C4 - Contexte systeme
+
+```mermaid
+C4Context
+  title Kayon - System Context
+
+  Person(user, "Utilisateur", "Agent immobilier ou administrateur")
+  Person_Ext(stripe, "Stripe", "Paiement et webhook billing")
+  Person_Ext(facebook, "Facebook", "OAuth social login")
+
+  System_Boundary(kayon, "Plateforme Kayon") {
+    System(mobile, "kayon_mobile", "App Flutter web/mobile")
+    System(backoffice, "kayon_backoffice", "SPA Vue 3")
+    System(api, "kayon-api", "API principale")
+    System(billing, "kayon-billing", "Paiements et donations")
+    System(docs, "kayon-documents", "Templates + generation PDF")
+    System(social, "kayon-social", "Integrations sociales")
+    SystemDb(db, "CosmosDB Mongo", "Bases metier par service")
+  }
+
+  Rel(user, mobile, "Utilise", "HTTPS")
+  Rel(user, backoffice, "Administre", "HTTPS")
+  Rel(mobile, api, "Consomme l'API", "REST/SignalR")
+  Rel(backoffice, api, "Consomme l'API", "REST")
+  Rel(backoffice, billing, "Pilote le billing", "REST")
+  Rel(backoffice, docs, "Genere des documents", "REST")
+  Rel(backoffice, social, "Gere les reseaux sociaux", "REST")
+  Rel(api, db, "Lit/Ecrit", "Mongo")
+  Rel(billing, db, "Lit/Ecrit", "Mongo")
+  Rel(docs, db, "Lit/Ecrit", "Mongo")
+  Rel(social, db, "Lit/Ecrit", "Mongo")
+  Rel(billing, stripe, "Cree sessions et traite webhooks", "HTTPS")
+  Rel(social, facebook, "OAuth callback", "HTTPS")
+```
+
+### 16.2 Flux Auth (login -> refresh -> logout)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Client
+  participant Front as Mobile/Backoffice
+  participant Api as kayon-api
+  participant Db as MongoDB
+
+  Client->>Front: Saisie email/mot de passe
+  Front->>Api: POST /api/auth/login
+  Api->>Db: Verification utilisateur
+  Db-->>Api: Profil + hash
+  Api-->>Front: JWT + Refresh token
+  Front-->>Client: Session ouverte
+
+  Client->>Front: Action protegee
+  Front->>Api: GET ressource (Authorization: Bearer JWT)
+  Api-->>Front: 200 OK
+
+  Front->>Api: POST /api/auth/refresh
+  Api->>Db: Verification refresh token
+  Api-->>Front: Nouveau JWT
+
+  Front->>Api: POST /api/auth/logout
+  Api->>Db: Revocation refresh token
+  Api-->>Front: 200 OK
+```
+
+### 16.3 Flux Billing (checkout -> webhook -> notification)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Client
+  participant Front as Backoffice/Mobile
+  participant Billing as kayon-billing
+  participant Stripe
+  participant Api as kayon-api
+  participant Db as MongoDB
+
+  Client->>Front: Lance un paiement
+  Front->>Billing: POST /api/donation/donations/checkout
+  Billing->>Stripe: Create checkout session
+  Stripe-->>Billing: checkoutUrl + sessionId
+  Billing-->>Front: URL paiement
+  Front-->>Client: Redirection Stripe
+
+  Stripe-->>Billing: Webhook payment_succeeded
+  Billing->>Db: Enregistre evenement billing
+  Billing->>Api: Notification interne (API key)
+  Api->>Db: Cree notification utilisateur
+  Api-->>Front: Notification disponible
+
+  Front->>Billing: GET /api/donation/plans
+  Billing-->>Front: Plans + statut abonnement
+```
+
+## 17) Couts de l'infrastructure Azure
+
+### 17.1 Estimation actuelle (mars 2026)
+
+| Service Azure | Offre | Cout mensuel estime | Notes |
+|---|---|---:|---|
+| Container Apps (API, Billing, Documents, Social) | Free tier (scale-to-zero) | 0 EUR | 180 000 vCPU-s/mois gratuits, cold start possible |
+| Static Web Apps (website, backoffice, mobile-web) | Free tier | 0 EUR | Limite 3 apps gratuites |
+| Cosmos DB vCore (MongoDB) | M0 (free) | 0 EUR | 1 cluster gratuit, 1 vCore, 32 Go |
+| Key Vault Standard | Pay-per-use | ~0.10 EUR | Cout faible, depend du nombre de lectures de secrets |
+| Blob Storage Standard_LRS | Usage faible | ~0.01 EUR | < 1 Go/mois dans un usage de demarrage |
+| Log Analytics + Application Insights | Free tier | 0 EUR | 5 Go logs/mois gratuits |
+| Azure Functions (purge) | Free tier | 0 EUR | 1 million executions/mois |
+| Budget Alert | Gratuit | 0 EUR | Suivi cout Azure |
+
+**Total mensuel typique estime:** ~0.10 a 0.20 EUR
+
+### 17.2 Evolution possible avec plus de trafic
+
+- Monter les Container Apps en SKU plus performant pour reduire le cold start
+- Ajouter Front Door/CDN pour optimiser la latence globale
+- Passer Cosmos DB vers une offre dimensionnee production
+- Augmenter la retention/ingestion monitoring si besoin d'observabilite avancee
+
+Ordre de grandeur d'une infra plus "pro" (multi-services + monitoring et perf renforces): autour de 100 a 120 EUR/mois, selon trafic et retention logs.
 
 ---
 
-## 🔗 Confirmation d'email multiplateforme (web, mobile, deep link)
+Si vous voulez, je peux ensuite generer:
 
-### Vue d'ensemble
-
-Kayon gère la confirmation d'email de façon moderne et multiplateforme :
-
-- **Mobile web** : route de confirmation Flutter (`kayon_mobile` sur `/confirm-email`)
-- **Mobile** : deep link Android/iOS ouvrant l'app directement sur la confirmation
-- **Backend** : endpoint sécurisé, durée configurable (1h), feedback UX clair
-
-### 1. Backend — Endpoint & sécurité
-
-- **Endpoint** : `/api/users/confirm-email?token=...` (GET)
-- **Durée de validité** : 1h (configurable via `appsettings.json` → `EmailConfirmation.TokenExpirationMinutes: 60`)
-- **Sécurité** : token unique, usage unique, supprimé après validation ou expiration
-- **Message** : retour JSON `{ message: "Votre compte a été activé avec succès !" }` ou erreur explicite
-
-**Extrait config :**
-
-```json
-"EmailConfirmation": {
-  "TokenExpirationMinutes": 60
-}
-```
-
-### 2. Web — Page de confirmation moderne
-
-- Fichier : `Kayon.FrontEnds/kayon_mobile/lib/features/user/presentation/screens/email_confirmation_handler.dart`
-- UX : loader, feedback succès/erreur, bouton retour connexion
-- Appel API : POST `/api/auth/confirm-email?token=...` (fallback GET possible)
-- Deep link : tente d’ouvrir l’app mobile si installée (`kayon://confirm-email?...`)
-
-### 3. Mobile — Deep link Android/iOS
-
-- **Flutter** : handler dédié (`features/user/presentation/screens/email_confirmation_handler.dart`)
-- **Dépendance** : `uni_links` (gère les liens universels)
-- **Route** : `/confirm-email` intégrée dans le routeur principal (`app/app.dart`)
-- **UX** : feedback visuel, redirection automatique vers login après succès
-
-#### Android App Links
-Voir `LIENS_UNIVERSAUX_DEEP_LINKS.md` :
-
-```xml
-<intent-filter android:autoVerify="true">
-    <action android:name="android.intent.action.VIEW" />
-    <category android:name="android.intent.category.DEFAULT" />
-    <category android:name="android.intent.category.BROWSABLE" />
-    <data
-        android:scheme="https"
-        android:host="kayon.fr"
-        android:pathPrefix="/confirm-email" />
-</intent-filter>
-```
-
-#### iOS Universal Links
-Voir `LIENS_UNIVERSAUX_DEEP_LINKS.md` :
-
-```
-applinks:kayon.fr
-```
-
-### 4. Flutter — Intégration complète
-
-- **Handler** : `EmailConfirmationHandler` écoute les liens, extrait le token, appelle l’API, affiche le résultat
-- **Route** : `/confirm-email` (voir `app/app.dart`)
-- **Message UX** : configurable via `app_localizations_fr/en.dart` (`registrationTokenInfo`)
-- **Dépendances** : `uni_links`, `dio`
-
-### 5. Bonnes pratiques & sécurité
-
-- Token usage unique, supprimé après validation/expiration
-- Durée configurable (1h par défaut)
-- Feedback explicite (succès, erreur, expiré, déjà utilisé)
-- Deep link mobile : fallback web si l’app n’est pas installée
-
----
-
-**Pour toute question ou contribution : voir les fichiers :**
-- `Kayon.Backend/Kayon.Api/Controllers/UsersController.cs` (logique token)
-- `Kayon.FrontEnds/kayon_mobile/lib/features/user/presentation/screens/email_confirmation_handler.dart` (mobile web)
-- `Kayon.FrontEnds/kayon_mobile/lib/features/user/presentation/screens/email_confirmation_handler.dart` (Flutter)
-- `LIENS_UNIVERSAUX_DEEP_LINKS.md` (deep links Android/iOS)
-
----
+- une version EN de ce README,
+- un diagramme C4 plus formel,
+- ou un guide "onboarding dev en 15 minutes" base sur votre stack actuelle.
