@@ -20,6 +20,9 @@ Plateforme immobiliere full-stack, composee de microservices .NET, d'un back-off
 14. Roadmap technique suggeree
 15. Guide contributeurs
 16. Architecture visuelle
+17. Couts de l'infrastructure Azure
+18. English version
+19. Formal C4 diagram
 
 ## 1) Vision du projet
 
@@ -75,17 +78,9 @@ Kayon/
 |  |- Kayon.Api.Tests/
 |  |- docker-compose.yml
 |- Kayon.FrontEnds/
-|  |- kayon_backoffice/
-|  |- kayon_mobile/
-|  |- kayon_website/
-|- Kayon.Functions.Isolated/
 |- infra/
 |  |- main.bicep
 |  |- main.bicepparam.example
-|  |- modules/
-|- k8s/
-|  |- namespace.yaml
-|  |- mongodb.yaml
 |  |- kayon-api.yaml
 |  |- secrets.yaml.example
 |- .github/workflows/
@@ -113,22 +108,12 @@ Notes:
 - Flutter/Dart 3 (mobile + web)
 - Riverpod, go_router, dio, firebase messaging
 
-### Infra/DevOps
-
-- Bicep modulaire (`infra/modules/*.bicep`)
-- Docker Compose local
 - Kubernetes manifests de dev (`k8s/`)
 - GitHub Actions (build/test/deploy)
-
-## 5) Demarrage rapide local
 
 ### Prerequis
 
 - Docker Desktop
-- .NET SDK (pour run local hors Docker/tests)
-- Node.js 20+ (back-office)
-- Flutter SDK (mobile/web)
-- (Optionnel) kubectl pour le mode Kubernetes
 
 ### 5.1 Lancer le backend local (Docker Compose)
 
@@ -157,18 +142,9 @@ npm run dev
 ```
 
 Par defaut: `http://localhost:5173`.
-
-### 5.3 Lancer le mobile Flutter
-
-Depuis `Kayon.FrontEnds/kayon_mobile/`:
-
 ```bash
 flutter pub get
 flutter run -d chrome
-```
-
-Exemple avec URLs backend locales:
-
 ```bash
 flutter run -d chrome \
   --dart-define=API_BASE_URL_WEB=http://localhost:8080 \
@@ -188,8 +164,6 @@ Le projet utilise des variables d'environnement sensibles (JWT, Mongo, Stripe, F
 
 ### Infra Azure
 
-- Copier `infra/main.bicepparam.example` vers `infra/main.bicepparam`
-- Remplir les secrets requis (`jwtSecretKey`, `mongoDbAdminPassword`, `stripeApiKey`, etc.)
 
 ### Kubernetes
 
@@ -214,22 +188,8 @@ dotnet test Kayon.Backend/Kayon.Api.Tests/Kayon.Api.Tests.csproj
 
 ### Back-office
 
-Depuis `Kayon.FrontEnds/kayon_backoffice/`:
-
-```bash
-npm run lint
-npm run build
-```
-
-### Mobile
-
-Tests executes en CI via workflow dedie (`ci-mobile-tests.yml`) avec couverture.
 
 ## 8) Deploiement Azure (Bicep)
-
-### 8.1 Principe
-
-Le dossier `infra/` decrit une infra complete et modulable:
 
 - Monitoring
 - CosmosDB (Mongo vCore)
@@ -560,10 +520,241 @@ sequenceDiagram
 
 Ordre de grandeur d'une infra plus "pro" (multi-services + monitoring et perf renforces): autour de 100 a 120 EUR/mois, selon trafic et retention logs.
 
----
+## 18) English version
 
-Si vous voulez, je peux ensuite generer:
+This section provides an English version of the README for international contributors.
 
-- une version EN de ce README,
-- un diagramme C4 plus formel,
-- ou un guide "onboarding dev en 15 minutes" base sur votre stack actuelle.
+### 18.1 Project overview
+
+Kayon is a full-stack real-estate platform composed of:
+
+- .NET microservices
+- A Vue 3 back-office
+- A Flutter mobile/web app
+- Azure infrastructure defined with Bicep
+
+Core capabilities include:
+
+- Users, agencies, properties, contacts, and notifications
+- Billing and donations with Stripe
+- Document generation workflows
+- Social integrations
+
+### 18.2 Repository layout
+
+```text
+Kayon/
+|- Kayon.Backend/
+|  |- Kayon.Api/
+|  |- Kayon.Billing.Api/
+|  |- Kayon.Documents.Api/
+|  |- Kayon.SocialService.Api/
+|  |- Kayon.Api.Tests/
+|  |- docker-compose.yml
+|- Kayon.FrontEnds/
+|  |- kayon_backoffice/
+|  |- kayon_mobile/
+|  |- kayon_website/
+|- Kayon.Functions.Isolated/
+|- infra/
+|- k8s/
+|- .github/workflows/
+|- Kayon.sln
+```
+
+### 18.3 Tech stack
+
+Backend:
+
+- .NET 9 APIs
+- .NET 8 isolated Azure Functions
+- MongoDB, JWT, Serilog, Swagger
+- Stripe integration
+
+Frontend:
+
+- Vue 3 + TypeScript + Vite
+- Flutter/Dart (mobile and web)
+
+Infra/DevOps:
+
+- Azure Bicep modules
+- Docker Compose for local development
+- Optional Kubernetes manifests for local/dev
+- GitHub Actions CI/CD workflows
+
+### 18.4 Quick start
+
+Backend:
+
+```bash
+cd Kayon.Backend
+docker compose up -d --build
+```
+
+Back-office:
+
+```bash
+cd Kayon.FrontEnds/kayon_backoffice
+npm install
+npm run dev
+```
+
+Mobile:
+
+```bash
+cd Kayon.FrontEnds/kayon_mobile
+flutter pub get
+flutter run -d chrome
+```
+
+Default local endpoints:
+
+- API: `http://localhost:8080`
+- Billing: `http://localhost:8081`
+- Documents: `http://localhost:8083`
+- Social: `http://localhost:8084`
+- Mongo Express: `http://localhost:8082`
+
+### 18.5 Configuration and secrets
+
+- Never commit production secrets.
+- Use local override/environment files for local runs.
+- For Azure, copy `infra/main.bicepparam.example` to `infra/main.bicepparam` and fill required values.
+- For Kubernetes, copy `k8s/secrets.yaml.example` to `k8s/secrets.yaml` and use base64-encoded values.
+
+### 18.6 Testing and quality
+
+Backend tests:
+
+```bash
+dotnet test Kayon.Backend/Kayon.Api.Tests/Kayon.Api.Tests.csproj
+```
+
+Back-office checks:
+
+```bash
+cd Kayon.FrontEnds/kayon_backoffice
+npm run lint
+npm run build
+```
+
+Mobile checks:
+
+- Run `flutter test` locally
+- CI includes dedicated mobile test workflows with coverage
+
+### 18.7 Deployment
+
+Azure (Bicep):
+
+```powershell
+.\infra\deploy.ps1
+.\infra\deploy.ps1 -WhatIf
+```
+
+Kubernetes (optional local/dev):
+
+```bash
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/mongodb-config.yaml
+kubectl apply -f k8s/mongodb.yaml
+kubectl apply -f k8s/secrets.yaml
+kubectl apply -f k8s/kayon-api.yaml
+```
+
+### 18.8 CI/CD workflows
+
+Primary workflows:
+
+- `deploy-api.yml`
+- `deploy-billing.yml`
+- `deploy-documents.yml`
+- `deploy-social.yml`
+- `deploy-functions.yml`
+- `deploy-backoffice.yml`
+- `deploy-website.yml`
+- `deploy-mobile-web.yml`
+- `deploy-mobile-android.yml`
+- `ci-mobile-tests.yml`
+
+### 18.9 Observability and costs
+
+- Azure Monitor via Log Analytics and Application Insights
+- Health checks across backend services
+- Budget alerts for cost control
+- Typical free-tier monthly spend is around `0.10-0.20 EUR`
+
+## 19) Formal C4 diagram
+
+The following container-level C4 diagram provides a more formal system architecture view.
+
+```mermaid
+C4Container
+  title Kayon - Formal C4 Container Diagram
+
+  Person(user, "End User", "Real-estate agent, admin, or manager")
+  Person_Ext(operator, "Platform Operator", "Maintains infra, deployment, and observability")
+
+  System_Ext(stripe, "Stripe", "Checkout sessions and webhook events")
+  System_Ext(facebook, "Facebook", "OAuth/social integrations")
+  System_Ext(firebase, "Firebase Cloud Messaging", "Push notifications")
+
+  System_Boundary(kayon, "Kayon Platform") {
+    Container_Boundary(fronts, "Frontend Layer") {
+      Container(mobile, "kayon_mobile", "Flutter", "Mobile/Web client for users")
+      Container(backoffice, "kayon_backoffice", "Vue 3 + TypeScript", "Admin and operational portal")
+      Container(website, "kayon_website", "Static Web App", "Marketing and acquisition website")
+    }
+
+    Container_Boundary(services, "Backend Services") {
+      Container(api, "kayon-api", ".NET 9", "Core business API: users, agencies, properties, contacts, notifications")
+      Container(billing, "kayon-billing", ".NET 9", "Donations/subscriptions and Stripe integration")
+      Container(docs, "kayon-documents", ".NET 9", "Document templates and PDF generation")
+      Container(social, "kayon-social", ".NET 9", "Social connectivity and OAuth callbacks")
+      Container(functions, "kayon-functions-isolated", ".NET 8 Azure Functions", "Scheduled purge/maintenance jobs")
+    }
+
+    ContainerDb(dbApi, "kayon_db", "Cosmos DB vCore (Mongo API)", "Core operational data")
+    ContainerDb(dbBilling, "kayon_billing_db", "Cosmos DB vCore (Mongo API)", "Billing and payment records")
+    ContainerDb(dbDocs, "kayon_documents_db", "Cosmos DB vCore (Mongo API)", "Templates and generated documents metadata")
+    ContainerDb(dbSocial, "kayon_social_db", "Cosmos DB vCore (Mongo API)", "Social links and campaign data")
+
+    Container(kv, "Azure Key Vault", "Managed secrets", "Secrets and secure configuration")
+    Container(logs, "Azure Monitor", "Log Analytics + App Insights", "Centralized logs, metrics, traces")
+  }
+
+  Rel(user, mobile, "Uses", "HTTPS")
+  Rel(user, backoffice, "Administers operations", "HTTPS")
+  Rel(user, website, "Visits", "HTTPS")
+
+  Rel(mobile, api, "Calls APIs", "REST/SignalR")
+  Rel(backoffice, api, "Calls APIs", "REST")
+  Rel(backoffice, billing, "Billing operations", "REST")
+  Rel(backoffice, docs, "Document operations", "REST")
+  Rel(backoffice, social, "Social operations", "REST")
+
+  Rel(api, dbApi, "Reads/Writes", "Mongo")
+  Rel(billing, dbBilling, "Reads/Writes", "Mongo")
+  Rel(docs, dbDocs, "Reads/Writes", "Mongo")
+  Rel(social, dbSocial, "Reads/Writes", "Mongo")
+  Rel(functions, dbApi, "Maintenance reads/writes", "Mongo")
+
+  Rel(billing, stripe, "Creates checkout sessions + handles webhooks", "HTTPS")
+  Rel(social, facebook, "OAuth and social integrations", "HTTPS")
+  Rel(api, firebase, "Sends push notifications", "FCM API")
+
+  Rel(api, kv, "Reads secrets", "Managed Identity")
+  Rel(billing, kv, "Reads secrets", "Managed Identity")
+  Rel(docs, kv, "Reads secrets", "Managed Identity")
+  Rel(social, kv, "Reads secrets", "Managed Identity")
+  Rel(functions, kv, "Reads secrets", "Managed Identity")
+
+  Rel(api, logs, "Emits logs/metrics/traces")
+  Rel(billing, logs, "Emits logs/metrics/traces")
+  Rel(docs, logs, "Emits logs/metrics/traces")
+  Rel(social, logs, "Emits logs/metrics/traces")
+  Rel(functions, logs, "Emits logs/metrics/traces")
+
+  Rel(operator, logs, "Monitors and investigates")
+```
