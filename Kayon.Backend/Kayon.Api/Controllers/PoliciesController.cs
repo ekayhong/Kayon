@@ -161,9 +161,8 @@ public class PoliciesController : ControllerBase
 
 ## 1. Responsable du Traitement
 **Kayon™** (ci-après « nous », « notre », « nôtre » ou « la Société »)
-Adresse : [Votre adresse physique]
-Email : privacy@kayon.fr
-Téléphone : [Votre numéro]
+Adresse : 06800 Cagnes-sur-Mer
+Email : contact@kayon.fr
 
 ## 2. Introduction
 Nous nous engageons à protéger votre vie privée. Cette Politique de Confidentialité explique comment nous collectons, utilisons, divulguons et sauvegardons vos données.
@@ -299,9 +298,7 @@ Vous pouvez refuser une décision automatisée.
 ## 9. Comment Exercer Vos Droits
 
 Pour exercer vos droits, contactez-nous :
-- **Email** : privacy@kayon.fr
-- **Formulaire** : Via votre compte
-- **Courrier** : [Votre adresse]
+- **Email** : contact@kayon.fr
 
 Délai de réponse : 30 jours (extensible à 60 jours).
 
@@ -357,12 +354,12 @@ Si vous avez des réclamations, vous pouvez vous adresser à :
 
 Nous pouvons modifier cette politique. Les modifications importantes seront notifiées par email.
 
-**Dernière mise à jour** : 4 mars 2026
+**Dernière mise à jour** : 16 avril 2026
 **Version** : 1.0
 
 ---
 
-Pour toute question, contactez-nous : privacy@kayon.fr
+Pour toute question, contactez-nous : contact@kayon.fr
 ";
     }
 
@@ -465,7 +462,7 @@ Ces Conditions sont régies par les lois de France.
 
 Ces Conditions constituent l'accord complet.
 
-**Dernière mise à jour** : 4 mars 2026
+**Dernière mise à jour** : 16 avril 2026
 ";
     }
 
@@ -516,7 +513,7 @@ Tools.cookiebot.com, optout.aboutads.info
 
 Ces politiques peuvent changer. Consultez régulièrement.
 
-**Dernière mise à jour** : 4 mars 2026
+**Dernière mise à jour** : 16 avril 2026
 ";
     }
 }
