@@ -19,6 +19,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     required Map<String, String> agencyNamesById,
     required Map<String, String> agencyBrandColorsById,
     this.onLoadMore,
+    this.onProspectsTap,
     this.onSocial,
     this.onEdit,
     this.onArchive,
@@ -39,6 +40,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
   Map<String, String> _agencyNamesById;
   Map<String, String> _agencyBrandColorsById;
   final Future<List<PropertyListItem>> Function(int pageIndex)? onLoadMore;
+  final Function(PropertyListItem)? onProspectsTap;
   final Function(PropertyListItem)? onSocial;
   final Function(PropertyListItem)? onEdit;
   final Function(PropertyListItem)? onArchive;
@@ -267,7 +269,12 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
           case 'actions':
             final property = value as PropertyListItem;
             return ActionsColumnBuilder.buildCell(
-              leadingWidget: _buildProspectsMatchBadge(property),
+              leadingWidget: _buildProspectsMatchBadge(
+                property,
+                onTap: onProspectsTap != null
+                    ? () => onProspectsTap!(property)
+                    : null,
+              ),
               onSocial: onSocial != null ? () => onSocial!(property) : null,
               onEdit: onEdit != null ? () => onEdit!(property) : null,
               onArchive: onArchive != null ? () => onArchive!(property) : null,
@@ -376,52 +383,64 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     return colorScheme.primary;
   }
 
-  Widget _buildProspectsMatchBadge(PropertyListItem property) {
+  Widget _buildProspectsMatchBadge(
+    PropertyListItem property, {
+    VoidCallback? onTap,
+  }) {
     final count = property.potentialProspectsCount ?? 0;
     final displayCount = count > 99 ? '99+' : '$count';
 
+    final badge = Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: colorScheme.tertiaryContainer.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Center(
+            child: Icon(
+              Icons.person_search_outlined,
+              size: 17,
+              color: colorScheme.onTertiaryContainer,
+            ),
+          ),
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+              decoration: BoxDecoration(
+                color: colorScheme.primary,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                displayCount,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colorScheme.onPrimary,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
     return Tooltip(
       message: 'Prospects potentiels: $count',
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: colorScheme.tertiaryContainer.withValues(alpha: 0.8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(999),
-        ),
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Center(
-              child: Icon(
-                Icons.person_search_outlined,
-                size: 17,
-                color: colorScheme.onTertiaryContainer,
-              ),
-            ),
-            Positioned(
-              top: 2,
-              right: 2,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                decoration: BoxDecoration(
-                  color: colorScheme.primary,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  displayCount,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colorScheme.onPrimary,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    height: 1,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          onTap: onTap,
+          child: badge,
         ),
       ),
     );

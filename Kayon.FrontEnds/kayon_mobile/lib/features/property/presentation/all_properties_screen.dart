@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
+import 'package:get_it/get_it.dart';
 import 'providers/property_providers.dart';
 import 'providers/property_selection_provider.dart';
 import 'providers/property_table_settings_provider.dart';
@@ -9,8 +11,13 @@ import 'widgets/property_table_filters_dialog.dart';
 import 'widgets/property_print_dialog.dart';
 import 'widgets/modern_property_filters_panel.dart';
 import '../domain/entities/property.dart';
+import '../../contact/data/models/contact_model.dart';
+import '../../contact/domain/entities/contact.dart';
+import '../../contact/presentation/widgets/contact_data_table_view_new.dart';
+import '../../contact/presentation/pages/contact_edit_page.dart';
 import '../../../shared/widgets/kayon_loading_indicator.dart';
 import '../../../core/debug/performance_overlay.dart' as debug;
+import '../../../core/services/dio_service.dart';
 import 'property_detail_screen.dart';
 import 'property_create_page.dart';
 
@@ -748,6 +755,11 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
             'propertyReference': property.displayReference,
           },
         ),
+        onProspectsTap: (property) => _openPotentialProspects(
+          context,
+          property.id,
+          property.displayReference,
+        ),
         onEdit: (property) {
           Navigator.of(context).push(
             MaterialPageRoute(
@@ -767,6 +779,71 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
     );
   }
 
+  Future<void> _openPotentialProspects(
+    BuildContext context,
+    String propertyId,
+    String propertyReference,
+  ) async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: KayonLoadingIndicator(size: 72)),
+    );
+
+    try {
+      final dio = GetIt.instance<DioService>().client;
+      final response = await dio.get(
+        '/properties/$propertyId/potential-prospects',
+      );
+      final data = response.data;
+
+      final items = data is Map<String, dynamic>
+          ? (data['items'] as List<dynamic>? ?? const <dynamic>[])
+          : const <dynamic>[];
+
+      final prospects = items
+          .whereType<Map<String, dynamic>>()
+          .map(ContactModel.fromJson)
+          .map((model) => model.toEntity())
+          .toList();
+
+      if (!context.mounted) {
+        return;
+      }
+
+      Navigator.of(context, rootNavigator: true).pop();
+
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => _PotentialProspectsListPage(
+            propertyReference: propertyReference,
+            prospects: prospects,
+          ),
+        ),
+      );
+    } on DioException catch (ex) {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Impossible de charger les prospects potentiels (${ex.response?.statusCode ?? 'n/a'})',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Impossible de charger les prospects potentiels'),
+          ),
+        );
+      }
+    }
+  }
+
   Widget _buildTableSkeleton(BuildContext context) {
     return const KayonLoadingIndicator(
       size: 80,
@@ -784,5 +861,42 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
       'withdrawn' => 'Retiré',
       _ => status,
     };
+  }
+}
+
+class _PotentialProspectsListPage extends ConsumerWidget {
+  const _PotentialProspectsListPage({
+    required this.propertyReference,
+    required this.prospects,
+  });
+
+  final String propertyReference;
+  final List<Contact> prospects;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Prospects potentiels - $propertyReference')),
+      body: prospects.isEmpty
+          ? const Center(child: Text('Aucun prospect potentiel pour ce bien.'))
+          : ContactDataTableView(
+              contacts: prospects,
+              totalCount: prospects.length,
+              onContactTap: (contact) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ContactEditPage(contact: contact),
+                  ),
+                );
+              },
+              onEdit: (contact) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ContactEditPage(contact: contact),
+                  ),
+                );
+              },
+            ),
+    );
   }
 }
