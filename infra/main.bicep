@@ -164,12 +164,9 @@ module keyVault 'modules/keyvault.bicep' = {
     altchaHmacKey: altchaHmacKey
     downloadUrlSigningKey: downloadUrlSigningKey
     storageConnectionString: storage.outputs.connectionString
-    // SMTP
+    // SMTP secrets (host, port, from go to Container Apps, not Key Vault)
     smtpUser: smtpUser
     smtpPassword: smtpPass
-    smtpHost: smtpHost
-    smtpPort: smtpPort
-    smtpFrom: smtpFrom
   }
 }
 
