@@ -2,6 +2,28 @@ import '../../domain/entities/contact.dart';
 
 class BuyerProfileModel {
   final List<String> transactionTypesWanted;
+  final bool strictTransactionType;
+  final bool strictPropertyType;
+  final bool strictBudget;
+  final bool strictSurface;
+  final bool strictRooms;
+  final bool strictBedrooms;
+  final bool strictFeatures;
+  final bool strictGeoLocation;
+  final bool strictBudgetMin;
+  final bool strictBudgetMax;
+  final bool strictPreferredNeighborhoods;
+  final bool strictPreferredCities;
+  final bool strictPreferredPostalCodes;
+  final bool strictMinRooms;
+  final bool strictMaxRooms;
+  final bool strictMinBedrooms;
+  final bool strictMaxBedrooms;
+  final bool strictMinLivingArea;
+  final bool strictMaxLivingArea;
+  final bool strictParkingRequired;
+  final bool strictTerraceRequired;
+  final bool strictGardenRequired;
   final double? budgetMin;
   final double? budgetMax;
   final String? financingStatus;
@@ -23,6 +45,28 @@ class BuyerProfileModel {
 
   BuyerProfileModel({
     this.transactionTypesWanted = const [],
+    this.strictTransactionType = false,
+    this.strictPropertyType = false,
+    this.strictBudget = false,
+    this.strictSurface = false,
+    this.strictRooms = false,
+    this.strictBedrooms = false,
+    this.strictFeatures = false,
+    this.strictGeoLocation = true,
+    this.strictBudgetMin = false,
+    this.strictBudgetMax = false,
+    this.strictPreferredNeighborhoods = true,
+    this.strictPreferredCities = true,
+    this.strictPreferredPostalCodes = true,
+    this.strictMinRooms = false,
+    this.strictMaxRooms = false,
+    this.strictMinBedrooms = false,
+    this.strictMaxBedrooms = false,
+    this.strictMinLivingArea = false,
+    this.strictMaxLivingArea = false,
+    this.strictParkingRequired = false,
+    this.strictTerraceRequired = false,
+    this.strictGardenRequired = false,
     this.budgetMin,
     this.budgetMax,
     this.financingStatus,
@@ -50,6 +94,36 @@ class BuyerProfileModel {
         ((json['transactionTypesWanted'] as List?) ?? const [])
             .map((value) => value.toString())
             .toList(),
+    strictTransactionType: json['strictTransactionType'] == true,
+    strictPropertyType: json['strictPropertyType'] == true,
+    strictBudget: json['strictBudget'] == true,
+    strictSurface: json['strictSurface'] == true,
+    strictRooms: json['strictRooms'] == true,
+    strictBedrooms: json['strictBedrooms'] == true,
+    strictFeatures: json['strictFeatures'] == true,
+    strictGeoLocation: json['strictGeoLocation'] is bool
+        ? json['strictGeoLocation'] as bool
+        : true,
+    strictBudgetMin: json['strictBudgetMin'] == true,
+    strictBudgetMax: json['strictBudgetMax'] == true,
+    strictPreferredNeighborhoods: json['strictPreferredNeighborhoods'] is bool
+        ? json['strictPreferredNeighborhoods'] as bool
+        : true,
+    strictPreferredCities: json['strictPreferredCities'] is bool
+        ? json['strictPreferredCities'] as bool
+        : true,
+    strictPreferredPostalCodes: json['strictPreferredPostalCodes'] is bool
+        ? json['strictPreferredPostalCodes'] as bool
+        : true,
+    strictMinRooms: json['strictMinRooms'] == true,
+    strictMaxRooms: json['strictMaxRooms'] == true,
+    strictMinBedrooms: json['strictMinBedrooms'] == true,
+    strictMaxBedrooms: json['strictMaxBedrooms'] == true,
+    strictMinLivingArea: json['strictMinLivingArea'] == true,
+    strictMaxLivingArea: json['strictMaxLivingArea'] == true,
+    strictParkingRequired: json['strictParkingRequired'] == true,
+    strictTerraceRequired: json['strictTerraceRequired'] == true,
+    strictGardenRequired: json['strictGardenRequired'] == true,
     budgetMin: json['budgetMin']?.toDouble(),
     budgetMax: json['budgetMax']?.toDouble(),
     financingStatus: json['financingStatus'],
@@ -82,6 +156,28 @@ class BuyerProfileModel {
 
   Map<String, dynamic> toJson() => {
     'transactionTypesWanted': transactionTypesWanted,
+    'strictTransactionType': strictTransactionType,
+    'strictPropertyType': strictPropertyType,
+    'strictBudget': strictBudget,
+    'strictSurface': strictSurface,
+    'strictRooms': strictRooms,
+    'strictBedrooms': strictBedrooms,
+    'strictFeatures': strictFeatures,
+    'strictGeoLocation': strictGeoLocation,
+    'strictBudgetMin': strictBudgetMin,
+    'strictBudgetMax': strictBudgetMax,
+    'strictPreferredNeighborhoods': strictPreferredNeighborhoods,
+    'strictPreferredCities': strictPreferredCities,
+    'strictPreferredPostalCodes': strictPreferredPostalCodes,
+    'strictMinRooms': strictMinRooms,
+    'strictMaxRooms': strictMaxRooms,
+    'strictMinBedrooms': strictMinBedrooms,
+    'strictMaxBedrooms': strictMaxBedrooms,
+    'strictMinLivingArea': strictMinLivingArea,
+    'strictMaxLivingArea': strictMaxLivingArea,
+    'strictParkingRequired': strictParkingRequired,
+    'strictTerraceRequired': strictTerraceRequired,
+    'strictGardenRequired': strictGardenRequired,
     'budgetMin': budgetMin,
     'budgetMax': budgetMax,
     'financingStatus': financingStatus,
@@ -104,6 +200,28 @@ class BuyerProfileModel {
 
   BuyerProfile toEntity() => BuyerProfile(
     transactionTypesWanted: transactionTypesWanted,
+    strictTransactionType: strictTransactionType,
+    strictPropertyType: strictPropertyType,
+    strictBudget: strictBudget,
+    strictSurface: strictSurface,
+    strictRooms: strictRooms,
+    strictBedrooms: strictBedrooms,
+    strictFeatures: strictFeatures,
+    strictGeoLocation: strictGeoLocation,
+    strictBudgetMin: strictBudgetMin,
+    strictBudgetMax: strictBudgetMax,
+    strictPreferredNeighborhoods: strictPreferredNeighborhoods,
+    strictPreferredCities: strictPreferredCities,
+    strictPreferredPostalCodes: strictPreferredPostalCodes,
+    strictMinRooms: strictMinRooms,
+    strictMaxRooms: strictMaxRooms,
+    strictMinBedrooms: strictMinBedrooms,
+    strictMaxBedrooms: strictMaxBedrooms,
+    strictMinLivingArea: strictMinLivingArea,
+    strictMaxLivingArea: strictMaxLivingArea,
+    strictParkingRequired: strictParkingRequired,
+    strictTerraceRequired: strictTerraceRequired,
+    strictGardenRequired: strictGardenRequired,
     budgetMin: budgetMin,
     budgetMax: budgetMax,
     financingStatus: financingStatus,

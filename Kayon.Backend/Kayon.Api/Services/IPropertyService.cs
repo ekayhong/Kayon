@@ -9,7 +9,7 @@ public interface IPropertyService
 {
     Task<IEnumerable<Property>> GetAllAsync();
     Task<Property?> GetByIdAsync(string id);
-    Task<IReadOnlyList<Contact>> GetPotentialProspectsAsync(string propertyId);
+    Task<IReadOnlyList<PotentialProspectMatch>> GetPotentialProspectsAsync(string propertyId);
     Task<string> PreviewPropertyCodeAsync(string agencyId, PropertyType propertyType, TransactionType transactionType);
     Task<string> ReservePropertyCodeAsync(string agencyId, PropertyType propertyType, TransactionType transactionType);
     Task<Property> CreateAsync(Property property);

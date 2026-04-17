@@ -30,6 +30,28 @@ enum PreferredContactMethod { email, telephone, sms, whatsApp }
 
 class BuyerProfile {
   final List<String> transactionTypesWanted;
+  final bool strictTransactionType;
+  final bool strictPropertyType;
+  final bool strictBudget;
+  final bool strictSurface;
+  final bool strictRooms;
+  final bool strictBedrooms;
+  final bool strictFeatures;
+  final bool strictGeoLocation;
+  final bool strictBudgetMin;
+  final bool strictBudgetMax;
+  final bool strictPreferredNeighborhoods;
+  final bool strictPreferredCities;
+  final bool strictPreferredPostalCodes;
+  final bool strictMinRooms;
+  final bool strictMaxRooms;
+  final bool strictMinBedrooms;
+  final bool strictMaxBedrooms;
+  final bool strictMinLivingArea;
+  final bool strictMaxLivingArea;
+  final bool strictParkingRequired;
+  final bool strictTerraceRequired;
+  final bool strictGardenRequired;
   final double? budgetMin;
   final double? budgetMax;
   final String? financingStatus;
@@ -51,6 +73,28 @@ class BuyerProfile {
 
   BuyerProfile({
     this.transactionTypesWanted = const [],
+    this.strictTransactionType = false,
+    this.strictPropertyType = false,
+    this.strictBudget = false,
+    this.strictSurface = false,
+    this.strictRooms = false,
+    this.strictBedrooms = false,
+    this.strictFeatures = false,
+    this.strictGeoLocation = true,
+    this.strictBudgetMin = false,
+    this.strictBudgetMax = false,
+    this.strictPreferredNeighborhoods = true,
+    this.strictPreferredCities = true,
+    this.strictPreferredPostalCodes = true,
+    this.strictMinRooms = false,
+    this.strictMaxRooms = false,
+    this.strictMinBedrooms = false,
+    this.strictMaxBedrooms = false,
+    this.strictMinLivingArea = false,
+    this.strictMaxLivingArea = false,
+    this.strictParkingRequired = false,
+    this.strictTerraceRequired = false,
+    this.strictGardenRequired = false,
     this.budgetMin,
     this.budgetMax,
     this.financingStatus,

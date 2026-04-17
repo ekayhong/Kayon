@@ -33,6 +33,30 @@ namespace Kayon.Api.Models
     {
         public List<TransactionType> TransactionTypesWanted { get; set; } = new();
 
+        public bool StrictTransactionType { get; set; }
+        public bool StrictPropertyType { get; set; }
+        public bool StrictBudget { get; set; }
+        public bool StrictSurface { get; set; }
+        public bool StrictRooms { get; set; }
+        public bool StrictBedrooms { get; set; }
+        public bool StrictFeatures { get; set; }
+        public bool StrictGeoLocation { get; set; } = true;
+
+        public bool StrictBudgetMin { get; set; }
+        public bool StrictBudgetMax { get; set; }
+        public bool StrictPreferredNeighborhoods { get; set; } = true;
+        public bool StrictPreferredCities { get; set; } = true;
+        public bool StrictPreferredPostalCodes { get; set; } = true;
+        public bool StrictMinRooms { get; set; }
+        public bool StrictMaxRooms { get; set; }
+        public bool StrictMinBedrooms { get; set; }
+        public bool StrictMaxBedrooms { get; set; }
+        public bool StrictMinLivingArea { get; set; }
+        public bool StrictMaxLivingArea { get; set; }
+        public bool StrictParkingRequired { get; set; }
+        public bool StrictTerraceRequired { get; set; }
+        public bool StrictGardenRequired { get; set; }
+
         public double? BudgetMin { get; set; }
         public double? BudgetMax { get; set; }
         public string? FinancingStatus { get; set; }

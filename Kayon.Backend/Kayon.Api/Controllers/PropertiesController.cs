@@ -161,10 +161,21 @@ public class PropertiesController : ControllerBase
         }
 
         var prospects = await _propertyService.GetPotentialProspectsAsync(id);
+        var strictCount = prospects.Count(match => match.IsStrictMatch);
+        var nonStrictCount = prospects.Count - strictCount;
+
         return Ok(new
         {
-            items = prospects,
-            totalCount = prospects.Count
+            items = prospects.Select(match => new
+            {
+                contact = match.Contact,
+                isStrictMatch = match.IsStrictMatch,
+                score = match.Score,
+                warnings = match.Warnings
+            }),
+            totalCount = prospects.Count,
+            strictCount,
+            nonStrictCount
         });
     }
 
