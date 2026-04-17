@@ -61,9 +61,6 @@ param storageConnectionString string
 param smtpUser string
 @secure()
 param smtpPassword string
-param smtpHost string
-param smtpPort int
-param smtpFrom string
 // ── Key Vault ─────────────────────────────────────────────────
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   name: keyVaultName

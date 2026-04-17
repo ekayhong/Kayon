@@ -67,7 +67,6 @@ resource functionApp 'Microsoft.Web/sites@2022-09-01' = {
     }
     httpsOnly: true
   }
-  dependsOn: [storage]
 }
 
 output functionAppName string = functionApp.name
