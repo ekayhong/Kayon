@@ -1,5 +1,6 @@
 import 'package:kayon_mobile/features/property/data/datasources/property_remote_datasource.dart';
 import 'package:kayon_mobile/features/property/data/models/property_filter_dto.dart';
+import 'package:kayon_mobile/features/property/data/models/property_list_item_model.dart';
 import 'package:kayon_mobile/features/property/domain/entities/property.dart';
 import 'package:kayon_mobile/core/pagination/pagination_models.dart';
 import 'package:kayon_mobile/core/utils/media_url_utils.dart';
@@ -66,6 +67,41 @@ class PropertyPaginatedDatasource implements PaginatedDatasource<Property> {
   /// Mappe un objet PropertyListItemModel en Property
   Property? _mapToProperty(dynamic item) {
     try {
+      if (item is PropertyListItemModel) {
+        final transactionType = _parseTransactionType(item.transactionType);
+        final price = item.price;
+
+        return Property(
+          id: item.id,
+          propertyType: _parsePropertyType(item.propertyType),
+          transactionType: transactionType,
+          status: _parsePropertyStatus(item.status),
+          title: item.title,
+          description: null,
+          netSellerPrice: transactionType == TransactionType.rental
+              ? null
+              : price,
+          monthlyRent: transactionType == TransactionType.rental ? price : null,
+          livingArea: item.livingArea,
+          landArea: item.landArea,
+          roomsCount: item.roomsCount,
+          bedroomsCount: item.bedroomsCount,
+          potentialProspectsCount: item.potentialProspectsCount,
+          address: PropertyAddress(
+            street: null,
+            postalCode: item.postalCode,
+            city: item.city,
+            district: null,
+            country: null,
+          ),
+          negotiatorUserId: item.agencyId ?? '',
+          agencyId: item.agencyId,
+          medias: const [],
+          roomDetails: const [],
+          createdAt: item.createdAt ?? DateTime.now(),
+        );
+      }
+
       if (item is Map<String, dynamic>) {
         return Property(
           id: item['id'] ?? '',
@@ -80,6 +116,9 @@ class PropertyPaginatedDatasource implements PaginatedDatasource<Property> {
           landArea: _toDouble(item['landArea']),
           roomsCount: _toInt(item['roomsCount'] ?? item['rooms']),
           bedroomsCount: _toInt(item['bedroomsCount']),
+          potentialProspectsCount: _toInt(
+            item['potentialProspectsCount'] ?? item['potentialMatchesCount'],
+          ),
           orientation: item['orientation'],
           floor: _toInt(item['floor']),
           address: _mapToPropertyAddress(item['address'] ?? {}),

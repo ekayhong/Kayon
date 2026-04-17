@@ -17,6 +17,7 @@ public class PropertyService : IPropertyService
     private readonly ISequenceService _sequenceService;
     private readonly IDemembrementCalculator _demembrementCalculator;
     private readonly ILocalizationService _localizationService;
+    private readonly IPropertyProspectCounter _propertyProspectCounter;
     private readonly ILogger<PropertyService> _logger;
 
     public PropertyService(
@@ -24,6 +25,7 @@ public class PropertyService : IPropertyService
         ISequenceService sequenceService,
         IDemembrementCalculator demembrementCalculator,
         ILocalizationService localizationService,
+        IPropertyProspectCounter propertyProspectCounter,
         ILogger<PropertyService> logger)
     {
         _properties = database.GetCollection<Property>("properties");
@@ -33,6 +35,7 @@ public class PropertyService : IPropertyService
         _sequenceService = sequenceService;
         _demembrementCalculator = demembrementCalculator;
         _localizationService = localizationService;
+        _propertyProspectCounter = propertyProspectCounter;
         _logger = logger;
     }
 
@@ -43,6 +46,8 @@ public class PropertyService : IPropertyService
         {
             await _demembrementCalculator.ApplyValuationAsync(item);
         }
+
+        await _propertyProspectCounter.PopulatePotentialProspectsAsync(items);
 
         return items;
     }
@@ -58,6 +63,7 @@ public class PropertyService : IPropertyService
         if (property is not null)
         {
             await _demembrementCalculator.ApplyValuationAsync(property);
+            await _propertyProspectCounter.PopulatePotentialProspectsAsync(new[] { property });
         }
 
         return property;
@@ -85,6 +91,8 @@ public class PropertyService : IPropertyService
             propertyId: property.Id,
             previous: null,
             current: property);
+
+        await RefreshProspectReadModelForPropertyAsync(property);
 
         return property;
     }
@@ -295,6 +303,8 @@ public class PropertyService : IPropertyService
                 propertyId: id,
                 previous: existing,
                 current: property);
+
+            await RefreshProspectReadModelForPropertyAsync(property);
         }
 
         return result.MatchedCount > 0;
@@ -368,6 +378,8 @@ public class PropertyService : IPropertyService
         {
             return false;
         }
+
+        await _propertyProspectCounter.RemovePropertyAsync(id);
         var result = await _properties.DeleteOneAsync(p => p.Id == id);
         return result.DeletedCount > 0;
     }
@@ -514,6 +526,8 @@ public class PropertyService : IPropertyService
             await _demembrementCalculator.ApplyValuationAsync(item);
         }
 
+        await _propertyProspectCounter.PopulatePotentialProspectsAsync(items);
+
         _logger.LogInformation(
             "PropertyService.GetPagedAsync result | returnedItems={ReturnedItems} totalCount={TotalCount} currentPage={Page}",
             items.Count,
@@ -533,5 +547,20 @@ public class PropertyService : IPropertyService
     {
         var normalized = agencyId?.Trim();
         return string.IsNullOrEmpty(normalized) ? null : normalized;
+    }
+
+    private async Task RefreshProspectReadModelForPropertyAsync(Property property)
+    {
+        try
+        {
+            await _propertyProspectCounter.InvalidatePropertyAsync(property);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to refresh prospect read model for property {PropertyId}",
+                property.Id);
+        }
     }
 }

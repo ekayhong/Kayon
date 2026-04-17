@@ -179,13 +179,27 @@ class ContactRepositoryImpl implements ContactRepository {
 
     if (contact.buyerProfile != null) {
       json['buyerProfile'] = {
+        'transactionTypesWanted': _normalizeTransactionTypesWanted(
+          contact.buyerProfile!.transactionTypesWanted,
+        ),
         'budgetMin': contact.buyerProfile!.budgetMin,
         'budgetMax': contact.buyerProfile!.budgetMax,
         'financingStatus': contact.buyerProfile!.financingStatus,
         'purchaseHorizon': contact.buyerProfile!.purchaseHorizon,
         'propertyTypesWanted': contact.buyerProfile!.propertyTypesWanted,
         'preferredNeighborhoods': contact.buyerProfile!.preferredNeighborhoods,
+        'preferredCities': contact.buyerProfile!.preferredCities,
+        'preferredPostalCodes': contact.buyerProfile!.preferredPostalCodes,
         'renovationTolerance': contact.buyerProfile!.renovationTolerance,
+        'minRooms': contact.buyerProfile!.minRooms,
+        'maxRooms': contact.buyerProfile!.maxRooms,
+        'minBedrooms': contact.buyerProfile!.minBedrooms,
+        'maxBedrooms': contact.buyerProfile!.maxBedrooms,
+        'minLivingArea': contact.buyerProfile!.minLivingArea,
+        'maxLivingArea': contact.buyerProfile!.maxLivingArea,
+        'parkingRequired': contact.buyerProfile!.parkingRequired,
+        'terraceRequired': contact.buyerProfile!.terraceRequired,
+        'gardenRequired': contact.buyerProfile!.gardenRequired,
       };
     }
 
@@ -208,5 +222,34 @@ class ContactRepositoryImpl implements ContactRepository {
     }
 
     return json;
+  }
+
+  List<String> _normalizeTransactionTypesWanted(List<String> values) {
+    return values.map(_normalizeTransactionTypeValue).toList();
+  }
+
+  String _normalizeTransactionTypeValue(String value) {
+    final normalized = value
+        .trim()
+        .toLowerCase()
+        .replaceAll(' ', '')
+        .replaceAll('_', '');
+
+    switch (normalized) {
+      case 'sale':
+        return 'Sale';
+      case 'rental':
+      case 'rent':
+        return 'Rental';
+      case 'lifeannuity':
+      case 'viager':
+        return 'LifeAnnuity';
+      case 'bareownership':
+        return 'BareOwnership';
+      case 'usufructsale':
+        return 'UsufructSale';
+      default:
+        return value.trim();
+    }
   }
 }

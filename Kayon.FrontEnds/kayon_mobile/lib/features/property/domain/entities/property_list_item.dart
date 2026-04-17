@@ -12,6 +12,7 @@ class PropertyListItem {
   final int? roomsCount;
   final double? livingArea;
   final double? landArea;
+  final int? potentialProspectsCount;
   final String transactionType;
   final String? propertyType;
   final String? status;
@@ -31,6 +32,7 @@ class PropertyListItem {
     this.roomsCount,
     this.livingArea,
     this.landArea,
+    this.potentialProspectsCount,
     required this.transactionType,
     this.propertyType,
     this.status,
@@ -86,5 +88,10 @@ class PropertyListItem {
       default:
         return status ?? 'Non spécifié';
     }
+  }
+
+  String get displayPotentialProspects {
+    final count = potentialProspectsCount ?? 0;
+    return '$count prospect${count == 1 ? '' : 's'}';
   }
 }

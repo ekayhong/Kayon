@@ -14,6 +14,7 @@ class PropertyListItemModel extends PropertyListItem {
     super.roomsCount,
     super.livingArea,
     super.landArea,
+    super.potentialProspectsCount,
     required super.transactionType,
     super.propertyType,
     super.status,
@@ -72,6 +73,11 @@ class PropertyListItemModel extends PropertyListItem {
       roomsCount: json['roomsCount'],
       livingArea: parseDouble(json['livingArea']),
       landArea: parseDouble(json['landArea']),
+      potentialProspectsCount: json['potentialProspectsCount'] is num
+          ? (json['potentialProspectsCount'] as num).toInt()
+          : json['potentialMatchesCount'] is num
+          ? (json['potentialMatchesCount'] as num).toInt()
+          : null,
       transactionType: transactionType,
       propertyType: propertyType,
       status: status,

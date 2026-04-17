@@ -101,5 +101,11 @@ public class MongoDbSettings
         /// Stocke : visibilité, largeur, tri et ordre des colonnes
         /// </summary>
         public const string UserTablePreferences = "userTablePreferences";
+
+        /// <summary>
+        /// Collection de projection des compteurs prospects par bien
+        /// Stocke : compteur matérialisé pour les listes de biens
+        /// </summary>
+        public const string PropertyProspectReadModels = "propertyProspectReadModels";
     }
 }

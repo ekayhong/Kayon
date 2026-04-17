@@ -41,6 +41,74 @@ class StepProfile extends StatelessWidget {
     return double.tryParse(cleaned);
   }
 
+  int? _parseInt(String value) {
+    final parsed = _parseNumber(value);
+    return parsed?.toInt();
+  }
+
+  List<String> _parseCsv(String value) {
+    if (value.trim().isEmpty) return const [];
+    return value
+        .split(',')
+        .map((entry) => entry.trim())
+        .where((entry) => entry.isNotEmpty)
+        .toList();
+  }
+
+  String _joinCsv(List<String>? values) {
+    if (values == null || values.isEmpty) return '';
+    return values.join(', ');
+  }
+
+  BuyerProfile _copyBuyerProfile({
+    List<String>? transactionTypesWanted,
+    double? budgetMin,
+    double? budgetMax,
+    String? financingStatus,
+    String? purchaseHorizon,
+    List<String>? propertyTypesWanted,
+    List<String>? preferredNeighborhoods,
+    List<String>? preferredCities,
+    List<String>? preferredPostalCodes,
+    String? renovationTolerance,
+    int? minRooms,
+    int? maxRooms,
+    int? minBedrooms,
+    int? maxBedrooms,
+    double? minLivingArea,
+    double? maxLivingArea,
+    bool? parkingRequired,
+    bool? terraceRequired,
+    bool? gardenRequired,
+  }) {
+    final current = buyerProfile;
+    return BuyerProfile(
+      transactionTypesWanted:
+          transactionTypesWanted ?? current?.transactionTypesWanted ?? const [],
+      budgetMin: budgetMin ?? current?.budgetMin,
+      budgetMax: budgetMax ?? current?.budgetMax,
+      financingStatus: financingStatus ?? current?.financingStatus,
+      purchaseHorizon: purchaseHorizon ?? current?.purchaseHorizon,
+      propertyTypesWanted:
+          propertyTypesWanted ?? current?.propertyTypesWanted ?? const [],
+      preferredNeighborhoods:
+          preferredNeighborhoods ?? current?.preferredNeighborhoods ?? const [],
+      preferredCities: preferredCities ?? current?.preferredCities ?? const [],
+      preferredPostalCodes:
+          preferredPostalCodes ?? current?.preferredPostalCodes ?? const [],
+      renovationTolerance: renovationTolerance ?? current?.renovationTolerance,
+      minRooms: minRooms ?? current?.minRooms,
+      maxRooms: maxRooms ?? current?.maxRooms,
+      minBedrooms: minBedrooms ?? current?.minBedrooms,
+      maxBedrooms: maxBedrooms ?? current?.maxBedrooms,
+      minLivingArea: minLivingArea ?? current?.minLivingArea,
+      maxLivingArea: maxLivingArea ?? current?.maxLivingArea,
+      parkingRequired: parkingRequired ?? current?.parkingRequired,
+      terraceRequired: terraceRequired ?? current?.terraceRequired,
+      gardenRequired: gardenRequired ?? current?.gardenRequired,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isBuyer = selectedRoles.contains(ContactRole.buyer);
@@ -59,6 +127,17 @@ class StepProfile extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             TextFormField(
+              initialValue: _joinCsv(buyerProfile?.transactionTypesWanted),
+              decoration: const InputDecoration(
+                labelText: 'Transactions recherchées',
+                hintText: 'Sale, Rental',
+              ),
+              onChanged: (val) => onBuyerProfileChanged(
+                _copyBuyerProfile(transactionTypesWanted: _parseCsv(val)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
               initialValue: _formatNumber(buyerProfile?.budgetMin),
               decoration: const InputDecoration(
                 labelText: 'Budget min',
@@ -70,16 +149,7 @@ class StepProfile extends StatelessWidget {
                 ThousandsSeparatorInputFormatter(),
               ],
               onChanged: (val) => onBuyerProfileChanged(
-                BuyerProfile(
-                  budgetMin: _parseNumber(val),
-                  budgetMax: buyerProfile?.budgetMax,
-                  financingStatus: buyerProfile?.financingStatus,
-                  purchaseHorizon: buyerProfile?.purchaseHorizon,
-                  propertyTypesWanted: buyerProfile?.propertyTypesWanted ?? [],
-                  preferredNeighborhoods:
-                      buyerProfile?.preferredNeighborhoods ?? [],
-                  renovationTolerance: buyerProfile?.renovationTolerance,
-                ),
+                _copyBuyerProfile(budgetMin: _parseNumber(val)),
               ),
             ),
             const SizedBox(height: 12),
@@ -95,16 +165,7 @@ class StepProfile extends StatelessWidget {
                 ThousandsSeparatorInputFormatter(),
               ],
               onChanged: (val) => onBuyerProfileChanged(
-                BuyerProfile(
-                  budgetMin: buyerProfile?.budgetMin,
-                  budgetMax: _parseNumber(val),
-                  financingStatus: buyerProfile?.financingStatus,
-                  purchaseHorizon: buyerProfile?.purchaseHorizon,
-                  propertyTypesWanted: buyerProfile?.propertyTypesWanted ?? [],
-                  preferredNeighborhoods:
-                      buyerProfile?.preferredNeighborhoods ?? [],
-                  renovationTolerance: buyerProfile?.renovationTolerance,
-                ),
+                _copyBuyerProfile(budgetMax: _parseNumber(val)),
               ),
             ),
             const SizedBox(height: 12),
@@ -114,16 +175,177 @@ class StepProfile extends StatelessWidget {
                 labelText: 'Statut de financement',
               ),
               onChanged: (val) => onBuyerProfileChanged(
-                BuyerProfile(
-                  budgetMin: buyerProfile?.budgetMin,
-                  budgetMax: buyerProfile?.budgetMax,
-                  financingStatus: val,
-                  purchaseHorizon: buyerProfile?.purchaseHorizon,
-                  propertyTypesWanted: buyerProfile?.propertyTypesWanted ?? [],
-                  preferredNeighborhoods:
-                      buyerProfile?.preferredNeighborhoods ?? [],
-                  renovationTolerance: buyerProfile?.renovationTolerance,
+                _copyBuyerProfile(financingStatus: val),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: buyerProfile?.purchaseHorizon ?? '',
+              decoration: const InputDecoration(labelText: 'Horizon d\'achat'),
+              onChanged: (val) => onBuyerProfileChanged(
+                _copyBuyerProfile(purchaseHorizon: val),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: _joinCsv(buyerProfile?.propertyTypesWanted),
+              decoration: const InputDecoration(
+                labelText: 'Types de biens recherchés',
+                hintText: 'Apartment, House',
+              ),
+              onChanged: (val) => onBuyerProfileChanged(
+                _copyBuyerProfile(propertyTypesWanted: _parseCsv(val)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: _joinCsv(buyerProfile?.preferredNeighborhoods),
+              decoration: const InputDecoration(
+                labelText: 'Quartiers préférés',
+              ),
+              onChanged: (val) => onBuyerProfileChanged(
+                _copyBuyerProfile(preferredNeighborhoods: _parseCsv(val)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: _joinCsv(buyerProfile?.preferredCities),
+              decoration: const InputDecoration(labelText: 'Villes préférées'),
+              onChanged: (val) => onBuyerProfileChanged(
+                _copyBuyerProfile(preferredCities: _parseCsv(val)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: _joinCsv(buyerProfile?.preferredPostalCodes),
+              decoration: const InputDecoration(
+                labelText: 'Codes postaux préférés',
+              ),
+              onChanged: (val) => onBuyerProfileChanged(
+                _copyBuyerProfile(preferredPostalCodes: _parseCsv(val)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: buyerProfile?.renovationTolerance ?? '',
+              decoration: const InputDecoration(
+                labelText: 'Tolérance aux travaux',
+              ),
+              onChanged: (val) => onBuyerProfileChanged(
+                _copyBuyerProfile(renovationTolerance: val),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: buyerProfile?.minRooms?.toString() ?? '',
+                    decoration: const InputDecoration(labelText: 'Pièces min'),
+                    keyboardType: TextInputType.number,
+                    onChanged: (val) => onBuyerProfileChanged(
+                      _copyBuyerProfile(minRooms: _parseInt(val)),
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: buyerProfile?.maxRooms?.toString() ?? '',
+                    decoration: const InputDecoration(labelText: 'Pièces max'),
+                    keyboardType: TextInputType.number,
+                    onChanged: (val) => onBuyerProfileChanged(
+                      _copyBuyerProfile(maxRooms: _parseInt(val)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: buyerProfile?.minBedrooms?.toString() ?? '',
+                    decoration: const InputDecoration(
+                      labelText: 'Chambres min',
+                    ),
+                    keyboardType: TextInputType.number,
+                    onChanged: (val) => onBuyerProfileChanged(
+                      _copyBuyerProfile(minBedrooms: _parseInt(val)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: buyerProfile?.maxBedrooms?.toString() ?? '',
+                    decoration: const InputDecoration(
+                      labelText: 'Chambres max',
+                    ),
+                    keyboardType: TextInputType.number,
+                    onChanged: (val) => onBuyerProfileChanged(
+                      _copyBuyerProfile(maxBedrooms: _parseInt(val)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    initialValue: buyerProfile?.minLivingArea?.toString() ?? '',
+                    decoration: const InputDecoration(
+                      labelText: 'Surface min',
+                      suffixText: 'm²',
+                    ),
+                    keyboardType: TextInputType.number,
+                    onChanged: (val) => onBuyerProfileChanged(
+                      _copyBuyerProfile(minLivingArea: _parseNumber(val)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: buyerProfile?.maxLivingArea?.toString() ?? '',
+                    decoration: const InputDecoration(
+                      labelText: 'Surface max',
+                      suffixText: 'm²',
+                    ),
+                    keyboardType: TextInputType.number,
+                    onChanged: (val) => onBuyerProfileChanged(
+                      _copyBuyerProfile(maxLivingArea: _parseNumber(val)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Parking requis'),
+              value: buyerProfile?.parkingRequired ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(parkingRequired: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Terrasse requise'),
+              value: buyerProfile?.terraceRequired ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(terraceRequired: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Jardin requis'),
+              value: buyerProfile?.gardenRequired ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(gardenRequired: value),
               ),
             ),
             const SizedBox(height: 16),

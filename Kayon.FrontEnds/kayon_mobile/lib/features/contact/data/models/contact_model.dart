@@ -1,57 +1,127 @@
 import '../../domain/entities/contact.dart';
 
 class BuyerProfileModel {
+  final List<String> transactionTypesWanted;
   final double? budgetMin;
   final double? budgetMax;
   final String? financingStatus;
   final String? purchaseHorizon;
   final List<String> propertyTypesWanted;
   final List<String> preferredNeighborhoods;
+  final List<String> preferredCities;
+  final List<String> preferredPostalCodes;
   final String? renovationTolerance;
+  final int? minRooms;
+  final int? maxRooms;
+  final int? minBedrooms;
+  final int? maxBedrooms;
+  final double? minLivingArea;
+  final double? maxLivingArea;
+  final bool? parkingRequired;
+  final bool? terraceRequired;
+  final bool? gardenRequired;
 
   BuyerProfileModel({
+    this.transactionTypesWanted = const [],
     this.budgetMin,
     this.budgetMax,
     this.financingStatus,
     this.purchaseHorizon,
     this.propertyTypesWanted = const [],
     this.preferredNeighborhoods = const [],
+    this.preferredCities = const [],
+    this.preferredPostalCodes = const [],
     this.renovationTolerance,
+    this.minRooms,
+    this.maxRooms,
+    this.minBedrooms,
+    this.maxBedrooms,
+    this.minLivingArea,
+    this.maxLivingArea,
+    this.parkingRequired,
+    this.terraceRequired,
+    this.gardenRequired,
   });
 
-  factory BuyerProfileModel.fromJson(Map<String, dynamic> json) =>
-      BuyerProfileModel(
-        budgetMin: json['budgetMin']?.toDouble(),
-        budgetMax: json['budgetMax']?.toDouble(),
-        financingStatus: json['financingStatus'],
-        purchaseHorizon: json['purchaseHorizon'],
-        propertyTypesWanted: List<String>.from(
-          json['propertyTypesWanted'] ?? [],
-        ),
-        preferredNeighborhoods: List<String>.from(
-          json['preferredNeighborhoods'] ?? [],
-        ),
-        renovationTolerance: json['renovationTolerance'],
-      );
+  factory BuyerProfileModel.fromJson(
+    Map<String, dynamic> json,
+  ) => BuyerProfileModel(
+    transactionTypesWanted:
+        ((json['transactionTypesWanted'] as List?) ?? const [])
+            .map((value) => value.toString())
+            .toList(),
+    budgetMin: json['budgetMin']?.toDouble(),
+    budgetMax: json['budgetMax']?.toDouble(),
+    financingStatus: json['financingStatus'],
+    purchaseHorizon: json['purchaseHorizon'],
+    propertyTypesWanted: List<String>.from(json['propertyTypesWanted'] ?? []),
+    preferredNeighborhoods: List<String>.from(
+      json['preferredNeighborhoods'] ?? [],
+    ),
+    preferredCities: List<String>.from(json['preferredCities'] ?? []),
+    preferredPostalCodes: List<String>.from(json['preferredPostalCodes'] ?? []),
+    renovationTolerance: json['renovationTolerance'],
+    minRooms: json['minRooms'] is num
+        ? (json['minRooms'] as num).toInt()
+        : null,
+    maxRooms: json['maxRooms'] is num
+        ? (json['maxRooms'] as num).toInt()
+        : null,
+    minBedrooms: json['minBedrooms'] is num
+        ? (json['minBedrooms'] as num).toInt()
+        : null,
+    maxBedrooms: json['maxBedrooms'] is num
+        ? (json['maxBedrooms'] as num).toInt()
+        : null,
+    minLivingArea: json['minLivingArea']?.toDouble(),
+    maxLivingArea: json['maxLivingArea']?.toDouble(),
+    parkingRequired: json['parkingRequired'] as bool?,
+    terraceRequired: json['terraceRequired'] as bool?,
+    gardenRequired: json['gardenRequired'] as bool?,
+  );
 
   Map<String, dynamic> toJson() => {
+    'transactionTypesWanted': transactionTypesWanted,
     'budgetMin': budgetMin,
     'budgetMax': budgetMax,
     'financingStatus': financingStatus,
     'purchaseHorizon': purchaseHorizon,
     'propertyTypesWanted': propertyTypesWanted,
     'preferredNeighborhoods': preferredNeighborhoods,
+    'preferredCities': preferredCities,
+    'preferredPostalCodes': preferredPostalCodes,
     'renovationTolerance': renovationTolerance,
+    'minRooms': minRooms,
+    'maxRooms': maxRooms,
+    'minBedrooms': minBedrooms,
+    'maxBedrooms': maxBedrooms,
+    'minLivingArea': minLivingArea,
+    'maxLivingArea': maxLivingArea,
+    'parkingRequired': parkingRequired,
+    'terraceRequired': terraceRequired,
+    'gardenRequired': gardenRequired,
   };
 
   BuyerProfile toEntity() => BuyerProfile(
+    transactionTypesWanted: transactionTypesWanted,
     budgetMin: budgetMin,
     budgetMax: budgetMax,
     financingStatus: financingStatus,
     purchaseHorizon: purchaseHorizon,
     propertyTypesWanted: propertyTypesWanted,
     preferredNeighborhoods: preferredNeighborhoods,
+    preferredCities: preferredCities,
+    preferredPostalCodes: preferredPostalCodes,
     renovationTolerance: renovationTolerance,
+    minRooms: minRooms,
+    maxRooms: maxRooms,
+    minBedrooms: minBedrooms,
+    maxBedrooms: maxBedrooms,
+    minLivingArea: minLivingArea,
+    maxLivingArea: maxLivingArea,
+    parkingRequired: parkingRequired,
+    terraceRequired: terraceRequired,
+    gardenRequired: gardenRequired,
   );
 }
 

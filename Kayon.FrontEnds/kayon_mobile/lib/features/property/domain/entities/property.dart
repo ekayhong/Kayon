@@ -129,6 +129,7 @@ class Property {
   final PropertyAddress address;
   final String negotiatorUserId;
   final String? agencyId;
+  final int? potentialProspectsCount;
   final List<PropertyMedia> medias;
   final List<PropertyRoom> roomDetails;
   final DateTime createdAt;
@@ -258,6 +259,7 @@ class Property {
     required this.address,
     required this.negotiatorUserId,
     this.agencyId,
+    this.potentialProspectsCount,
     required this.medias,
     this.roomDetails = const [],
     required this.createdAt,
@@ -462,6 +464,7 @@ extension PropertyToListItem on Property {
       roomsCount: roomsCount,
       livingArea: livingArea,
       landArea: landArea,
+      potentialProspectsCount: potentialProspectsCount,
       transactionType: transactionType.toString().split('.').last,
       propertyType: propertyType.toString().split('.').last,
       status: status.toString().split('.').last,

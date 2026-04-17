@@ -14,11 +14,13 @@ public class ContactService : IContactService
     private readonly IMongoCollection<Agency> _agencies;
     private readonly IMongoCollection<BsonDocument> _sequences;
     private readonly ISequenceService _sequenceService;
+    private readonly IPropertyProspectCounter _propertyProspectCounter;
     private readonly ILogger<ContactService> _logger;
 
     public ContactService(
         IMongoDatabase database,
         ISequenceService sequenceService,
+        IPropertyProspectCounter propertyProspectCounter,
         ILogger<ContactService> logger)
     {
         _contacts = database.GetCollection<Contact>("contacts");
@@ -26,6 +28,7 @@ public class ContactService : IContactService
         _agencies = database.GetCollection<Agency>("agencies");
         _sequences = database.GetCollection<BsonDocument>("sequences");
         _sequenceService = sequenceService;
+        _propertyProspectCounter = propertyProspectCounter;
         _logger = logger;
     }
 
@@ -71,6 +74,7 @@ public class ContactService : IContactService
         contact.CreatedAt = DateTime.UtcNow;
         contact.UpdatedAt = DateTime.UtcNow;
         await _contacts.InsertOneAsync(contact);
+        await RefreshProspectReadModelForAgencyAsync(contact.AgencyId);
 
         await SyncLinkedPropertiesForOwnerAsync(
             contact,
@@ -144,6 +148,11 @@ public class ContactService : IContactService
         if (result.MatchedCount > 0)
         {
             var previousHadOwnerRole = HasOwnerRole(existing);
+            await RefreshProspectReadModelForAgencyAsync(existing.AgencyId);
+            if (!string.Equals(existing.AgencyId, contact.AgencyId, StringComparison.Ordinal))
+            {
+                await RefreshProspectReadModelForAgencyAsync(contact.AgencyId);
+            }
             await SyncLinkedPropertiesForOwnerAsync(
                 contact,
                 previousLinkedPropertyIds: existing.LinkedPropertyIds,
@@ -160,8 +169,28 @@ public class ContactService : IContactService
             return false;
         }
 
+        var existing = await _contacts.Find(c => c.Id == id).FirstOrDefaultAsync();
         var result = await _contacts.DeleteOneAsync(c => c.Id == id);
+        if (result.DeletedCount > 0)
+        {
+            await RefreshProspectReadModelForAgencyAsync(existing?.AgencyId);
+        }
         return result.DeletedCount > 0;
+    }
+
+    private async Task RefreshProspectReadModelForAgencyAsync(string? agencyId)
+    {
+        try
+        {
+            await _propertyProspectCounter.InvalidateAgencyAsync(agencyId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to refresh prospect read model for agency {AgencyId}",
+                agencyId);
+        }
     }
 
     public async Task<PagedResult<Contact>> GetPagedAsync(

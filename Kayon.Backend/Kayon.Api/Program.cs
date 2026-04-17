@@ -116,6 +116,7 @@ builder.Services.AddScoped<IUserAgencyService, UserAgencyService>();
 builder.Services.AddScoped<IAgencyOnboardingService, AgencyOnboardingService>();
 builder.Services.AddScoped<IMigrationHistoryService, MigrationHistoryService>();
 builder.Services.AddScoped<IPropertyService, PropertyService>();
+builder.Services.AddScoped<IPropertyProspectCounter, PropertyProspectCounter>();
 builder.Services.AddScoped<ISequenceService, SequenceService>();
 builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();

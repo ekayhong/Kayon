@@ -1453,6 +1453,10 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
     final isEditing = widget.property != null;
     final currentPropertyId = widget.property?.id;
     final propertyReference = propertyCodeController.text.trim();
+    final potentialProspectsCount = widget.property?.potentialProspectsCount;
+    final potentialProspectsLabel = isEditing && potentialProspectsCount != null
+        ? '$potentialProspectsCount prospect${potentialProspectsCount == 1 ? '' : 's'} potentiels'
+        : null;
     final selectedAgencyId = widget.property?.agencyId ?? currentAgencyId;
     final workflowEngine = ref.watch(propertyWorkflowEngineProvider);
     final workflow = workflowEngine.build(
@@ -1486,21 +1490,51 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(isEditing ? 'Modifier le bien' : 'Nouveau bien'),
-            if (propertyReference.isNotEmpty)
+            if (propertyReference.isNotEmpty || potentialProspectsLabel != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: PropertyReferenceBadge(
-                  reference: propertyReference,
-                  compact: true,
-                  foregroundColor: Theme.of(
-                    context,
-                  ).appBarTheme.foregroundColor,
-                  backgroundColor: Theme.of(
-                    context,
-                  ).appBarTheme.foregroundColor?.withValues(alpha: 0.12),
-                  borderColor: Theme.of(
-                    context,
-                  ).appBarTheme.foregroundColor?.withValues(alpha: 0.18),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (propertyReference.isNotEmpty)
+                      PropertyReferenceBadge(
+                        reference: propertyReference,
+                        compact: true,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.12),
+                        borderColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.18),
+                      ),
+                    if (potentialProspectsLabel != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          potentialProspectsLabel,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(
+                                  context,
+                                ).appBarTheme.foregroundColor,
+                              ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
           ],
