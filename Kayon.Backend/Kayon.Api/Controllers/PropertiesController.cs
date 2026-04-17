@@ -140,6 +140,34 @@ public class PropertiesController : ControllerBase
         return Ok(property);
     }
 
+    [HttpGet("{id}/potential-prospects")]
+    public async Task<ActionResult> GetPotentialProspects(string id)
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized("Utilisateur non authentifié");
+        }
+
+        var property = await _propertyService.GetByIdAsync(id);
+        if (property == null)
+        {
+            return NotFound();
+        }
+
+        if (string.IsNullOrWhiteSpace(property.AgencyId) || !await _userAgencyService.UserBelongsToAgencyAsync(userId, property.AgencyId))
+        {
+            return Forbid();
+        }
+
+        var prospects = await _propertyService.GetPotentialProspectsAsync(id);
+        return Ok(new
+        {
+            items = prospects,
+            totalCount = prospects.Count
+        });
+    }
+
     [HttpGet("reserve-reference")]
     public async Task<ActionResult> ReserveReference(
         [FromQuery] string agencyId,

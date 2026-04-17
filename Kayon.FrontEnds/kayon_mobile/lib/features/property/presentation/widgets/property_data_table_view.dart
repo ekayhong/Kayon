@@ -35,6 +35,7 @@ class PropertyDataTableView extends ConsumerStatefulWidget {
   final Function(PropertyListItem)? onPropertyTap;
   final Function(Set<String>)? onSelectionChanged;
   final Future<List<PropertyListItem>> Function(int pageIndex)? onLoadMore;
+  final Function(PropertyListItem)? onProspectsTap;
   final Function(PropertyListItem)? onSocial;
   final Function(PropertyListItem)? onEdit;
   final Function(PropertyListItem)? onArchive;
@@ -47,6 +48,7 @@ class PropertyDataTableView extends ConsumerStatefulWidget {
     this.onPropertyTap,
     this.onSelectionChanged,
     this.onLoadMore,
+    this.onProspectsTap,
     this.onSocial,
     this.onEdit,
     this.onArchive,
@@ -654,6 +656,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       },
       colorScheme: Theme.of(context).colorScheme,
       onLoadMore: widget.onLoadMore,
+      onProspectsTap: widget.onProspectsTap,
       onSocial: widget.onSocial,
       visibleColumns: _visibleColumns,
       columnOrder: _columnOrder,

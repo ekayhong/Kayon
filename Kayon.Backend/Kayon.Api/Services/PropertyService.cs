@@ -69,6 +69,40 @@ public class PropertyService : IPropertyService
         return property;
     }
 
+    public async Task<IReadOnlyList<Contact>> GetPotentialProspectsAsync(string propertyId)
+    {
+        if (!ObjectId.TryParse(propertyId, out _))
+        {
+            return Array.Empty<Contact>();
+        }
+
+        var property = await _properties.Find(p => p.Id == propertyId).FirstOrDefaultAsync();
+        if (property is null || !ObjectId.TryParse(property.AgencyId, out var agencyObjectId))
+        {
+            return Array.Empty<Contact>();
+        }
+
+        var contactFilter = Builders<Contact>.Filter.And(
+            Builders<Contact>.Filter.Eq("agencyId", agencyObjectId),
+            Builders<Contact>.Filter.AnyIn(c => c.Roles, new[]
+            {
+                ContactType.Buyer,
+                ContactType.Investor,
+                ContactType.Tenant
+            }),
+            Builders<Contact>.Filter.Ne(c => c.BuyerProfile, null));
+
+        var contacts = await _contacts.Find(contactFilter).ToListAsync();
+        var potentialProspects = contacts
+            .Where(contact => PropertyMatchingService.Evaluate(property, contact).IsMatch)
+            .OrderByDescending(contact => contact.HeatScore ?? 0)
+            .ThenBy(contact => contact.LastName)
+            .ThenBy(contact => contact.FirstName)
+            .ToList();
+
+        return potentialProspects;
+    }
+
     public async Task<Property> CreateAsync(Property property)
     {
         await _demembrementCalculator.ApplyValuationAsync(property);
