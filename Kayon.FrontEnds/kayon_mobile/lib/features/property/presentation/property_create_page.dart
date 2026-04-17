@@ -4,7 +4,7 @@ import '../domain/entities/property.dart';
 import 'providers/property_providers.dart';
 import '../../agency/presentation/providers/agency_context_provider.dart';
 import '../../../shared/widgets/agency_warning_widget.dart';
-import '../../../shared/widgets/property_reference_badge.dart';
+import '../../../shared/widgets/creation_reference_badge.dart';
 import 'widgets/property_stepper_widget.dart';
 import 'widgets/property_photos_widget.dart';
 import 'providers/property_workflow_provider.dart';
@@ -1063,17 +1063,14 @@ class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : PropertyReferenceBadge(
+                    : CreationReferenceBadge(
                         reference: propertyCodeController.text.isNotEmpty
                             ? propertyCodeController.text
                             : 'Référence en attente',
-                        compact: true,
+                        label: 'Bien',
                         foregroundColor: Theme.of(
                           context,
                         ).appBarTheme.foregroundColor,
-                        backgroundColor: Theme.of(
-                          context,
-                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.12),
                         borderColor: Theme.of(
                           context,
                         ).appBarTheme.foregroundColor?.withValues(alpha: 0.18),

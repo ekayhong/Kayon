@@ -105,6 +105,7 @@ class CreateDealFromContactRequest {
     required this.now,
     required this.loadPropertyContext,
     required this.loadContactContext,
+    this.preferredReference,
   });
 
   final String currentUserId;
@@ -123,6 +124,7 @@ class CreateDealFromContactRequest {
   final DateTime? dateActePrevue;
   final String? notes;
   final DateTime now;
+  final String? preferredReference;
   final Future<DealPropertyContext?> Function(String propertyId)
   loadPropertyContext;
   final Future<DealContactContext?> Function(String contactId)
@@ -199,13 +201,16 @@ class CreateDealFromContactUseCase {
     }
 
     final txNow = request.now;
+    final preferredReference = (request.preferredReference ?? '').trim();
     final cleanNotaryId = (request.notaireId ?? '').trim();
     final cleanOffice = (request.officeNotarial ?? '').trim();
     final cleanNotes = (request.notes ?? '').trim();
 
     final transaction = Transaction(
       id: '',
-      reference: 'TX-${txNow.millisecondsSinceEpoch}',
+      reference: preferredReference.isNotEmpty
+          ? preferredReference
+          : 'TX-${txNow.millisecondsSinceEpoch}',
       type: request.transactionType,
       sousType: null,
       statutPipeline: request.statutPipeline,
