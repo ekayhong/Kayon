@@ -49,6 +49,16 @@ param downloadUrlSigningKey string
 @secure()
 param ghcrPat string
 
+@secure()
+param smtpUser string
+
+@secure()
+param smtpPass string
+
+param smtpHost string = 'ssl0.ovh.net'
+param smtpPort int = 587
+param smtpFrom string = 'subscription@kayon.fr'
+
 // ── Paramètres non-secrets ───────────────────────────────────
 param facebookAppId string = '929879046319728'
 param stripeSuccessUrl string = 'https://kayon.app/stripe/success'
@@ -154,6 +164,12 @@ module keyVault 'modules/keyvault.bicep' = {
     altchaHmacKey: altchaHmacKey
     downloadUrlSigningKey: downloadUrlSigningKey
     storageConnectionString: storage.outputs.connectionString
+    // SMTP
+    smtpUser: smtpUser
+    smtpPassword: smtpPass
+    smtpHost: smtpHost
+    smtpPort: smtpPort
+    smtpFrom: smtpFrom
   }
 }
 
@@ -188,6 +204,12 @@ module containerApps 'modules/container-apps.bicep' = {
     kvSecretUriAltcha: keyVault.outputs.secretUriAltcha
     kvSecretUriDocumentDownloadSigningKey: keyVault.outputs.secretUriDocumentDownloadSigningKey
     kvSecretUriStorage: keyVault.outputs.secretUriStorage
+    // SMTP secrets
+    kvSecretUriSmtpUser: keyVault.outputs.secretUriSmtpUser
+    kvSecretUriSmtpPass: keyVault.outputs.secretUriSmtpPass
+    smtpHost: smtpHost
+    smtpPort: smtpPort
+    smtpFrom: smtpFrom
     // Non-secrets
     facebookAppId: facebookAppId
     stripeSuccessUrl: stripeSuccessUrl

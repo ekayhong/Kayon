@@ -35,12 +35,17 @@ param kvSecretUriFacebookSecret string
 param kvSecretUriAltcha string
 param kvSecretUriDocumentDownloadSigningKey string
 param kvSecretUriStorage string
+param kvSecretUriSmtpUser string
+param kvSecretUriSmtpPass string
 
 // Non-secrets
 param facebookAppId string
 param stripeSuccessUrl string
 param stripeCancelUrl string
 param facebookRedirectUri string
+param smtpHost string
+param smtpPort int
+param smtpFrom string
 
 // GHCR registry credentials (pour puller les images privées)
 param ghcrUsername string
@@ -127,6 +132,8 @@ resource kayonApi 'Microsoft.App/containerApps@2023-05-01' = {
         { name: 'backoffice-api-key',             keyVaultUrl: kvSecretUriBackOfficeKey,identity: apiIdentityId }
         { name: 'altcha-hmac-key',                keyVaultUrl: kvSecretUriAltcha,       identity: apiIdentityId }
         { name: 'storage-connection-string',      keyVaultUrl: kvSecretUriStorage,      identity: apiIdentityId }
+        { name: 'smtp-user',                      keyVaultUrl: kvSecretUriSmtpUser,     identity: apiIdentityId }
+        { name: 'smtp-password',                  keyVaultUrl: kvSecretUriSmtpPass,     identity: apiIdentityId }
       ])
     }
     template: {
@@ -148,6 +155,16 @@ resource kayonApi 'Microsoft.App/containerApps@2023-05-01' = {
             { name: 'StorageSettings__Provider',              value: 'AzureBlob' }
             { name: 'StorageSettings__AzureConnectionString', secretRef: 'storage-connection-string' }
             { name: 'StorageSettings__AzureContainer',        value: 'kayon-uploads' }
+
+            { name: 'Smtp__Host',                             value: smtpHost }
+
+            { name: 'Smtp__Port',                             value: string(smtpPort) }
+
+            { name: 'Smtp__User',                             secretRef: 'smtp-user' }
+
+            { name: 'Smtp__Pass',                             secretRef: 'smtp-password' }
+
+            { name: 'Smtp__From',                             value: smtpFrom }
           ])
           probes: [
             {
@@ -448,3 +465,4 @@ output kayonApiUrl string = 'https://${kayonApi.properties.configuration.ingress
 output kayonBillingUrl string = 'https://${kayonBilling.properties.configuration.ingress.fqdn}'
 output kayonDocumentsUrl string = 'https://${kayonDocuments.properties.configuration.ingress.fqdn}'
 output kayonSocialUrl string = 'https://${kayonSocial.properties.configuration.ingress.fqdn}'
+

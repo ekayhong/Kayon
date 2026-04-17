@@ -56,7 +56,14 @@ param altchaHmacKey string
 param downloadUrlSigningKey string
 @secure()
 param storageConnectionString string
-
+// SMTP config
+@secure()
+param smtpUser string
+@secure()
+param smtpPassword string
+param smtpHost string
+param smtpPort int
+param smtpFrom string
 // ── Key Vault ─────────────────────────────────────────────────
 resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   name: keyVaultName
@@ -143,6 +150,18 @@ resource secretStorage 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   properties: { value: storageConnectionString }
 }
 
+resource secretSmtpUser 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: keyVault
+  name: 'smtp-user'
+  properties: { value: smtpUser }
+}
+
+resource secretSmtpPassword 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: keyVault
+  name: 'smtp-password'
+  properties: { value: smtpPassword }
+}
+
 // ── RBAC : Key Vault Secrets User (lecture seule) ─────────────
 // Role ID fixe Azure : 4633458b-17de-408a-b874-0445c86b69e6
 var kvSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
@@ -202,3 +221,5 @@ output secretUriFacebookSecret string = secretFacebookSecret.properties.secretUr
 output secretUriAltcha string = secretAltcha.properties.secretUri
 output secretUriDocumentDownloadSigningKey string = secretDocumentDownloadSigningKey.properties.secretUri
 output secretUriStorage string = secretStorage.properties.secretUri
+output secretUriSmtpUser string = secretSmtpUser.properties.secretUri
+output secretUriSmtpPass string = secretSmtpPassword.properties.secretUri
