@@ -31,13 +31,26 @@ namespace Kayon.Api.Models
 
     public class BuyerProfile
     {
+        public List<TransactionType> TransactionTypesWanted { get; set; } = new();
+
         public double? BudgetMin { get; set; }
         public double? BudgetMax { get; set; }
         public string? FinancingStatus { get; set; }
         public string? PurchaseHorizon { get; set; }
         public List<string> PropertyTypesWanted { get; set; } = new();
         public List<string> PreferredNeighborhoods { get; set; } = new();
+        public List<string> PreferredCities { get; set; } = new();
+        public List<string> PreferredPostalCodes { get; set; } = new();
         public string? RenovationTolerance { get; set; }
+        public int? MinRooms { get; set; }
+        public int? MaxRooms { get; set; }
+        public int? MinBedrooms { get; set; }
+        public int? MaxBedrooms { get; set; }
+        public double? MinLivingArea { get; set; }
+        public double? MaxLivingArea { get; set; }
+        public bool? ParkingRequired { get; set; }
+        public bool? TerraceRequired { get; set; }
+        public bool? GardenRequired { get; set; }
     }
 
     public class TenantProfile

@@ -376,6 +376,28 @@ class PropertyListCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.deepBlue.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          property.displayPotentialProspects,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.deepBlue,
+                              ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         const Icon(

@@ -20,6 +20,7 @@ namespace Kayon.Api.Tests
     public class AuthControllerRefreshLogoutTests
     {
         private readonly Mock<IUserService> _userServiceMock;
+        private readonly Mock<IUserAgencyService> _userAgencyServiceMock;
         private readonly Mock<IOptions<JwtSettings>> _jwtSettingsMock;
         private readonly Mock<ILogger<AuthController>> _loggerMock;
         private readonly Mock<IAltchaService> _altchaServiceMock;
@@ -30,6 +31,7 @@ namespace Kayon.Api.Tests
         public AuthControllerRefreshLogoutTests()
         {
             _userServiceMock = new Mock<IUserService>();
+            _userAgencyServiceMock = new Mock<IUserAgencyService>();
             _jwtSettingsMock = new Mock<IOptions<JwtSettings>>();
             _jwtSettingsMock.Setup(x => x.Value).Returns(new JwtSettings 
             { 
@@ -45,6 +47,7 @@ namespace Kayon.Api.Tests
             _configurationMock = new Mock<IConfiguration>();
             _controller = new AuthController(
                 _userServiceMock.Object,
+                _userAgencyServiceMock.Object,
                 _jwtSettingsMock.Object,
                 _loggerMock.Object,
                 _altchaServiceMock.Object,

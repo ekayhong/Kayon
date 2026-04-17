@@ -126,6 +126,7 @@ class PropertyModel extends Property {
     required super.address,
     required super.negotiatorUserId,
     super.agencyId,
+    super.potentialProspectsCount,
     required super.medias,
     super.roomDetails,
     required super.createdAt,
@@ -259,6 +260,11 @@ class PropertyModel extends Property {
       address: PropertyAddressModel.fromJson(json['address'] ?? {}),
       negotiatorUserId: json['negotiatorUserId'] ?? '',
       agencyId: json['agencyId'],
+      potentialProspectsCount: json['potentialProspectsCount'] is num
+          ? (json['potentialProspectsCount'] as num).toInt()
+          : json['potentialMatchesCount'] is num
+          ? (json['potentialMatchesCount'] as num).toInt()
+          : null,
       medias:
           (json['medias'] as List?)
               ?.map((m) => PropertyMediaModel.fromJson(m))

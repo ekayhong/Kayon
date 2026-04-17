@@ -691,6 +691,9 @@ public class Property
     [BsonElement("roomDetails")]
     public List<PropertyRoom> RoomDetails { get; set; } = new();
 
+    [BsonIgnore]
+    public int PotentialProspectsCount { get; set; }
+
     // Partie Privée
 
     // 👥 Relations

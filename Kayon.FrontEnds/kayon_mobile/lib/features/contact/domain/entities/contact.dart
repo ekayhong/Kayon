@@ -29,22 +29,46 @@ enum ContactSource {
 enum PreferredContactMethod { email, telephone, sms, whatsApp }
 
 class BuyerProfile {
+  final List<String> transactionTypesWanted;
   final double? budgetMin;
   final double? budgetMax;
   final String? financingStatus;
   final String? purchaseHorizon;
   final List<String> propertyTypesWanted;
   final List<String> preferredNeighborhoods;
+  final List<String> preferredCities;
+  final List<String> preferredPostalCodes;
   final String? renovationTolerance;
+  final int? minRooms;
+  final int? maxRooms;
+  final int? minBedrooms;
+  final int? maxBedrooms;
+  final double? minLivingArea;
+  final double? maxLivingArea;
+  final bool? parkingRequired;
+  final bool? terraceRequired;
+  final bool? gardenRequired;
 
   BuyerProfile({
+    this.transactionTypesWanted = const [],
     this.budgetMin,
     this.budgetMax,
     this.financingStatus,
     this.purchaseHorizon,
     this.propertyTypesWanted = const [],
     this.preferredNeighborhoods = const [],
+    this.preferredCities = const [],
+    this.preferredPostalCodes = const [],
     this.renovationTolerance,
+    this.minRooms,
+    this.maxRooms,
+    this.minBedrooms,
+    this.maxBedrooms,
+    this.minLivingArea,
+    this.maxLivingArea,
+    this.parkingRequired,
+    this.terraceRequired,
+    this.gardenRequired,
   });
 }
 

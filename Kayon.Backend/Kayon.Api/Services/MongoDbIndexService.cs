@@ -34,6 +34,9 @@ public static class MongoDbIndexService
 
         // Indices pour UserTablePreference
         await CreateUserTablePreferenceIndicesAsync(database);
+
+        // Indices pour la projection des compteurs prospects
+        await CreatePropertyProspectReadModelIndicesAsync(database);
     }
 
     private static async Task CreateUserIndicesAsync(IMongoDatabase database)
@@ -120,6 +123,47 @@ public static class MongoDbIndexService
             new CreateIndexOptions { Name = "idx_property_status_transaction" }
         );
         await propertiesCollection.Indexes.CreateOneAsync(statusTransactionIndexModel);
+
+        var scopeMatchIndexModel = new CreateIndexModel<Property>(
+            Builders<Property>.IndexKeys
+                .Ascending(p => p.AgencyId)
+                .Ascending(p => p.Status)
+                .Ascending(p => p.TransactionType)
+                .Ascending(p => p.PropertyType),
+            new CreateIndexOptions { Name = "idx_property_scope_match" }
+        );
+        await propertiesCollection.Indexes.CreateOneAsync(scopeMatchIndexModel);
+
+        var locationMatchIndexModel = new CreateIndexModel<Property>(
+            Builders<Property>.IndexKeys
+                .Ascending(p => p.AgencyId)
+                .Ascending(p => p.PublicTown)
+                .Ascending(p => p.PublicPostalCode),
+            new CreateIndexOptions { Name = "idx_property_location_match" }
+        );
+        await propertiesCollection.Indexes.CreateOneAsync(locationMatchIndexModel);
+
+        var pricingMatchIndexModel = new CreateIndexModel<Property>(
+            Builders<Property>.IndexKeys
+                .Ascending(p => p.AgencyId)
+                .Ascending(p => p.NetSellerPrice)
+                .Ascending(p => p.AgencyFeesIncludedPrice)
+                .Ascending(p => p.MonthlyRent),
+            new CreateIndexOptions { Name = "idx_property_pricing_match" }
+        );
+        await propertiesCollection.Indexes.CreateOneAsync(pricingMatchIndexModel);
+
+        var surfaceMatchIndexModel = new CreateIndexModel<Property>(
+            Builders<Property>.IndexKeys
+                .Ascending(p => p.AgencyId)
+                .Ascending(p => p.TotalArea)
+                .Ascending(p => p.LivingArea)
+                .Ascending(p => p.LandArea)
+                .Ascending(p => p.RoomsCount)
+                .Ascending(p => p.BedroomsCount),
+            new CreateIndexOptions { Name = "idx_property_surface_match" }
+        );
+        await propertiesCollection.Indexes.CreateOneAsync(surfaceMatchIndexModel);
 
         // Index géospatial sur Address.Coordinates
         var geoIndexModel = new CreateIndexModel<Property>(
@@ -255,6 +299,42 @@ public static class MongoDbIndexService
         );
         await contactsCollection.Indexes.CreateOneAsync(contactRolesIndexModel);
 
+        var contactBuyerBudgetMinIndexModel = new CreateIndexModel<Contact>(
+            Builders<Contact>.IndexKeys.Ascending("BuyerProfile.BudgetMin"),
+            new CreateIndexOptions { Name = "idx_contact_buyer_budget_min" }
+        );
+        await contactsCollection.Indexes.CreateOneAsync(contactBuyerBudgetMinIndexModel);
+
+        var contactBuyerBudgetMaxIndexModel = new CreateIndexModel<Contact>(
+            Builders<Contact>.IndexKeys.Ascending("BuyerProfile.BudgetMax"),
+            new CreateIndexOptions { Name = "idx_contact_buyer_budget_max" }
+        );
+        await contactsCollection.Indexes.CreateOneAsync(contactBuyerBudgetMaxIndexModel);
+
+        var contactBuyerPropertyTypesIndexModel = new CreateIndexModel<Contact>(
+            Builders<Contact>.IndexKeys.Ascending("BuyerProfile.PropertyTypesWanted"),
+            new CreateIndexOptions { Name = "idx_contact_buyer_property_types" }
+        );
+        await contactsCollection.Indexes.CreateOneAsync(contactBuyerPropertyTypesIndexModel);
+
+        var contactBuyerTransactionTypesIndexModel = new CreateIndexModel<Contact>(
+            Builders<Contact>.IndexKeys.Ascending("BuyerProfile.TransactionTypesWanted"),
+            new CreateIndexOptions { Name = "idx_contact_buyer_transaction_types" }
+        );
+        await contactsCollection.Indexes.CreateOneAsync(contactBuyerTransactionTypesIndexModel);
+
+        var contactBuyerCitiesIndexModel = new CreateIndexModel<Contact>(
+            Builders<Contact>.IndexKeys.Ascending("BuyerProfile.PreferredCities"),
+            new CreateIndexOptions { Name = "idx_contact_buyer_cities" }
+        );
+        await contactsCollection.Indexes.CreateOneAsync(contactBuyerCitiesIndexModel);
+
+        var contactBuyerPostalCodesIndexModel = new CreateIndexModel<Contact>(
+            Builders<Contact>.IndexKeys.Ascending("BuyerProfile.PreferredPostalCodes"),
+            new CreateIndexOptions { Name = "idx_contact_buyer_postal_codes" }
+        );
+        await contactsCollection.Indexes.CreateOneAsync(contactBuyerPostalCodesIndexModel);
+
         // Index sur Email (non-unique pour éviter les conflits)
         // Note: L'email n'est pas forcément unique car plusieurs contacts peuvent partager un email
         var emailIndexModel = new CreateIndexModel<Contact>(
@@ -346,5 +426,33 @@ public static class MongoDbIndexService
 
         await collection.Indexes.CreateOneAsync(uniqueByScopeAndAgency);
         await collection.Indexes.CreateOneAsync(updatedAtIndex);
+    }
+
+    private static async Task CreatePropertyProspectReadModelIndicesAsync(IMongoDatabase database)
+    {
+        var collection = database.GetCollection<PropertyProspectReadModel>(
+            MongoDbSettings.Collections.PropertyProspectReadModels);
+
+        var propertyIdUniqueIndex = new CreateIndexModel<PropertyProspectReadModel>(
+            Builders<PropertyProspectReadModel>.IndexKeys.Ascending(x => x.PropertyId),
+            new CreateIndexOptions
+            {
+                Name = "idx_property_prospect_propertyId_unique",
+                Unique = true
+            }
+        );
+
+        var agencyUpdatedAtIndex = new CreateIndexModel<PropertyProspectReadModel>(
+            Builders<PropertyProspectReadModel>.IndexKeys
+                .Ascending(x => x.AgencyId)
+                .Descending(x => x.UpdatedAt),
+            new CreateIndexOptions
+            {
+                Name = "idx_property_prospect_agency_updatedAt"
+            }
+        );
+
+        await collection.Indexes.CreateOneAsync(propertyIdUniqueIndex);
+        await collection.Indexes.CreateOneAsync(agencyUpdatedAtIndex);
     }
 }
