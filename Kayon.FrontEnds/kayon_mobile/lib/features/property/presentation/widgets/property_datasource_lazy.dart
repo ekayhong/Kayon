@@ -230,28 +230,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
             );
 
           case 'potentialProspectsCount':
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.centerRight,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  value as String,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.onPrimaryContainer,
-                  ),
-                ),
-              ),
-            );
+            return const SizedBox.shrink();
 
           // Colonnes texte alignées à gauche
           case 'type':
@@ -288,6 +267,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
           case 'actions':
             final property = value as PropertyListItem;
             return ActionsColumnBuilder.buildCell(
+              leadingWidget: _buildProspectsMatchBadge(property),
               onSocial: onSocial != null ? () => onSocial!(property) : null,
               onEdit: onEdit != null ? () => onEdit!(property) : null,
               onArchive: onArchive != null ? () => onArchive!(property) : null,
@@ -394,5 +374,56 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     }
 
     return colorScheme.primary;
+  }
+
+  Widget _buildProspectsMatchBadge(PropertyListItem property) {
+    final count = property.potentialProspectsCount ?? 0;
+    final displayCount = count > 99 ? '99+' : '$count';
+
+    return Tooltip(
+      message: 'Prospects potentiels: $count',
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: colorScheme.tertiaryContainer.withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Center(
+              child: Icon(
+                Icons.person_search_outlined,
+                size: 17,
+                color: colorScheme.onTertiaryContainer,
+              ),
+            ),
+            Positioned(
+              top: -4,
+              right: -6,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: colorScheme.primary,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  displayCount,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colorScheme.onPrimary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
