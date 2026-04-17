@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.41.2.15936",
-      "templateHash": "9357531459768117925"
+      "templateHash": "7624301589786556141"
     }
   },
   "parameters": {
@@ -38,6 +38,10 @@
     "jwtSecretKey": {
       "type": "securestring"
     },
+    "mongoDbAdminUsername": {
+      "type": "string",
+      "defaultValue": "kayonapp"
+    },
     "mongoDbAdminPassword": {
       "type": "securestring"
     },
@@ -59,6 +63,30 @@
     "altchaHmacKey": {
       "type": "securestring"
     },
+    "downloadUrlSigningKey": {
+      "type": "securestring"
+    },
+    "ghcrPat": {
+      "type": "securestring"
+    },
+    "smtpUser": {
+      "type": "securestring"
+    },
+    "smtpPass": {
+      "type": "securestring"
+    },
+    "smtpHost": {
+      "type": "string",
+      "defaultValue": "ssl0.ovh.net"
+    },
+    "smtpPort": {
+      "type": "int",
+      "defaultValue": 587
+    },
+    "smtpFrom": {
+      "type": "string",
+      "defaultValue": "subscription@kayon.fr"
+    },
     "facebookAppId": {
       "type": "string",
       "defaultValue": "929879046319728"
@@ -74,6 +102,10 @@
     "facebookRedirectUri": {
       "type": "string",
       "defaultValue": "https://kayon.app/oauth/facebook/callback"
+    },
+    "frontendBaseUrl": {
+      "type": "string",
+      "defaultValue": "https://app.kayon.fr"
     },
     "alertEmail": {
       "type": "string",
@@ -92,13 +124,16 @@
   "variables": {
     "prefix": "[format('{0}-{1}', parameters('appName'), parameters('env'))]",
     "containerAppEnvName": "[format('{0}-env', variables('prefix'))]",
-    "serviceBusName": "[format('{0}servicebus{1}', parameters('appName'), parameters('env'))]",
     "logAnalyticsName": "[format('{0}-logs', variables('prefix'))]",
     "appInsightsName": "[format('{0}-insights', variables('prefix'))]",
     "storageName": "[format('{0}storage{1}', replace(parameters('appName'), '-', ''), parameters('env'))]",
     "cosmosClusterName": "[format('{0}-mongo', variables('prefix'))]",
-    "cosmosAdminUsername": "kayon-app",
-    "keyVaultName": "[format('{0}-kv-{1}', parameters('appName'), parameters('env'))]"
+    "keyVaultName": "[format('{0}-kv-{1}', parameters('appName'), parameters('env'))]",
+    "commonTags": {
+      "project": "[parameters('appName')]",
+      "environment": "[parameters('env')]",
+      "managedBy": "bicep"
+    }
   },
   "resources": {
     "monitoring": {
@@ -119,6 +154,9 @@
           },
           "appInsightsName": {
             "value": "[variables('appInsightsName')]"
+          },
+          "tags": {
+            "value": "[variables('commonTags')]"
           }
         },
         "template": {
@@ -129,7 +167,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "10573008536993105947"
+              "templateHash": "17788842567559773633"
             }
           },
           "parameters": {
@@ -141,6 +179,10 @@
             },
             "appInsightsName": {
               "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
             }
           },
           "resources": {
@@ -149,6 +191,7 @@
               "apiVersion": "2022-10-01",
               "name": "[parameters('logAnalyticsName')]",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "properties": {
                 "sku": {
                   "name": "PerGB2018"
@@ -164,6 +207,7 @@
               "apiVersion": "2020-02-02",
               "name": "[parameters('appInsightsName')]",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "kind": "web",
               "properties": {
                 "Application_Type": "web",
@@ -182,6 +226,7 @@
               "apiVersion": "2018-03-01",
               "name": "[format('{0}-alert-5xx', parameters('appInsightsName'))]",
               "location": "global",
+              "tags": "[parameters('tags')]",
               "properties": {
                 "description": "Taux erreurs HTTP 5xx élevé",
                 "severity": 2,
@@ -217,6 +262,10 @@
               "type": "string",
               "value": "[reference('logAnalytics').customerId]"
             },
+            "logAnalyticsResourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsName'))]"
+            },
             "logAnalyticsKey": {
               "type": "securestring",
               "value": "[listKeys('logAnalytics', '2022-10-01').primarySharedKey]"
@@ -250,10 +299,16 @@
             "value": "[variables('cosmosClusterName')]"
           },
           "adminUsername": {
-            "value": "[variables('cosmosAdminUsername')]"
+            "value": "[parameters('mongoDbAdminUsername')]"
           },
           "adminPassword": {
             "value": "[parameters('mongoDbAdminPassword')]"
+          },
+          "env": {
+            "value": "[parameters('env')]"
+          },
+          "tags": {
+            "value": "[variables('commonTags')]"
           }
         },
         "template": {
@@ -263,7 +318,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "3605661532271545704"
+              "templateHash": "13510456851585836671"
             }
           },
           "parameters": {
@@ -273,38 +328,62 @@
             "clusterName": {
               "type": "string"
             },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            },
             "adminPassword": {
               "type": "securestring"
             },
             "adminUsername": {
               "type": "string",
-              "defaultValue": "kayon-app"
+              "defaultValue": "kayonapp"
+            },
+            "env": {
+              "type": "string",
+              "defaultValue": "prod",
+              "allowedValues": [
+                "prod",
+                "staging"
+              ],
+              "metadata": {
+                "description": "Environnement cible — conditionne les règles firewall"
+              }
             }
+          },
+          "variables": {
+            "encodedPassword": "[replace(replace(replace(parameters('adminPassword'), '@', '%40'), '!', '%21'), '#', '%23')]"
           },
           "resources": [
             {
               "type": "Microsoft.DocumentDB/mongoClusters",
-              "apiVersion": "2024-02-15-preview",
+              "apiVersion": "2025-09-01",
               "name": "[parameters('clusterName')]",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "properties": {
-                "administratorLogin": "[parameters('adminUsername')]",
-                "administratorLoginPassword": "[parameters('adminPassword')]",
+                "administrator": {
+                  "userName": "[parameters('adminUsername')]",
+                  "password": "[parameters('adminPassword')]"
+                },
                 "serverVersion": "7.0",
-                "nodeGroupSpecs": [
-                  {
-                    "kind": "Shard",
-                    "nodeCount": 1,
-                    "sku": "M0",
-                    "diskSizeGB": 32,
-                    "enableHa": false
-                  }
-                ]
+                "sharding": {
+                  "shardCount": 1
+                },
+                "storage": {
+                  "sizeGb": 32
+                },
+                "highAvailability": {
+                  "targetMode": "Disabled"
+                },
+                "compute": {
+                  "tier": "Free"
+                }
               }
             },
             {
               "type": "Microsoft.DocumentDB/mongoClusters/firewallRules",
-              "apiVersion": "2024-02-15-preview",
+              "apiVersion": "2025-09-01",
               "name": "[format('{0}/{1}', parameters('clusterName'), 'allow-azure-services')]",
               "properties": {
                 "startIpAddress": "0.0.0.0",
@@ -315,8 +394,9 @@
               ]
             },
             {
+              "condition": "[equals(parameters('env'), 'staging')]",
               "type": "Microsoft.DocumentDB/mongoClusters/firewallRules",
-              "apiVersion": "2024-02-15-preview",
+              "apiVersion": "2025-09-01",
               "name": "[format('{0}/{1}', parameters('clusterName'), 'allow-all-dev')]",
               "properties": {
                 "startIpAddress": "0.0.0.0",
@@ -334,128 +414,11 @@
             },
             "connectionString": {
               "type": "string",
-              "value": "[format('mongodb+srv://{0}:{1}@{2}', parameters('adminUsername'), parameters('adminPassword'), reference(resourceId('Microsoft.DocumentDB/mongoClusters', parameters('clusterName')), '2024-02-15-preview').connectionString)]"
+              "value": "[format('mongodb+srv://{0}:{1}@{2}/?tls=true&authMechanism=SCRAM-SHA-256&retrywrites=false&maxIdleTimeMS=120000', parameters('adminUsername'), variables('encodedPassword'), split(split(reference(resourceId('Microsoft.DocumentDB/mongoClusters', parameters('clusterName')), '2025-09-01').connectionString, '@')[1], '/')[0])]"
             },
             "host": {
               "type": "string",
-              "value": "[reference(resourceId('Microsoft.DocumentDB/mongoClusters', parameters('clusterName')), '2024-02-15-preview').connectionString]"
-            }
-          }
-        }
-      }
-    },
-    "serviceBus": {
-      "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
-      "name": "servicebus",
-      "properties": {
-        "expressionEvaluationOptions": {
-          "scope": "inner"
-        },
-        "mode": "Incremental",
-        "parameters": {
-          "location": {
-            "value": "[parameters('location')]"
-          },
-          "namespaceName": {
-            "value": "[variables('serviceBusName')]"
-          }
-        },
-        "template": {
-          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-          "languageVersion": "2.0",
-          "contentVersion": "1.0.0.0",
-          "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "14009360931991993702"
-            }
-          },
-          "parameters": {
-            "location": {
-              "type": "string"
-            },
-            "namespaceName": {
-              "type": "string"
-            }
-          },
-          "resources": {
-            "serviceBusNamespace": {
-              "type": "Microsoft.ServiceBus/namespaces",
-              "apiVersion": "2022-10-01-preview",
-              "name": "[parameters('namespaceName')]",
-              "location": "[parameters('location')]",
-              "sku": {
-                "name": "Standard",
-                "tier": "Standard"
-              },
-              "properties": {}
-            },
-            "billingQueue": {
-              "type": "Microsoft.ServiceBus/namespaces/queues",
-              "apiVersion": "2022-10-01-preview",
-              "name": "[format('{0}/{1}', parameters('namespaceName'), 'billing-notifications')]",
-              "properties": {
-                "maxSizeInMegabytes": 1024,
-                "defaultMessageTimeToLive": "P14D",
-                "deadLetteringOnMessageExpiration": true,
-                "enablePartitioning": false
-              },
-              "dependsOn": [
-                "serviceBusNamespace"
-              ]
-            },
-            "billingTopic": {
-              "type": "Microsoft.ServiceBus/namespaces/topics",
-              "apiVersion": "2022-10-01-preview",
-              "name": "[format('{0}/{1}', parameters('namespaceName'), 'billing')]",
-              "properties": {
-                "maxSizeInMegabytes": 1024,
-                "defaultMessageTimeToLive": "P14D",
-                "enablePartitioning": false
-              },
-              "dependsOn": [
-                "serviceBusNamespace"
-              ]
-            },
-            "billingDonationSubscription": {
-              "type": "Microsoft.ServiceBus/namespaces/topics/subscriptions",
-              "apiVersion": "2022-10-01-preview",
-              "name": "[format('{0}/{1}/{2}', parameters('namespaceName'), 'billing', 'billing-donation-all')]",
-              "properties": {
-                "deadLetteringOnMessageExpiration": true,
-                "defaultMessageTimeToLive": "P14D",
-                "maxDeliveryCount": 10
-              },
-              "dependsOn": [
-                "billingTopic"
-              ]
-            },
-            "sendListenRule": {
-              "type": "Microsoft.ServiceBus/namespaces/AuthorizationRules",
-              "apiVersion": "2022-10-01-preview",
-              "name": "[format('{0}/{1}', parameters('namespaceName'), 'kayon-app')]",
-              "properties": {
-                "rights": [
-                  "Send",
-                  "Listen",
-                  "Manage"
-                ]
-              },
-              "dependsOn": [
-                "serviceBusNamespace"
-              ]
-            }
-          },
-          "outputs": {
-            "namespaceName": {
-              "type": "string",
-              "value": "[parameters('namespaceName')]"
-            },
-            "connectionString": {
-              "type": "securestring",
-              "value": "[listKeys('sendListenRule', '2022-10-01-preview').primaryConnectionString]"
+              "value": "[reference(resourceId('Microsoft.DocumentDB/mongoClusters', parameters('clusterName')), '2025-09-01').connectionString]"
             }
           }
         }
@@ -476,6 +439,17 @@
           },
           "storageName": {
             "value": "[variables('storageName')]"
+          },
+          "tags": {
+            "value": "[variables('commonTags')]"
+          },
+          "allowedOrigins": {
+            "value": [
+              "https://app.kayon.fr",
+              "https://www.kayon.fr",
+              "http://localhost:8085",
+              "[parameters('frontendBaseUrl')]"
+            ]
           }
         },
         "template": {
@@ -486,7 +460,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "10696023141578044563"
+              "templateHash": "10473809777662428751"
             }
           },
           "parameters": {
@@ -495,6 +469,13 @@
             },
             "storageName": {
               "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
+            },
+            "allowedOrigins": {
+              "type": "array"
             }
           },
           "resources": {
@@ -503,6 +484,7 @@
               "apiVersion": "2023-01-01",
               "name": "[parameters('storageName')]",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "sku": {
                 "name": "Standard_LRS"
               },
@@ -518,6 +500,31 @@
               "type": "Microsoft.Storage/storageAccounts/blobServices",
               "apiVersion": "2023-01-01",
               "name": "[format('{0}/{1}', parameters('storageName'), 'default')]",
+              "properties": {
+                "cors": {
+                  "corsRules": [
+                    {
+                      "allowedOrigins": "[parameters('allowedOrigins')]",
+                      "allowedMethods": [
+                        "GET",
+                        "HEAD",
+                        "OPTIONS"
+                      ],
+                      "allowedHeaders": [
+                        "*"
+                      ],
+                      "exposedHeaders": [
+                        "Content-Length",
+                        "Content-Type",
+                        "Content-Range",
+                        "ETag",
+                        "Last-Modified"
+                      ],
+                      "maxAgeInSeconds": 3600
+                    }
+                  ]
+                }
+              },
               "dependsOn": [
                 "storageAccount"
               ]
@@ -573,6 +580,9 @@
           },
           "prefix": {
             "value": "[variables('prefix')]"
+          },
+          "tags": {
+            "value": "[variables('commonTags')]"
           }
         },
         "template": {
@@ -582,7 +592,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "17476675776849556762"
+              "templateHash": "1760178427322145487"
             }
           },
           "parameters": {
@@ -591,32 +601,103 @@
             },
             "prefix": {
               "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
             }
+          },
+          "variables": {
+            "githubRepo": "repo:ekayhong/Kayon:ref:refs/heads/main"
           },
           "resources": [
             {
               "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
               "apiVersion": "2023-01-31",
               "name": "[format('{0}-id-api', parameters('prefix'))]",
-              "location": "[parameters('location')]"
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+              "apiVersion": "2023-01-31",
+              "name": "[format('{0}/{1}', format('{0}-id-api', parameters('prefix')), 'github-actions')]",
+              "properties": {
+                "issuer": "https://token.actions.githubusercontent.com",
+                "subject": "[variables('githubRepo')]",
+                "audiences": [
+                  "api://AzureADTokenExchange"
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-id-api', parameters('prefix')))]"
+              ]
             },
             {
               "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
               "apiVersion": "2023-01-31",
               "name": "[format('{0}-id-billing', parameters('prefix'))]",
-              "location": "[parameters('location')]"
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+              "apiVersion": "2023-01-31",
+              "name": "[format('{0}/{1}', format('{0}-id-billing', parameters('prefix')), 'github-actions')]",
+              "properties": {
+                "issuer": "https://token.actions.githubusercontent.com",
+                "subject": "[variables('githubRepo')]",
+                "audiences": [
+                  "api://AzureADTokenExchange"
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-id-billing', parameters('prefix')))]"
+              ]
             },
             {
               "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
               "apiVersion": "2023-01-31",
               "name": "[format('{0}-id-documents', parameters('prefix'))]",
-              "location": "[parameters('location')]"
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+              "apiVersion": "2023-01-31",
+              "name": "[format('{0}/{1}', format('{0}-id-documents', parameters('prefix')), 'github-actions')]",
+              "properties": {
+                "issuer": "https://token.actions.githubusercontent.com",
+                "subject": "[variables('githubRepo')]",
+                "audiences": [
+                  "api://AzureADTokenExchange"
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-id-documents', parameters('prefix')))]"
+              ]
             },
             {
               "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
               "apiVersion": "2023-01-31",
               "name": "[format('{0}-id-social', parameters('prefix'))]",
-              "location": "[parameters('location')]"
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+              "apiVersion": "2023-01-31",
+              "name": "[format('{0}/{1}', format('{0}-id-social', parameters('prefix')), 'github-actions')]",
+              "properties": {
+                "issuer": "https://token.actions.githubusercontent.com",
+                "subject": "[variables('githubRepo')]",
+                "audiences": [
+                  "api://AzureADTokenExchange"
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-id-social', parameters('prefix')))]"
+              ]
             }
           ],
           "outputs": {
@@ -688,6 +769,9 @@
           "keyVaultName": {
             "value": "[variables('keyVaultName')]"
           },
+          "tags": {
+            "value": "[variables('commonTags')]"
+          },
           "apiPrincipalId": {
             "value": "[reference('managedIdentity').outputs.apiIdentityPrincipalId.value]"
           },
@@ -724,11 +808,17 @@
           "altchaHmacKey": {
             "value": "[parameters('altchaHmacKey')]"
           },
-          "serviceBusConnectionString": {
-            "value": "[listOutputsWithSecureValues('serviceBus', '2025-04-01').connectionString]"
+          "downloadUrlSigningKey": {
+            "value": "[parameters('downloadUrlSigningKey')]"
           },
           "storageConnectionString": {
             "value": "[listOutputsWithSecureValues('storage', '2025-04-01').connectionString]"
+          },
+          "smtpUser": {
+            "value": "[parameters('smtpUser')]"
+          },
+          "smtpPassword": {
+            "value": "[parameters('smtpPass')]"
           }
         },
         "template": {
@@ -738,7 +828,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "4555970394828477395"
+              "templateHash": "2317507441136644776"
             }
           },
           "parameters": {
@@ -747,6 +837,10 @@
             },
             "keyVaultName": {
               "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
             },
             "apiPrincipalId": {
               "type": "string"
@@ -784,10 +878,16 @@
             "altchaHmacKey": {
               "type": "securestring"
             },
-            "serviceBusConnectionString": {
+            "downloadUrlSigningKey": {
               "type": "securestring"
             },
             "storageConnectionString": {
+              "type": "securestring"
+            },
+            "smtpUser": {
+              "type": "securestring"
+            },
+            "smtpPassword": {
               "type": "securestring"
             }
           },
@@ -800,6 +900,7 @@
               "apiVersion": "2023-07-01",
               "name": "[parameters('keyVaultName')]",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "properties": {
                 "sku": {
                   "family": "A",
@@ -910,9 +1011,9 @@
             {
               "type": "Microsoft.KeyVault/vaults/secrets",
               "apiVersion": "2023-07-01",
-              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'servicebus-connection-string')]",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'document-download-signing-key')]",
               "properties": {
-                "value": "[parameters('serviceBusConnectionString')]"
+                "value": "[parameters('downloadUrlSigningKey')]"
               },
               "dependsOn": [
                 "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
@@ -924,6 +1025,28 @@
               "name": "[format('{0}/{1}', parameters('keyVaultName'), 'storage-connection-string')]",
               "properties": {
                 "value": "[parameters('storageConnectionString')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'smtp-user')]",
+              "properties": {
+                "value": "[parameters('smtpUser')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'smtp-password')]",
+              "properties": {
+                "value": "[parameters('smtpPassword')]"
               },
               "dependsOn": [
                 "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
@@ -1027,13 +1150,21 @@
               "type": "string",
               "value": "[reference(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('keyVaultName'), 'altcha-hmac-key'), '2023-07-01').secretUri]"
             },
-            "secretUriServiceBus": {
+            "secretUriDocumentDownloadSigningKey": {
               "type": "string",
-              "value": "[reference(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('keyVaultName'), 'servicebus-connection-string'), '2023-07-01').secretUri]"
+              "value": "[reference(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('keyVaultName'), 'document-download-signing-key'), '2023-07-01').secretUri]"
             },
             "secretUriStorage": {
               "type": "string",
               "value": "[reference(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('keyVaultName'), 'storage-connection-string'), '2023-07-01').secretUri]"
+            },
+            "secretUriSmtpUser": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('keyVaultName'), 'smtp-user'), '2023-07-01').secretUri]"
+            },
+            "secretUriSmtpPass": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('keyVaultName'), 'smtp-password'), '2023-07-01').secretUri]"
             }
           }
         }
@@ -1041,7 +1172,6 @@
       "dependsOn": [
         "cosmosDb",
         "managedIdentity",
-        "serviceBus",
         "storage"
       ]
     },
@@ -1069,6 +1199,9 @@
           },
           "appInsightsConnectionString": {
             "value": "[reference('monitoring').outputs.appInsightsConnectionString.value]"
+          },
+          "tags": {
+            "value": "[variables('commonTags')]"
           },
           "apiIdentityId": {
             "value": "[reference('managedIdentity').outputs.apiIdentityId.value]"
@@ -1118,11 +1251,26 @@
           "kvSecretUriAltcha": {
             "value": "[reference('keyVault').outputs.secretUriAltcha.value]"
           },
-          "kvSecretUriServiceBus": {
-            "value": "[reference('keyVault').outputs.secretUriServiceBus.value]"
+          "kvSecretUriDocumentDownloadSigningKey": {
+            "value": "[reference('keyVault').outputs.secretUriDocumentDownloadSigningKey.value]"
           },
           "kvSecretUriStorage": {
             "value": "[reference('keyVault').outputs.secretUriStorage.value]"
+          },
+          "kvSecretUriSmtpUser": {
+            "value": "[reference('keyVault').outputs.secretUriSmtpUser.value]"
+          },
+          "kvSecretUriSmtpPass": {
+            "value": "[reference('keyVault').outputs.secretUriSmtpPass.value]"
+          },
+          "smtpHost": {
+            "value": "[parameters('smtpHost')]"
+          },
+          "smtpPort": {
+            "value": "[parameters('smtpPort')]"
+          },
+          "smtpFrom": {
+            "value": "[parameters('smtpFrom')]"
           },
           "facebookAppId": {
             "value": "[parameters('facebookAppId')]"
@@ -1135,6 +1283,12 @@
           },
           "facebookRedirectUri": {
             "value": "[parameters('facebookRedirectUri')]"
+          },
+          "ghcrUsername": {
+            "value": "ekayhong"
+          },
+          "ghcrPat": {
+            "value": "[parameters('ghcrPat')]"
           }
         },
         "template": {
@@ -1144,7 +1298,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "4200161285770655729"
+              "templateHash": "12419898570040925376"
             }
           },
           "parameters": {
@@ -1162,6 +1316,10 @@
             },
             "appInsightsConnectionString": {
               "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
             },
             "apiIdentityId": {
               "type": "string"
@@ -1211,10 +1369,16 @@
             "kvSecretUriAltcha": {
               "type": "string"
             },
-            "kvSecretUriServiceBus": {
+            "kvSecretUriDocumentDownloadSigningKey": {
               "type": "string"
             },
             "kvSecretUriStorage": {
+              "type": "string"
+            },
+            "kvSecretUriSmtpUser": {
+              "type": "string"
+            },
+            "kvSecretUriSmtpPass": {
               "type": "string"
             },
             "facebookAppId": {
@@ -1229,13 +1393,20 @@
             "facebookRedirectUri": {
               "type": "string"
             },
-            "registryServer": {
-              "type": "string",
-              "defaultValue": "ghcr.io"
+            "smtpHost": {
+              "type": "string"
             },
-            "githubOrg": {
-              "type": "string",
-              "defaultValue": "REPLACE_ME_GITHUB_ORG"
+            "smtpPort": {
+              "type": "int"
+            },
+            "smtpFrom": {
+              "type": "string"
+            },
+            "ghcrUsername": {
+              "type": "string"
+            },
+            "ghcrPat": {
+              "type": "securestring"
             }
           },
           "variables": {
@@ -1278,6 +1449,19 @@
                 "name": "MongoDbSettings__ConnectionString",
                 "secretRef": "mongodb-connection-string"
               }
+            ],
+            "ghcrRegistry": [
+              {
+                "server": "ghcr.io",
+                "username": "[parameters('ghcrUsername')]",
+                "passwordSecretRef": "ghcr-pat"
+              }
+            ],
+            "ghcrSecret": [
+              {
+                "name": "ghcr-pat",
+                "value": "[parameters('ghcrPat')]"
+              }
             ]
           },
           "resources": [
@@ -1286,6 +1470,7 @@
               "apiVersion": "2023-05-01",
               "name": "[parameters('envName')]",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "properties": {
                 "appLogsConfiguration": {
                   "destination": "log-analytics",
@@ -1301,6 +1486,7 @@
               "apiVersion": "2023-05-01",
               "name": "kayon-api",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "identity": {
                 "type": "UserAssigned",
                 "userAssignedIdentities": {
@@ -1311,6 +1497,7 @@
                 "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', parameters('envName'))]",
                 "configuration": {
                   "activeRevisionsMode": "Single",
+                  "registries": "[variables('ghcrRegistry')]",
                   "ingress": {
                     "external": true,
                     "targetPort": 8080,
@@ -1331,54 +1518,18 @@
                       ]
                     }
                   },
-                  "secrets": [
-                    {
-                      "name": "jwt-secret-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriJwt')]",
-                      "identity": "[parameters('apiIdentityId')]"
-                    },
-                    {
-                      "name": "mongodb-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriMongo')]",
-                      "identity": "[parameters('apiIdentityId')]"
-                    },
-                    {
-                      "name": "firebase-service-account-json",
-                      "keyVaultUrl": "[parameters('kvSecretUriFirebase')]",
-                      "identity": "[parameters('apiIdentityId')]"
-                    },
-                    {
-                      "name": "backoffice-api-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriBackOfficeKey')]",
-                      "identity": "[parameters('apiIdentityId')]"
-                    },
-                    {
-                      "name": "altcha-hmac-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriAltcha')]",
-                      "identity": "[parameters('apiIdentityId')]"
-                    },
-                    {
-                      "name": "servicebus-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriServiceBus')]",
-                      "identity": "[parameters('apiIdentityId')]"
-                    },
-                    {
-                      "name": "storage-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriStorage')]",
-                      "identity": "[parameters('apiIdentityId')]"
-                    }
-                  ]
+                  "secrets": "[concat(variables('ghcrSecret'), createArray(createObject('name', 'jwt-secret-key', 'keyVaultUrl', parameters('kvSecretUriJwt'), 'identity', parameters('apiIdentityId')), createObject('name', 'mongodb-connection-string', 'keyVaultUrl', parameters('kvSecretUriMongo'), 'identity', parameters('apiIdentityId')), createObject('name', 'firebase-service-account-json', 'keyVaultUrl', parameters('kvSecretUriFirebase'), 'identity', parameters('apiIdentityId')), createObject('name', 'backoffice-api-key', 'keyVaultUrl', parameters('kvSecretUriBackOfficeKey'), 'identity', parameters('apiIdentityId')), createObject('name', 'altcha-hmac-key', 'keyVaultUrl', parameters('kvSecretUriAltcha'), 'identity', parameters('apiIdentityId')), createObject('name', 'storage-connection-string', 'keyVaultUrl', parameters('kvSecretUriStorage'), 'identity', parameters('apiIdentityId')), createObject('name', 'smtp-user', 'keyVaultUrl', parameters('kvSecretUriSmtpUser'), 'identity', parameters('apiIdentityId')), createObject('name', 'smtp-password', 'keyVaultUrl', parameters('kvSecretUriSmtpPass'), 'identity', parameters('apiIdentityId'))))]"
                 },
                 "template": {
                   "containers": [
                     {
                       "name": "kayon-api",
-                      "image": "[format('{0}/{1}/kayon-api:latest', parameters('registryServer'), parameters('githubOrg'))]",
+                      "image": "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest",
                       "resources": {
                         "cpu": "[json('0.25')]",
                         "memory": "0.5Gi"
                       },
-                      "env": "[concat(variables('commonEnv'), createArray(createObject('name', 'AZURE_CLIENT_ID', 'value', parameters('apiIdentityClientId'))), variables('commonSecretEnv'), createArray(createObject('name', 'MongoDbSettings__DatabaseName', 'value', 'kayon_db'), createObject('name', 'FirebaseSettings__ServiceAccountJson', 'secretRef', 'firebase-service-account-json'), createObject('name', 'BackOfficeApiKey', 'secretRef', 'backoffice-api-key'), createObject('name', 'Altcha__HmacKey', 'secretRef', 'altcha-hmac-key'), createObject('name', 'StorageSettings__Provider', 'value', 'AzureBlob'), createObject('name', 'StorageSettings__AzureConnectionString', 'secretRef', 'storage-connection-string'), createObject('name', 'StorageSettings__AzureContainer', 'value', 'kayon-uploads'), createObject('name', 'RabbitMqSettings__ConnectionString', 'secretRef', 'servicebus-connection-string')))]",
+                      "env": "[concat(variables('commonEnv'), createArray(createObject('name', 'AZURE_CLIENT_ID', 'value', parameters('apiIdentityClientId'))), variables('commonSecretEnv'), createArray(createObject('name', 'MongoDbSettings__DatabaseName', 'value', 'kayon_db'), createObject('name', 'FirebaseSettings__ServiceAccountJson', 'secretRef', 'firebase-service-account-json'), createObject('name', 'BackOfficeApiKey', 'secretRef', 'backoffice-api-key'), createObject('name', 'Altcha__HmacKey', 'secretRef', 'altcha-hmac-key'), createObject('name', 'StorageSettings__Provider', 'value', 'AzureBlob'), createObject('name', 'StorageSettings__AzureConnectionString', 'secretRef', 'storage-connection-string'), createObject('name', 'StorageSettings__AzureContainer', 'value', 'kayon-uploads'), createObject('name', 'Smtp__Host', 'value', parameters('smtpHost')), createObject('name', 'Smtp__Port', 'value', string(parameters('smtpPort'))), createObject('name', 'Smtp__User', 'secretRef', 'smtp-user'), createObject('name', 'Smtp__Pass', 'secretRef', 'smtp-password'), createObject('name', 'Smtp__From', 'value', parameters('smtpFrom'))))]",
                       "probes": [
                         {
                           "type": "Startup",
@@ -1436,6 +1587,7 @@
               "apiVersion": "2023-05-01",
               "name": "kayon-billing",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "identity": {
                 "type": "UserAssigned",
                 "userAssignedIdentities": {
@@ -1446,54 +1598,24 @@
                 "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', parameters('envName'))]",
                 "configuration": {
                   "activeRevisionsMode": "Single",
+                  "registries": "[variables('ghcrRegistry')]",
                   "ingress": {
                     "external": true,
                     "targetPort": 8080,
                     "transport": "http"
                   },
-                  "secrets": [
-                    {
-                      "name": "jwt-secret-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriJwt')]",
-                      "identity": "[parameters('billingIdentityId')]"
-                    },
-                    {
-                      "name": "mongodb-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriMongo')]",
-                      "identity": "[parameters('billingIdentityId')]"
-                    },
-                    {
-                      "name": "stripe-api-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriStripeKey')]",
-                      "identity": "[parameters('billingIdentityId')]"
-                    },
-                    {
-                      "name": "stripe-webhook-secret",
-                      "keyVaultUrl": "[parameters('kvSecretUriStripeWebhook')]",
-                      "identity": "[parameters('billingIdentityId')]"
-                    },
-                    {
-                      "name": "backoffice-api-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriBackOfficeKey')]",
-                      "identity": "[parameters('billingIdentityId')]"
-                    },
-                    {
-                      "name": "servicebus-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriServiceBus')]",
-                      "identity": "[parameters('billingIdentityId')]"
-                    }
-                  ]
+                  "secrets": "[concat(variables('ghcrSecret'), createArray(createObject('name', 'jwt-secret-key', 'keyVaultUrl', parameters('kvSecretUriJwt'), 'identity', parameters('billingIdentityId')), createObject('name', 'mongodb-connection-string', 'keyVaultUrl', parameters('kvSecretUriMongo'), 'identity', parameters('billingIdentityId')), createObject('name', 'stripe-api-key', 'keyVaultUrl', parameters('kvSecretUriStripeKey'), 'identity', parameters('billingIdentityId')), createObject('name', 'stripe-webhook-secret', 'keyVaultUrl', parameters('kvSecretUriStripeWebhook'), 'identity', parameters('billingIdentityId')), createObject('name', 'backoffice-api-key', 'keyVaultUrl', parameters('kvSecretUriBackOfficeKey'), 'identity', parameters('billingIdentityId'))))]"
                 },
                 "template": {
                   "containers": [
                     {
                       "name": "kayon-billing",
-                      "image": "[format('{0}/{1}/kayon-billing:latest', parameters('registryServer'), parameters('githubOrg'))]",
+                      "image": "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest",
                       "resources": {
                         "cpu": "[json('0.25')]",
                         "memory": "0.5Gi"
                       },
-                      "env": "[concat(variables('commonEnv'), createArray(createObject('name', 'AZURE_CLIENT_ID', 'value', parameters('billingIdentityClientId'))), variables('commonSecretEnv'), createArray(createObject('name', 'MongoDbSettings__DatabaseName', 'value', 'kayon_billing_db'), createObject('name', 'StripeSettings__ApiKey', 'secretRef', 'stripe-api-key'), createObject('name', 'StripeSettings__WebhookSecret', 'secretRef', 'stripe-webhook-secret'), createObject('name', 'StripeSettings__SuccessUrl', 'value', parameters('stripeSuccessUrl')), createObject('name', 'StripeSettings__CancelUrl', 'value', parameters('stripeCancelUrl')), createObject('name', 'NotificationSettings__ApiBaseUrl', 'value', format('https://{0}', reference(resourceId('Microsoft.App/containerApps', 'kayon-api'), '2023-05-01').configuration.ingress.fqdn)), createObject('name', 'NotificationSettings__ApiKey', 'secretRef', 'backoffice-api-key'), createObject('name', 'RabbitMqSettings__ConnectionString', 'secretRef', 'servicebus-connection-string')))]",
+                      "env": "[concat(variables('commonEnv'), createArray(createObject('name', 'AZURE_CLIENT_ID', 'value', parameters('billingIdentityClientId'))), variables('commonSecretEnv'), createArray(createObject('name', 'MongoDbSettings__DatabaseName', 'value', 'kayon_billing_db'), createObject('name', 'StripeSettings__ApiKey', 'secretRef', 'stripe-api-key'), createObject('name', 'StripeSettings__WebhookSecret', 'secretRef', 'stripe-webhook-secret'), createObject('name', 'StripeSettings__SuccessUrl', 'value', parameters('stripeSuccessUrl')), createObject('name', 'StripeSettings__CancelUrl', 'value', parameters('stripeCancelUrl')), createObject('name', 'NotificationSettings__ApiBaseUrl', 'value', format('https://{0}', reference(resourceId('Microsoft.App/containerApps', 'kayon-api'), '2023-05-01').configuration.ingress.fqdn)), createObject('name', 'NotificationSettings__ApiKey', 'secretRef', 'backoffice-api-key')))]",
                       "probes": [
                         {
                           "type": "Startup",
@@ -1552,6 +1674,7 @@
               "apiVersion": "2023-05-01",
               "name": "kayon-documents",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "identity": {
                 "type": "UserAssigned",
                 "userAssignedIdentities": {
@@ -1562,39 +1685,24 @@
                 "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', parameters('envName'))]",
                 "configuration": {
                   "activeRevisionsMode": "Single",
+                  "registries": "[variables('ghcrRegistry')]",
                   "ingress": {
                     "external": true,
                     "targetPort": 8080,
                     "transport": "http"
                   },
-                  "secrets": [
-                    {
-                      "name": "jwt-secret-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriJwt')]",
-                      "identity": "[parameters('documentsIdentityId')]"
-                    },
-                    {
-                      "name": "mongodb-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriMongo')]",
-                      "identity": "[parameters('documentsIdentityId')]"
-                    },
-                    {
-                      "name": "storage-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriStorage')]",
-                      "identity": "[parameters('documentsIdentityId')]"
-                    }
-                  ]
+                  "secrets": "[concat(variables('ghcrSecret'), createArray(createObject('name', 'jwt-secret-key', 'keyVaultUrl', parameters('kvSecretUriJwt'), 'identity', parameters('documentsIdentityId')), createObject('name', 'mongodb-connection-string', 'keyVaultUrl', parameters('kvSecretUriMongo'), 'identity', parameters('documentsIdentityId')), createObject('name', 'document-download-signing-key', 'keyVaultUrl', parameters('kvSecretUriDocumentDownloadSigningKey'), 'identity', parameters('documentsIdentityId')), createObject('name', 'storage-connection-string', 'keyVaultUrl', parameters('kvSecretUriStorage'), 'identity', parameters('documentsIdentityId'))))]"
                 },
                 "template": {
                   "containers": [
                     {
                       "name": "kayon-documents",
-                      "image": "[format('{0}/{1}/kayon-documents:latest', parameters('registryServer'), parameters('githubOrg'))]",
+                      "image": "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest",
                       "resources": {
                         "cpu": "[json('0.5')]",
                         "memory": "1Gi"
                       },
-                      "env": "[concat(variables('commonEnv'), createArray(createObject('name', 'AZURE_CLIENT_ID', 'value', parameters('documentsIdentityClientId'))), variables('commonSecretEnv'), createArray(createObject('name', 'MongoDbSettings__DatabaseName', 'value', 'kayon_documents_db'), createObject('name', 'StorageSettings__Provider', 'value', 'AzureBlob'), createObject('name', 'StorageSettings__AzureConnectionString', 'secretRef', 'storage-connection-string'), createObject('name', 'StorageSettings__AzureContainer', 'value', 'kayon-documents'), createObject('name', 'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT', 'value', 'true')))]",
+                      "env": "[concat(variables('commonEnv'), createArray(createObject('name', 'AZURE_CLIENT_ID', 'value', parameters('documentsIdentityClientId'))), variables('commonSecretEnv'), createArray(createObject('name', 'MongoDbSettings__DatabaseName', 'value', 'kayon_documents_db'), createObject('name', 'StorageSettings__Provider', 'value', 'AzureBlob'), createObject('name', 'StorageSettings__AzureBlobConnectionString', 'secretRef', 'storage-connection-string'), createObject('name', 'StorageSettings__AzureContainer', 'value', 'kayon-documents'), createObject('name', 'DOCUMENT_DOWNLOAD_SIGNING_KEY', 'secretRef', 'document-download-signing-key'), createObject('name', 'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT', 'value', 'true')))]",
                       "probes": [
                         {
                           "type": "Startup",
@@ -1652,6 +1760,7 @@
               "apiVersion": "2023-05-01",
               "name": "kayon-social",
               "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
               "identity": {
                 "type": "UserAssigned",
                 "userAssignedIdentities": {
@@ -1662,39 +1771,19 @@
                 "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', parameters('envName'))]",
                 "configuration": {
                   "activeRevisionsMode": "Single",
+                  "registries": "[variables('ghcrRegistry')]",
                   "ingress": {
                     "external": true,
                     "targetPort": 8080,
                     "transport": "http"
                   },
-                  "secrets": [
-                    {
-                      "name": "jwt-secret-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriJwt')]",
-                      "identity": "[parameters('socialIdentityId')]"
-                    },
-                    {
-                      "name": "mongodb-connection-string",
-                      "keyVaultUrl": "[parameters('kvSecretUriMongo')]",
-                      "identity": "[parameters('socialIdentityId')]"
-                    },
-                    {
-                      "name": "facebook-app-secret",
-                      "keyVaultUrl": "[parameters('kvSecretUriFacebookSecret')]",
-                      "identity": "[parameters('socialIdentityId')]"
-                    },
-                    {
-                      "name": "backoffice-api-key",
-                      "keyVaultUrl": "[parameters('kvSecretUriBackOfficeKey')]",
-                      "identity": "[parameters('socialIdentityId')]"
-                    }
-                  ]
+                  "secrets": "[concat(variables('ghcrSecret'), createArray(createObject('name', 'jwt-secret-key', 'keyVaultUrl', parameters('kvSecretUriJwt'), 'identity', parameters('socialIdentityId')), createObject('name', 'mongodb-connection-string', 'keyVaultUrl', parameters('kvSecretUriMongo'), 'identity', parameters('socialIdentityId')), createObject('name', 'facebook-app-secret', 'keyVaultUrl', parameters('kvSecretUriFacebookSecret'), 'identity', parameters('socialIdentityId')), createObject('name', 'backoffice-api-key', 'keyVaultUrl', parameters('kvSecretUriBackOfficeKey'), 'identity', parameters('socialIdentityId'))))]"
                 },
                 "template": {
                   "containers": [
                     {
                       "name": "kayon-social",
-                      "image": "[format('{0}/{1}/kayon-social:latest', parameters('registryServer'), parameters('githubOrg'))]",
+                      "image": "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest",
                       "resources": {
                         "cpu": "[json('0.25')]",
                         "memory": "0.5Gi"
@@ -1795,6 +1884,9 @@
         "parameters": {
           "prefix": {
             "value": "[variables('prefix')]"
+          },
+          "tags": {
+            "value": "[variables('commonTags')]"
           }
         },
         "template": {
@@ -1805,12 +1897,16 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "1164320260557469689"
+              "templateHash": "14400048031422355926"
             }
           },
           "parameters": {
             "prefix": {
               "type": "string"
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {}
             }
           },
           "variables": {
@@ -1822,23 +1918,7 @@
               "apiVersion": "2023-01-01",
               "name": "[format('{0}-website', parameters('prefix'))]",
               "location": "[variables('swaLocation')]",
-              "sku": {
-                "name": "Free",
-                "tier": "Free"
-              },
-              "properties": {
-                "stagingEnvironmentPolicy": "Disabled",
-                "allowConfigFileUpdates": true,
-                "buildProperties": {
-                  "skipGithubActionWorkflowGeneration": true
-                }
-              }
-            },
-            "backofficeSwa": {
-              "type": "Microsoft.Web/staticSites",
-              "apiVersion": "2023-01-01",
-              "name": "[format('{0}-backoffice', parameters('prefix'))]",
-              "location": "[variables('swaLocation')]",
+              "tags": "[parameters('tags')]",
               "sku": {
                 "name": "Free",
                 "tier": "Free"
@@ -1856,6 +1936,25 @@
               "apiVersion": "2023-01-01",
               "name": "[format('{0}-mobile-web', parameters('prefix'))]",
               "location": "[variables('swaLocation')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Free",
+                "tier": "Free"
+              },
+              "properties": {
+                "stagingEnvironmentPolicy": "Disabled",
+                "allowConfigFileUpdates": true,
+                "buildProperties": {
+                  "skipGithubActionWorkflowGeneration": true
+                }
+              }
+            },
+            "backofficeSwa": {
+              "type": "Microsoft.Web/staticSites",
+              "apiVersion": "2023-01-01",
+              "name": "[format('{0}-backoffice', parameters('prefix'))]",
+              "location": "[variables('swaLocation')]",
+              "tags": "[parameters('tags')]",
               "sku": {
                 "name": "Free",
                 "tier": "Free"
@@ -1878,14 +1977,6 @@
               "type": "securestring",
               "value": "[listSecrets('websiteSwa', '2023-01-01').properties.apiKey]"
             },
-            "backofficeName": {
-              "type": "string",
-              "value": "[format('{0}-backoffice', parameters('prefix'))]"
-            },
-            "backofficeDeployToken": {
-              "type": "securestring",
-              "value": "[listSecrets('backofficeSwa', '2023-01-01').properties.apiKey]"
-            },
             "mobileWebName": {
               "type": "string",
               "value": "[format('{0}-mobile-web', parameters('prefix'))]"
@@ -1893,6 +1984,14 @@
             "mobileWebDeployToken": {
               "type": "securestring",
               "value": "[listSecrets('mobileWebSwa', '2023-01-01').properties.apiKey]"
+            },
+            "backofficeName": {
+              "type": "string",
+              "value": "[format('{0}-backoffice', parameters('prefix'))]"
+            },
+            "backofficeDeployToken": {
+              "type": "securestring",
+              "value": "[listSecrets('backofficeSwa', '2023-01-01').properties.apiKey]"
             }
           }
         }
@@ -1922,7 +2021,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.41.2.15936",
-              "templateHash": "11966072669503199149"
+              "templateHash": "11420554442515240177"
             }
           },
           "parameters": {
@@ -1953,7 +2052,7 @@
                 "amount": "[parameters('budgetAmountUsd')]",
                 "timeGrain": "Monthly",
                 "timePeriod": {
-                  "startDate": "2026-01-01"
+                  "startDate": "2026-03-01"
                 },
                 "notifications": {
                   "alertAt80Percent": {
@@ -1995,6 +2094,147 @@
           }
         }
       }
+    },
+    "functionApp": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "function-app",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "name": {
+            "value": "[format('{0}-purge-func', variables('prefix'))]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "storageAccountName": {
+            "value": "[variables('storageName')]"
+          },
+          "appInsightsName": {
+            "value": "[variables('appInsightsName')]"
+          },
+          "mongoDbConnectionString": {
+            "value": "[reference('cosmosDb').outputs.connectionString.value]"
+          },
+          "mongoDbDatabaseName": {
+            "value": "kayon"
+          },
+          "pendingUserMaxAgeHours": {
+            "value": 24
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.41.2.15936",
+              "templateHash": "2894640887106921111"
+            }
+          },
+          "parameters": {
+            "name": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string",
+              "defaultValue": "[resourceGroup().location]"
+            },
+            "storageAccountName": {
+              "type": "string"
+            },
+            "appInsightsName": {
+              "type": "string"
+            },
+            "mongoDbConnectionString": {
+              "type": "string"
+            },
+            "mongoDbDatabaseName": {
+              "type": "string"
+            },
+            "pendingUserMaxAgeHours": {
+              "type": "int",
+              "defaultValue": 24
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Web/serverfarms",
+              "apiVersion": "2022-09-01",
+              "name": "[format('{0}-plan', parameters('name'))]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Y1",
+                "tier": "Dynamic"
+              },
+              "kind": "functionapp"
+            },
+            {
+              "type": "Microsoft.Web/sites",
+              "apiVersion": "2022-09-01",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "kind": "functionapp",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', format('{0}-plan', parameters('name')))]",
+                "siteConfig": {
+                  "appSettings": [
+                    {
+                      "name": "AzureWebJobsStorage",
+                      "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2022-09-01').primaryEndpoints.blob]"
+                    },
+                    {
+                      "name": "FUNCTIONS_WORKER_RUNTIME",
+                      "value": "dotnet"
+                    },
+                    {
+                      "name": "MongoDb__ConnectionString",
+                      "value": "[parameters('mongoDbConnectionString')]"
+                    },
+                    {
+                      "name": "MongoDb__DatabaseName",
+                      "value": "[parameters('mongoDbDatabaseName')]"
+                    },
+                    {
+                      "name": "PendingUser__MaxAgeHours",
+                      "value": "[string(parameters('pendingUserMaxAgeHours'))]"
+                    },
+                    {
+                      "name": "APPINSIGHTS_INSTRUMENTATIONKEY",
+                      "value": "[reference(resourceId('Microsoft.Insights/components', parameters('appInsightsName')), '2020-02-02').InstrumentationKey]"
+                    }
+                  ]
+                },
+                "httpsOnly": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Web/serverfarms', format('{0}-plan', parameters('name')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "functionAppName": {
+              "type": "string",
+              "value": "[parameters('name')]"
+            },
+            "functionAppPrincipalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Web/sites', parameters('name')), '2022-09-01', 'full').identity.principalId]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "cosmosDb"
+      ]
     }
   },
   "outputs": {
@@ -2022,13 +2262,13 @@
       "type": "string",
       "value": "[reference('staticWebApps').outputs.websiteName.value]"
     },
-    "backofficeSwaName": {
-      "type": "string",
-      "value": "[reference('staticWebApps').outputs.backofficeName.value]"
-    },
     "mobileWebSwaName": {
       "type": "string",
       "value": "[reference('staticWebApps').outputs.mobileWebName.value]"
+    },
+    "kayonBackofficeSwaName": {
+      "type": "string",
+      "value": "[reference('staticWebApps').outputs.backofficeName.value]"
     },
     "appInsightsConnectionString": {
       "type": "string",
@@ -2038,13 +2278,13 @@
       "type": "string",
       "value": "[reference('monitoring').outputs.appInsightsInstrumentationKey.value]"
     },
-    "serviceBusNamespace": {
-      "type": "string",
-      "value": "[reference('serviceBus').outputs.namespaceName.value]"
-    },
     "cosmosDbHost": {
       "type": "string",
       "value": "[reference('cosmosDb').outputs.host.value]"
+    },
+    "mongoDbConnectionString": {
+      "type": "string",
+      "value": "[reference('cosmosDb').outputs.connectionString.value]"
     },
     "keyVaultUri": {
       "type": "string",
