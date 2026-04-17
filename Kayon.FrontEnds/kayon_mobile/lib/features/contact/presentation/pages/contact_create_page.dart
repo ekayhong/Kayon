@@ -7,7 +7,7 @@ import '../../../agency/presentation/providers/agency_context_provider.dart';
 import '../../../property/presentation/providers/property_providers.dart';
 import '../../../../shared/widgets/phone_input_field.dart';
 import '../../../../shared/widgets/agency_warning_widget.dart';
-import '../../../../shared/widgets/contact_reference_badge.dart';
+import '../../../../shared/widgets/creation_reference_badge.dart';
 import '../../../../shared/widgets/step_controls_widget.dart';
 import '../widgets/horizontal_chips_with_indicators.dart';
 
@@ -241,10 +241,17 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : ContactReferenceBadge(
+                    : CreationReferenceBadge(
                         reference:
                             _reservedContactCode ?? 'Référence à générer',
-                        compact: true,
+                        label: 'Contact',
+                        icon: Icons.badge_outlined,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor,
+                        borderColor: Theme.of(
+                          context,
+                        ).appBarTheme.foregroundColor?.withValues(alpha: 0.18),
                       ),
               ),
           ],

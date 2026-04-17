@@ -11,6 +11,7 @@ import '../../../contact/presentation/providers/contact_providers.dart';
 import '../../../contact/domain/entities/contact.dart';
 import '../../../user/presentation/providers/profile_providers.dart';
 import '../../../../shared/widgets/agency_warning_widget.dart';
+import '../../../../shared/widgets/creation_reference_badge.dart';
 import 'transaction_create_components.dart';
 
 enum _DealContactTarget { all, buyer, tenant, owner }
@@ -79,10 +80,12 @@ class _TransactionCreateDrawerState
   List<Map<String, dynamic>> _contactResults = const [];
   _DealContactTarget _contactTarget = _DealContactTarget.all;
   _DealPrimaryContactRole _primaryContactRole = _DealPrimaryContactRole.buyer;
+  late final String _draftDealReference;
 
   @override
   void initState() {
     super.initState();
+    _draftDealReference = 'TX-${DateTime.now().millisecondsSinceEpoch}';
 
     final initialContactId = (widget.initialContactId ?? '').trim();
     if (initialContactId.isNotEmpty) {
@@ -345,7 +348,25 @@ class _TransactionCreateDrawerState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nouveau Deal'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Nouveau Deal'),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: CreationReferenceBadge(
+                reference: _draftDealReference,
+                label: 'Deal',
+                icon: Icons.handshake_outlined,
+                foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+                borderColor: Theme.of(
+                  context,
+                ).appBarTheme.foregroundColor?.withValues(alpha: 0.18),
+              ),
+            ),
+          ],
+        ),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
@@ -1186,6 +1207,7 @@ class _TransactionCreateDrawerState
         dateActePrevue: dateActePrevue,
         notes: notes,
         now: DateTime.now(),
+        preferredReference: _draftDealReference,
         loadPropertyContext: (propertyId) async {
           try {
             final selectedProperty = await ref.read(
