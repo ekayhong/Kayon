@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 /// Affiche des boutons compacts pour Modifier et Archiver
 /// Compatible Web et Mobile avec design responsive
 class ActionsColumnWidget extends StatelessWidget {
+  final Widget? leadingWidget;
   final VoidCallback? onSocial;
   final VoidCallback? onEdit;
   final VoidCallback? onArchive;
@@ -12,6 +13,7 @@ class ActionsColumnWidget extends StatelessWidget {
 
   const ActionsColumnWidget({
     super.key,
+    this.leadingWidget,
     this.onSocial,
     this.onEdit,
     this.onArchive,
@@ -25,7 +27,10 @@ class ActionsColumnWidget extends StatelessWidget {
     final effectiveIconColor = iconColor ?? scheme.primary;
 
     // Si aucun callback n'est fourni, retourner un widget vide
-    if (onSocial == null && onEdit == null && onArchive == null) {
+    if (leadingWidget == null &&
+        onSocial == null &&
+        onEdit == null &&
+        onArchive == null) {
       return const SizedBox.shrink();
     }
 
@@ -35,6 +40,8 @@ class ActionsColumnWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (leadingWidget != null) leadingWidget!,
+          if (leadingWidget != null && onEdit != null) const SizedBox(width: 4),
           if (onEdit != null)
             IconButton(
               icon: const Icon(Icons.edit_outlined, size: 18),
@@ -78,6 +85,11 @@ class ActionsColumnWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (leadingWidget != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: leadingWidget!,
+            ),
           if (onEdit != null)
             SizedBox(
               height: 28,
@@ -144,6 +156,7 @@ class ActionsColumnWidget extends StatelessWidget {
 /// Permet une utilisation homogène dans tous les DataSource
 class ActionsColumnBuilder {
   static Widget buildCell({
+    Widget? leadingWidget,
     VoidCallback? onSocial,
     VoidCallback? onEdit,
     VoidCallback? onArchive,
@@ -154,6 +167,7 @@ class ActionsColumnBuilder {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: ActionsColumnWidget(
+        leadingWidget: leadingWidget,
         onSocial: onSocial,
         onEdit: onEdit,
         onArchive: onArchive,

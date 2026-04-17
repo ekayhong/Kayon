@@ -99,7 +99,6 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
       'reference': true,
       'transactionType': false,
       'status': true,
-      'potentialProspectsCount': true,
       'type': true,
       'price': true,
       'city': true,
@@ -132,12 +131,6 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
         true,
       ),
       'status': ColumnMetadata('Statut', 110, Alignment.centerLeft, true),
-      'potentialProspectsCount': ColumnMetadata(
-        'Prospects',
-        110,
-        Alignment.centerRight,
-        false,
-      ),
       'transactionType': ColumnMetadata(
         'Transaction',
         110,
@@ -171,14 +164,13 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
         Alignment.centerLeft,
         false,
       ),
-      'actions': ColumnMetadata('Actions', 132, Alignment.center, false),
+      'actions': ColumnMetadata('Actions', 176, Alignment.center, false),
     };
 
     _columnOrder = [
       'reference',
       'transactionType',
       'status',
-      'potentialProspectsCount',
       'type',
       'price',
       'city',
@@ -475,7 +467,7 @@ class _PropertyDataTableViewState extends ConsumerState<PropertyDataTableView>
           Alignment.centerLeft,
           false,
         ),
-        'actions': ColumnMetadata('Actions', 132, Alignment.center, false),
+        'actions': ColumnMetadata('Actions', 176, Alignment.center, false),
       };
 
       _columnOrder = [
