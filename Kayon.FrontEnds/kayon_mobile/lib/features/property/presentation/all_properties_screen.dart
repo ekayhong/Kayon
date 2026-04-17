@@ -803,8 +803,20 @@ class _AllPropertiesScreenState extends ConsumerState<AllPropertiesScreen> {
 
       final prospects = items
           .whereType<Map<String, dynamic>>()
-          .map(ContactModel.fromJson)
-          .map((model) => model.toEntity())
+          .map((item) {
+            final contactJson = item['contact'] as Map<String, dynamic>?;
+            if (contactJson == null) {
+              return null;
+            }
+
+            final contact = ContactModel.fromJson(contactJson).toEntity();
+            final isStrictMatch = item['isStrictMatch'] == true;
+            return _PotentialProspectListItem(
+              contact: contact,
+              isStrictMatch: isStrictMatch,
+            );
+          })
+          .whereType<_PotentialProspectListItem>()
           .toList();
 
       if (!context.mounted) {
@@ -871,32 +883,134 @@ class _PotentialProspectsListPage extends ConsumerWidget {
   });
 
   final String propertyReference;
-  final List<Contact> prospects;
+  final List<_PotentialProspectListItem> prospects;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return _PotentialProspectsFilterView(
+      propertyReference: propertyReference,
+      prospects: prospects,
+    );
+  }
+}
+
+enum _PotentialProspectFilter { all, strict, nonStrict }
+
+class _PotentialProspectsFilterView extends StatefulWidget {
+  const _PotentialProspectsFilterView({
+    required this.propertyReference,
+    required this.prospects,
+  });
+
+  final String propertyReference;
+  final List<_PotentialProspectListItem> prospects;
+
+  @override
+  State<_PotentialProspectsFilterView> createState() =>
+      _PotentialProspectsFilterViewState();
+}
+
+class _PotentialProspectsFilterViewState
+    extends State<_PotentialProspectsFilterView> {
+  _PotentialProspectFilter _activeFilter = _PotentialProspectFilter.all;
+
+  List<_PotentialProspectListItem> get _filteredProspects {
+    switch (_activeFilter) {
+      case _PotentialProspectFilter.strict:
+        return widget.prospects.where((item) => item.isStrictMatch).toList();
+      case _PotentialProspectFilter.nonStrict:
+        return widget.prospects.where((item) => !item.isStrictMatch).toList();
+      case _PotentialProspectFilter.all:
+        return widget.prospects;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strictCount = widget.prospects
+        .where((item) => item.isStrictMatch)
+        .length;
+    final nonStrictCount = widget.prospects.length - strictCount;
+    final filteredContacts = _filteredProspects
+        .map((item) => item.contact)
+        .toList();
+
     return Scaffold(
-      appBar: AppBar(title: Text('Prospects potentiels - $propertyReference')),
-      body: prospects.isEmpty
+      appBar: AppBar(
+        title: Text('Prospects potentiels - ${widget.propertyReference}'),
+      ),
+      body: widget.prospects.isEmpty
           ? const Center(child: Text('Aucun prospect potentiel pour ce bien.'))
-          : ContactDataTableView(
-              contacts: prospects,
-              totalCount: prospects.length,
-              onContactTap: (contact) {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ContactEditPage(contact: contact),
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                );
-              },
-              onEdit: (contact) {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ContactEditPage(contact: contact),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text('Tous (${widget.prospects.length})'),
+                        selected: _activeFilter == _PotentialProspectFilter.all,
+                        onSelected: (_) => setState(
+                          () => _activeFilter = _PotentialProspectFilter.all,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: Text('Stricts ($strictCount)'),
+                        selected:
+                            _activeFilter == _PotentialProspectFilter.strict,
+                        onSelected: (_) => setState(
+                          () => _activeFilter = _PotentialProspectFilter.strict,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: Text('Non stricts ($nonStrictCount)'),
+                        selected:
+                            _activeFilter == _PotentialProspectFilter.nonStrict,
+                        onSelected: (_) => setState(
+                          () => _activeFilter =
+                              _PotentialProspectFilter.nonStrict,
+                        ),
+                      ),
+                    ],
                   ),
-                );
-              },
+                ),
+                Expanded(
+                  child: ContactDataTableView(
+                    contacts: filteredContacts,
+                    totalCount: filteredContacts.length,
+                    onContactTap: (contact) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ContactEditPage(contact: contact),
+                        ),
+                      );
+                    },
+                    onEdit: (contact) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ContactEditPage(contact: contact),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
     );
   }
+}
+
+class _PotentialProspectListItem {
+  const _PotentialProspectListItem({
+    required this.contact,
+    required this.isStrictMatch,
+  });
+
+  final Contact contact;
+  final bool isStrictMatch;
 }

@@ -69,17 +69,17 @@ public class PropertyService : IPropertyService
         return property;
     }
 
-    public async Task<IReadOnlyList<Contact>> GetPotentialProspectsAsync(string propertyId)
+    public async Task<IReadOnlyList<PotentialProspectMatch>> GetPotentialProspectsAsync(string propertyId)
     {
         if (!ObjectId.TryParse(propertyId, out _))
         {
-            return Array.Empty<Contact>();
+            return Array.Empty<PotentialProspectMatch>();
         }
 
         var property = await _properties.Find(p => p.Id == propertyId).FirstOrDefaultAsync();
         if (property is null || !ObjectId.TryParse(property.AgencyId, out var agencyObjectId))
         {
-            return Array.Empty<Contact>();
+            return Array.Empty<PotentialProspectMatch>();
         }
 
         var contactFilter = Builders<Contact>.Filter.And(
@@ -94,10 +94,23 @@ public class PropertyService : IPropertyService
 
         var contacts = await _contacts.Find(contactFilter).ToListAsync();
         var potentialProspects = contacts
-            .Where(contact => PropertyMatchingService.Evaluate(property, contact).IsMatch)
-            .OrderByDescending(contact => contact.HeatScore ?? 0)
-            .ThenBy(contact => contact.LastName)
-            .ThenBy(contact => contact.FirstName)
+            .Select(contact =>
+            {
+                var matchResult = PropertyMatchingService.Evaluate(property, contact);
+                return new { Contact = contact, Match = matchResult };
+            })
+            .Where(x => x.Match.IsMatch)
+            .OrderByDescending(x => x.Contact.HeatScore ?? 0)
+            .ThenByDescending(x => x.Match.IsStrictMatch)
+            .ThenBy(x => x.Contact.LastName)
+            .ThenBy(x => x.Contact.FirstName)
+            .Select(x => new PotentialProspectMatch
+            {
+                Contact = x.Contact,
+                IsStrictMatch = x.Match.IsStrictMatch,
+                Score = x.Match.Score,
+                Warnings = x.Match.Warnings
+            })
             .ToList();
 
         return potentialProspects;

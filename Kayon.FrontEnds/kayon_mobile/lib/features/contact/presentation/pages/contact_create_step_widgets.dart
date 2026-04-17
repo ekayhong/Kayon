@@ -62,6 +62,28 @@ class StepProfile extends StatelessWidget {
 
   BuyerProfile _copyBuyerProfile({
     List<String>? transactionTypesWanted,
+    bool? strictTransactionType,
+    bool? strictPropertyType,
+    bool? strictBudget,
+    bool? strictSurface,
+    bool? strictRooms,
+    bool? strictBedrooms,
+    bool? strictFeatures,
+    bool? strictGeoLocation,
+    bool? strictBudgetMin,
+    bool? strictBudgetMax,
+    bool? strictPreferredNeighborhoods,
+    bool? strictPreferredCities,
+    bool? strictPreferredPostalCodes,
+    bool? strictMinRooms,
+    bool? strictMaxRooms,
+    bool? strictMinBedrooms,
+    bool? strictMaxBedrooms,
+    bool? strictMinLivingArea,
+    bool? strictMaxLivingArea,
+    bool? strictParkingRequired,
+    bool? strictTerraceRequired,
+    bool? strictGardenRequired,
     double? budgetMin,
     double? budgetMax,
     String? financingStatus,
@@ -85,6 +107,45 @@ class StepProfile extends StatelessWidget {
     return BuyerProfile(
       transactionTypesWanted:
           transactionTypesWanted ?? current?.transactionTypesWanted ?? const [],
+      strictTransactionType:
+          strictTransactionType ?? current?.strictTransactionType ?? false,
+      strictPropertyType:
+          strictPropertyType ?? current?.strictPropertyType ?? false,
+      strictBudget: strictBudget ?? current?.strictBudget ?? false,
+      strictSurface: strictSurface ?? current?.strictSurface ?? false,
+      strictRooms: strictRooms ?? current?.strictRooms ?? false,
+      strictBedrooms: strictBedrooms ?? current?.strictBedrooms ?? false,
+      strictFeatures: strictFeatures ?? current?.strictFeatures ?? false,
+      strictGeoLocation:
+          strictGeoLocation ?? current?.strictGeoLocation ?? true,
+      strictBudgetMin: strictBudgetMin ?? current?.strictBudgetMin ?? false,
+      strictBudgetMax: strictBudgetMax ?? current?.strictBudgetMax ?? false,
+      strictPreferredNeighborhoods:
+          strictPreferredNeighborhoods ??
+          current?.strictPreferredNeighborhoods ??
+          true,
+      strictPreferredCities:
+          strictPreferredCities ?? current?.strictPreferredCities ?? true,
+      strictPreferredPostalCodes:
+          strictPreferredPostalCodes ??
+          current?.strictPreferredPostalCodes ??
+          true,
+      strictMinRooms: strictMinRooms ?? current?.strictMinRooms ?? false,
+      strictMaxRooms: strictMaxRooms ?? current?.strictMaxRooms ?? false,
+      strictMinBedrooms:
+          strictMinBedrooms ?? current?.strictMinBedrooms ?? false,
+      strictMaxBedrooms:
+          strictMaxBedrooms ?? current?.strictMaxBedrooms ?? false,
+      strictMinLivingArea:
+          strictMinLivingArea ?? current?.strictMinLivingArea ?? false,
+      strictMaxLivingArea:
+          strictMaxLivingArea ?? current?.strictMaxLivingArea ?? false,
+      strictParkingRequired:
+          strictParkingRequired ?? current?.strictParkingRequired ?? false,
+      strictTerraceRequired:
+          strictTerraceRequired ?? current?.strictTerraceRequired ?? false,
+      strictGardenRequired:
+          strictGardenRequired ?? current?.strictGardenRequired ?? false,
       budgetMin: budgetMin ?? current?.budgetMin,
       budgetMax: budgetMax ?? current?.budgetMax,
       financingStatus: financingStatus ?? current?.financingStatus,
@@ -125,6 +186,73 @@ class StepProfile extends StatelessWidget {
               'Profil Acheteur',
               style: Theme.of(context).textTheme.titleMedium,
             ),
+            const SizedBox(height: 8),
+            Text(
+              'Mode strict par critere',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Geolocalisation stricte'),
+              value: buyerProfile?.strictGeoLocation ?? true,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictGeoLocation: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Transaction stricte'),
+              value: buyerProfile?.strictTransactionType ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictTransactionType: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Type de bien strict'),
+              value: buyerProfile?.strictPropertyType ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictPropertyType: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Budget strict'),
+              value: buyerProfile?.strictBudget ?? false,
+              onChanged: (value) =>
+                  onBuyerProfileChanged(_copyBuyerProfile(strictBudget: value)),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Surface stricte'),
+              value: buyerProfile?.strictSurface ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictSurface: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Pieces strictes'),
+              value: buyerProfile?.strictRooms ?? false,
+              onChanged: (value) =>
+                  onBuyerProfileChanged(_copyBuyerProfile(strictRooms: value)),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Chambres strictes'),
+              value: buyerProfile?.strictBedrooms ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictBedrooms: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Equipements stricts'),
+              value: buyerProfile?.strictFeatures ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictFeatures: value),
+              ),
+            ),
             const SizedBox(height: 12),
             TextFormField(
               initialValue: _joinCsv(buyerProfile?.transactionTypesWanted),
@@ -152,6 +280,14 @@ class StepProfile extends StatelessWidget {
                 _copyBuyerProfile(budgetMin: _parseNumber(val)),
               ),
             ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Budget min strict'),
+              value: buyerProfile?.strictBudgetMin ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictBudgetMin: value),
+              ),
+            ),
             const SizedBox(height: 12),
             TextFormField(
               initialValue: _formatNumber(buyerProfile?.budgetMax),
@@ -166,6 +302,14 @@ class StepProfile extends StatelessWidget {
               ],
               onChanged: (val) => onBuyerProfileChanged(
                 _copyBuyerProfile(budgetMax: _parseNumber(val)),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Budget max strict'),
+              value: buyerProfile?.strictBudgetMax ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictBudgetMax: value),
               ),
             ),
             const SizedBox(height: 12),
@@ -207,12 +351,28 @@ class StepProfile extends StatelessWidget {
                 _copyBuyerProfile(preferredNeighborhoods: _parseCsv(val)),
               ),
             ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Quartiers stricts'),
+              value: buyerProfile?.strictPreferredNeighborhoods ?? true,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictPreferredNeighborhoods: value),
+              ),
+            ),
             const SizedBox(height: 12),
             TextFormField(
               initialValue: _joinCsv(buyerProfile?.preferredCities),
               decoration: const InputDecoration(labelText: 'Villes préférées'),
               onChanged: (val) => onBuyerProfileChanged(
                 _copyBuyerProfile(preferredCities: _parseCsv(val)),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Villes strictes'),
+              value: buyerProfile?.strictPreferredCities ?? true,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictPreferredCities: value),
               ),
             ),
             const SizedBox(height: 12),
@@ -223,6 +383,14 @@ class StepProfile extends StatelessWidget {
               ),
               onChanged: (val) => onBuyerProfileChanged(
                 _copyBuyerProfile(preferredPostalCodes: _parseCsv(val)),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Codes postaux stricts'),
+              value: buyerProfile?.strictPreferredPostalCodes ?? true,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictPreferredPostalCodes: value),
               ),
             ),
             const SizedBox(height: 12),
@@ -261,6 +429,31 @@ class StepProfile extends StatelessWidget {
                 ),
               ],
             ),
+            Row(
+              children: [
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Pièces min strict'),
+                    value: buyerProfile?.strictMinRooms ?? false,
+                    onChanged: (value) => onBuyerProfileChanged(
+                      _copyBuyerProfile(strictMinRooms: value),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Pièces max strict'),
+                    value: buyerProfile?.strictMaxRooms ?? false,
+                    onChanged: (value) => onBuyerProfileChanged(
+                      _copyBuyerProfile(strictMaxRooms: value),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -286,6 +479,31 @@ class StepProfile extends StatelessWidget {
                     keyboardType: TextInputType.number,
                     onChanged: (val) => onBuyerProfileChanged(
                       _copyBuyerProfile(maxBedrooms: _parseInt(val)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Chambres min strict'),
+                    value: buyerProfile?.strictMinBedrooms ?? false,
+                    onChanged: (value) => onBuyerProfileChanged(
+                      _copyBuyerProfile(strictMinBedrooms: value),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Chambres max strict'),
+                    value: buyerProfile?.strictMaxBedrooms ?? false,
+                    onChanged: (value) => onBuyerProfileChanged(
+                      _copyBuyerProfile(strictMaxBedrooms: value),
                     ),
                   ),
                 ),
@@ -323,6 +541,31 @@ class StepProfile extends StatelessWidget {
                 ),
               ],
             ),
+            Row(
+              children: [
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Surface min stricte'),
+                    value: buyerProfile?.strictMinLivingArea ?? false,
+                    onChanged: (value) => onBuyerProfileChanged(
+                      _copyBuyerProfile(strictMinLivingArea: value),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Surface max stricte'),
+                    value: buyerProfile?.strictMaxLivingArea ?? false,
+                    onChanged: (value) => onBuyerProfileChanged(
+                      _copyBuyerProfile(strictMaxLivingArea: value),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
@@ -330,6 +573,14 @@ class StepProfile extends StatelessWidget {
               value: buyerProfile?.parkingRequired ?? false,
               onChanged: (value) => onBuyerProfileChanged(
                 _copyBuyerProfile(parkingRequired: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Parking strict'),
+              value: buyerProfile?.strictParkingRequired ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictParkingRequired: value),
               ),
             ),
             SwitchListTile.adaptive(
@@ -342,10 +593,26 @@ class StepProfile extends StatelessWidget {
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
+              title: const Text('Terrasse stricte'),
+              value: buyerProfile?.strictTerraceRequired ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictTerraceRequired: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
               title: const Text('Jardin requis'),
               value: buyerProfile?.gardenRequired ?? false,
               onChanged: (value) => onBuyerProfileChanged(
                 _copyBuyerProfile(gardenRequired: value),
+              ),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Jardin strict'),
+              value: buyerProfile?.strictGardenRequired ?? false,
+              onChanged: (value) => onBuyerProfileChanged(
+                _copyBuyerProfile(strictGardenRequired: value),
               ),
             ),
             const SizedBox(height: 16),

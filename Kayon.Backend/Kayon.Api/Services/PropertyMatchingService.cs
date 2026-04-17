@@ -5,7 +5,8 @@ namespace Kayon.Api.Services;
 public sealed record PropertyMatchResult(
     bool IsMatch,
     double Score,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    bool IsStrictMatch);
 
 public static class PropertyMatchingService
 {
@@ -20,19 +21,19 @@ public static class PropertyMatchingService
     {
         if (property is null)
         {
-            return new PropertyMatchResult(false, 0, ["Bien invalide"]);
+            return new PropertyMatchResult(false, 0, ["Bien invalide"], false);
         }
 
         if (contact is null)
         {
-            return new PropertyMatchResult(false, 0, ["Contact invalide"]);
+            return new PropertyMatchResult(false, 0, ["Contact invalide"], false);
         }
 
         var warnings = new List<string>();
 
         if (!IsRoleCompatible(property.TransactionType, contact, warnings))
         {
-            return new PropertyMatchResult(false, 0, warnings);
+            return new PropertyMatchResult(false, 0, warnings, false);
         }
 
         var matchedWeight = 20d;
@@ -41,7 +42,7 @@ public static class PropertyMatchingService
         if (contact.BuyerProfile is null)
         {
             warnings.Add("Le contact n'a pas de critères de recherche acheteur");
-            return new PropertyMatchResult(false, 0d, warnings);
+            return new PropertyMatchResult(false, 0d, warnings, false);
         }
 
         var buyerProfile = contact.BuyerProfile;
@@ -81,7 +82,198 @@ public static class PropertyMatchingService
             ? 100d
             : Math.Round((matchedWeight / totalWeight) * 100d, 1, MidpointRounding.AwayFromZero);
 
-        return new PropertyMatchResult(score >= MatchThreshold, score, warnings);
+        var isFlexibleMatch = score >= MatchThreshold;
+        var isStrictCriteriaMatch = IsStrictCriteriaMatch(property, buyerProfile, warnings);
+        var isStrictMatch = isFlexibleMatch && isStrictCriteriaMatch;
+
+        return new PropertyMatchResult(isFlexibleMatch, score, warnings, isStrictMatch);
+    }
+
+    private static bool IsStrictCriteriaMatch(Property property, BuyerProfile profile, List<string> warnings)
+    {
+        var strictTransactionType = profile.StrictTransactionType;
+        var strictPropertyType = profile.StrictPropertyType;
+        var strictBudgetMin = profile.StrictBudget || profile.StrictBudgetMin;
+        var strictBudgetMax = profile.StrictBudget || profile.StrictBudgetMax;
+        var strictPreferredNeighborhoods = profile.StrictGeoLocation || profile.StrictPreferredNeighborhoods;
+        var strictPreferredCities = profile.StrictGeoLocation || profile.StrictPreferredCities;
+        var strictPreferredPostalCodes = profile.StrictGeoLocation || profile.StrictPreferredPostalCodes;
+        var strictMinRooms = profile.StrictRooms || profile.StrictMinRooms;
+        var strictMaxRooms = profile.StrictRooms || profile.StrictMaxRooms;
+        var strictMinBedrooms = profile.StrictBedrooms || profile.StrictMinBedrooms;
+        var strictMaxBedrooms = profile.StrictBedrooms || profile.StrictMaxBedrooms;
+        var strictMinLivingArea = profile.StrictSurface || profile.StrictMinLivingArea;
+        var strictMaxLivingArea = profile.StrictSurface || profile.StrictMaxLivingArea;
+        var strictParkingRequired = profile.StrictFeatures || profile.StrictParkingRequired;
+        var strictTerraceRequired = profile.StrictFeatures || profile.StrictTerraceRequired;
+        var strictGardenRequired = profile.StrictFeatures || profile.StrictGardenRequired;
+
+        if (strictTransactionType && profile.TransactionTypesWanted.Count > 0)
+        {
+            if (!profile.TransactionTypesWanted.Contains(property.TransactionType))
+            {
+                warnings.Add("[Strict] Type de transaction incompatible");
+                return false;
+            }
+        }
+
+        if (strictPropertyType && profile.PropertyTypesWanted.Count > 0)
+        {
+            var normalizedPropertyType = property.PropertyType.ToString();
+            var isPropertyTypeMatch = profile.PropertyTypesWanted.Any(type =>
+                string.Equals(type?.Trim(), normalizedPropertyType, StringComparison.OrdinalIgnoreCase));
+            if (!isPropertyTypeMatch)
+            {
+                warnings.Add("[Strict] Type de bien incompatible");
+                return false;
+            }
+        }
+
+        var locationTokens = BuildLocationTokens(property);
+
+        if (strictPreferredCities && profile.PreferredCities.Count > 0)
+        {
+            var cityMatch = profile.PreferredCities
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(NormalizeText)
+                .Any(city => locationTokens.Contains(city, StringComparer.OrdinalIgnoreCase));
+            if (!cityMatch)
+            {
+                warnings.Add("[Strict] Ville incompatible");
+                return false;
+            }
+        }
+
+        if (strictPreferredPostalCodes && profile.PreferredPostalCodes.Count > 0)
+        {
+            var postalMatch = profile.PreferredPostalCodes
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(NormalizeText)
+                .Any(postal => locationTokens.Contains(postal, StringComparer.OrdinalIgnoreCase));
+            if (!postalMatch)
+            {
+                warnings.Add("[Strict] Code postal incompatible");
+                return false;
+            }
+        }
+
+        if (strictPreferredNeighborhoods && profile.PreferredNeighborhoods.Count > 0)
+        {
+            var neighborhoodMatch = profile.PreferredNeighborhoods
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(NormalizeText)
+                .Any(neighborhood => locationTokens.Contains(neighborhood, StringComparer.OrdinalIgnoreCase));
+            if (!neighborhoodMatch)
+            {
+                warnings.Add("[Strict] Quartier incompatible");
+                return false;
+            }
+        }
+
+        if (strictBudgetMin && profile.BudgetMin.HasValue)
+        {
+            var price = ResolvePropertyPrice(property);
+            if (!price.HasValue || (double)price.Value < profile.BudgetMin.Value)
+            {
+                warnings.Add("[Strict] Budget min incompatible");
+                return false;
+            }
+        }
+
+        if (strictBudgetMax && profile.BudgetMax.HasValue)
+        {
+            var price = ResolvePropertyPrice(property);
+            if (!price.HasValue || (double)price.Value > profile.BudgetMax.Value)
+            {
+                warnings.Add("[Strict] Budget max incompatible");
+                return false;
+            }
+        }
+
+        if (strictMinLivingArea && profile.MinLivingArea.HasValue)
+        {
+            var surface = ResolvePropertySurface(property);
+            if (!surface.HasValue || surface.Value < profile.MinLivingArea.Value)
+            {
+                warnings.Add("[Strict] Surface min incompatible");
+                return false;
+            }
+        }
+
+        if (strictMaxLivingArea && profile.MaxLivingArea.HasValue)
+        {
+            var surface = ResolvePropertySurface(property);
+            if (!surface.HasValue || surface.Value > profile.MaxLivingArea.Value)
+            {
+                warnings.Add("[Strict] Surface max incompatible");
+                return false;
+            }
+        }
+
+        if (strictMinRooms && profile.MinRooms.HasValue)
+        {
+            if (!property.RoomsCount.HasValue || property.RoomsCount.Value < profile.MinRooms.Value)
+            {
+                warnings.Add("[Strict] Pieces min incompatibles");
+                return false;
+            }
+        }
+
+        if (strictMaxRooms && profile.MaxRooms.HasValue)
+        {
+            if (!property.RoomsCount.HasValue || property.RoomsCount.Value > profile.MaxRooms.Value)
+            {
+                warnings.Add("[Strict] Pieces max incompatibles");
+                return false;
+            }
+        }
+
+        if (strictMinBedrooms && profile.MinBedrooms.HasValue)
+        {
+            if (!property.BedroomsCount.HasValue || property.BedroomsCount.Value < profile.MinBedrooms.Value)
+            {
+                warnings.Add("[Strict] Chambres min incompatibles");
+                return false;
+            }
+        }
+
+        if (strictMaxBedrooms && profile.MaxBedrooms.HasValue)
+        {
+            if (!property.BedroomsCount.HasValue || property.BedroomsCount.Value > profile.MaxBedrooms.Value)
+            {
+                warnings.Add("[Strict] Chambres max incompatibles");
+                return false;
+            }
+        }
+
+        if (strictParkingRequired && profile.ParkingRequired == true)
+        {
+            if (!HasParking(property))
+            {
+                warnings.Add("[Strict] Parking requis non disponible");
+                return false;
+            }
+        }
+
+        if (strictTerraceRequired && profile.TerraceRequired == true)
+        {
+            if (!HasTerrace(property))
+            {
+                warnings.Add("[Strict] Terrasse requise non disponible");
+                return false;
+            }
+        }
+
+        if (strictGardenRequired && profile.GardenRequired == true)
+        {
+            if (!HasGarden(property))
+            {
+                warnings.Add("[Strict] Jardin requis non disponible");
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsRoleCompatible(TransactionType transactionType, Contact contact, List<string> warnings)
