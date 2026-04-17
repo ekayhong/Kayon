@@ -13,7 +13,9 @@
 
 # Config files with secrets — use env vars in CI/CD
 # Les vraies valeurs sont injectées via env vars (Container Apps / Key Vault)
+appsettings.Development.json
 appsettings.Docker.json
+appsettings.Production.json
 
 # Fichiers .env locaux avec vraies valeurs
 .env.local
