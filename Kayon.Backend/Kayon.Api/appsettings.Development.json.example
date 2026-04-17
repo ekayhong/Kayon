@@ -1,0 +1,40 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.Hosting.Lifetime": "Information",
+      "Kayon.Api.Services": "Debug",
+      "AspNetCoreRateLimit": "Debug"
+    }
+  },
+  "FirebaseSettings": {
+    "ProjectId": "REPLACE_ME_PROJECT_ID",
+    "ServiceAccountJson": "{}"
+  },
+  "StorageSettings": {
+    "Provider": "Local",
+    "LocalRootPath": "uploads",
+    "PublicBaseUrl": "http://localhost:8080/uploads"
+  },
+  "FrontendBaseUrl": "http://localhost:8085",
+  "Altcha": {
+    "HmacKey": "REPLACE_ME_DEV_HMAC_KEY_MIN_32_CHARS_LONG",
+    "MaxNumber": 5000
+  },
+  "Smtp": {
+    "Host": "ssl0.ovh.net",
+    "Port": 587,
+    "User": "REPLACE_ME_SMTP_USER",
+    "Pass": "REPLACE_ME_SMTP_PASSWORD",
+    "From": "subscription@kayon.fr"
+  },
+  "JwtSettings": {
+    "SecretKey": "REPLACE_ME_JWT_SECRET_MIN_32_CHARS",
+    "Issuer": "Kayon.Api",
+    "Audience": "Kayon.Mobile"
+  },
+  "ApplicationInsights": {
+    "ConnectionString": "REPLACE_ME_WITH_DEV_CONNECTION_STRING"
+  }
+}
