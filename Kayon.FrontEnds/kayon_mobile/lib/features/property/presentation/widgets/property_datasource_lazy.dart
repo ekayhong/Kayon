@@ -383,14 +383,14 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
     return Tooltip(
       message: 'Prospects potentiels: $count',
       child: Container(
-        width: 34,
-        height: 34,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(
           color: colorScheme.tertiaryContainer.withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Stack(
-          clipBehavior: Clip.none,
+          clipBehavior: Clip.hardEdge,
           children: [
             Center(
               child: Icon(
@@ -400,11 +400,11 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
               ),
             ),
             Positioned(
-              top: -4,
-              right: -6,
+              top: 2,
+              right: 2,
               child: Container(
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                 decoration: BoxDecoration(
                   color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(999),
@@ -414,7 +414,7 @@ class PropertyLazyLoadingDataSource extends DataGridSource {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: colorScheme.onPrimary,
-                    fontSize: 10,
+                    fontSize: 9,
                     fontWeight: FontWeight.w700,
                     height: 1,
                   ),
