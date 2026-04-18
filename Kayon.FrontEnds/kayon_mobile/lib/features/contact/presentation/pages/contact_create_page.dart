@@ -8,7 +8,7 @@ import '../../../property/presentation/providers/property_providers.dart';
 import '../../../../shared/widgets/phone_input_field.dart';
 import '../../../../shared/widgets/agency_warning_widget.dart';
 import '../../../../shared/widgets/creation_reference_badge.dart';
-import '../../../../shared/widgets/step_controls_widget.dart';
+import '../../../../shared/widgets/form_widgets/form_widgets.dart';
 import '../widgets/horizontal_chips_with_indicators.dart';
 
 class ContactCreatePage extends ConsumerStatefulWidget {
@@ -19,7 +19,6 @@ class ContactCreatePage extends ConsumerStatefulWidget {
 }
 
 class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
-  int _step = 0;
   final _formKey = GlobalKey<FormState>();
   String? errorMessage;
 
@@ -121,15 +120,6 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
     }
   }
 
-  void _nextStep() {
-    if (_step == 0 && !_formKey.currentState!.validate()) return;
-    if (_step < 3) setState(() => _step++);
-  }
-
-  void _prevStep() {
-    if (_step > 0) setState(() => _step--);
-  }
-
   Future<void> _saveContact() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -216,7 +206,6 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width > 900;
     final currentAgencyId = ref.watch(currentAgencyProvider);
 
     ref.listen(currentAgencyProvider, (previous, next) {
@@ -263,46 +252,32 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
               )
             : null,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: isDesktop ? 700 : double.infinity,
-          ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                // Warning if no agency selected
-                if (currentAgencyId == null)
-                  const AgencyWarningWidget(
-                    message:
-                        'Aucune agence sélectionnée. Veuillez sélectionner une agence avant de créer un contact.',
-                  ),
-                Expanded(
-                  child: Stepper(
-                    type: isDesktop
-                        ? StepperType.horizontal
-                        : StepperType.vertical,
-                    currentStep: _step,
-                    onStepContinue: _step == 3 ? _saveContact : _nextStep,
-                    onStepCancel: _prevStep,
-                    onStepTapped: (step) => setState(() => _step = step),
-                    controlsBuilder: (context, details) {
-                      return StepControlsWidget(
-                        currentStep: _step,
-                        totalSteps: 4,
-                        isSaving: isSaving,
-                        isDisabled: isSaving || currentAgencyId == null,
-                        onStepCancel: details.onStepCancel,
-                        onStepContinue: details.onStepContinue,
-                        finalButtonLabel: 'Créer',
-                        savingLabel: 'Enregistrement...',
-                      );
-                    },
-                    steps: [
-                      Step(
-                        title: const Text('Identité'),
-                        content: _StepIdentity(
+      body: Column(
+        children: [
+          // Warning if no agency selected
+          if (currentAgencyId == null)
+            const AgencyWarningWidget(
+              message:
+                  'Aucune agence sélectionnée. Veuillez sélectionner une agence avant de créer un contact.',
+            ),
+          // Form content with sections
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Column(
+                  children: [
+                    // SECTION 1: IDENTITÉ
+                    CollapsibleFormSection(
+                      title: 'Identité',
+                      initiallyExpanded: true,
+                      itemCount: 1,
+                      children: [
+                        _StepIdentity(
                           firstNameController: firstNameController,
                           lastNameController: lastNameController,
                           emailController: emailController,
@@ -331,11 +306,15 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                               setState(() => trustScore = score),
                           showValidation: true,
                         ),
-                        isActive: _step >= 0,
-                      ),
-                      Step(
-                        title: const Text('Profil'),
-                        content: StepProfile(
+                      ],
+                    ),
+                    // SECTION 2: PROFIL (BUYER/TENANT/OWNER)
+                    CollapsibleFormSection(
+                      title: 'Profil',
+                      initiallyExpanded: true,
+                      itemCount: 1,
+                      children: [
+                        StepProfile(
                           selectedRoles: selectedRoles,
                           buyerProfile: buyerProfile,
                           onBuyerProfileChanged: (bp) =>
@@ -347,11 +326,15 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                           onOwnerProfileChanged: (op) =>
                               setState(() => ownerProfile = op),
                         ),
-                        isActive: _step >= 1,
-                      ),
-                      Step(
-                        title: const Text('Liaisons'),
-                        content: StepLiaisons(
+                      ],
+                    ),
+                    // SECTION 3: LIAISONS (Propriétés & Deals)
+                    CollapsibleFormSection(
+                      title: 'Liaisons',
+                      initiallyExpanded: false,
+                      itemCount: 1,
+                      children: [
+                        StepLiaisons(
                           linkedPropertyIds: linkedPropertyIds,
                           onLinkedPropertyIdsChanged: (ids) =>
                               setState(() => linkedPropertyIds = ids),
@@ -362,11 +345,15 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                           contactLabel: null,
                           contactAgencyId: null,
                         ),
-                        isActive: _step >= 2,
-                      ),
-                      Step(
-                        title: const Text('Action'),
-                        content: StepFirstAction(
+                      ],
+                    ),
+                    // SECTION 4: ACTIONS & NOTES
+                    CollapsibleFormSection(
+                      title: 'Actions',
+                      initiallyExpanded: false,
+                      itemCount: 1,
+                      children: [
+                        StepFirstAction(
                           firstActionNote: firstActionNote,
                           onFirstActionNoteChanged: (note) =>
                               setState(() => firstActionNote = note),
@@ -375,15 +362,26 @@ class _ContactCreatePageState extends ConsumerState<ContactCreatePage> {
                               setState(() => interactions = list),
                           contactId: null,
                         ),
-                        isActive: _step >= 3,
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+          // Fixed bottom controls
+          BottomFormControls(
+            onPrevious: () {}, // No-op pour contact (no multi-step)
+            onNext: isSaving ? null : _saveContact,
+            currentStep: 3, // Fake step to show "Create"
+            totalSteps: 4,
+            isSaving: isSaving,
+            isDisabled: isSaving || currentAgencyId == null,
+            finalLabel: 'Créer',
+            savingLabel: 'Enregistrement...',
+          ),
+        ],
       ),
     );
   }

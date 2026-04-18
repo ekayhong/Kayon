@@ -7,6 +7,7 @@ import '../../../transaction/presentation/widgets/transaction_create_drawer.dart
 import '../../domain/entities/contact.dart';
 import '../providers/contact_providers.dart';
 import '../../../../shared/widgets/thousands_separator_formatter.dart';
+import '../../../../shared/widgets/form_widgets/form_widgets.dart';
 
 // Placeholder for StepProfile
 class StepProfile extends StatelessWidget {
@@ -177,515 +178,433 @@ class StepProfile extends StatelessWidget {
     final isOwner = selectedRoles.contains(ContactRole.owner);
 
     return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (isBuyer) ...[
-            const SizedBox(height: 16),
-            Text(
-              'Profil Acheteur',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Mode strict par critere',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Geolocalisation stricte'),
-              value: buyerProfile?.strictGeoLocation ?? true,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictGeoLocation: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Transaction stricte'),
-              value: buyerProfile?.strictTransactionType ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictTransactionType: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Type de bien strict'),
-              value: buyerProfile?.strictPropertyType ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictPropertyType: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Budget strict'),
-              value: buyerProfile?.strictBudget ?? false,
-              onChanged: (value) =>
-                  onBuyerProfileChanged(_copyBuyerProfile(strictBudget: value)),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Surface stricte'),
-              value: buyerProfile?.strictSurface ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictSurface: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Pieces strictes'),
-              value: buyerProfile?.strictRooms ?? false,
-              onChanged: (value) =>
-                  onBuyerProfileChanged(_copyBuyerProfile(strictRooms: value)),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Chambres strictes'),
-              value: buyerProfile?.strictBedrooms ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictBedrooms: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Equipements stricts'),
-              value: buyerProfile?.strictFeatures ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictFeatures: value),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _joinCsv(buyerProfile?.transactionTypesWanted),
-              decoration: const InputDecoration(
-                labelText: 'Transactions recherchées',
-                hintText: 'Sale, Rental',
-              ),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(transactionTypesWanted: _parseCsv(val)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _formatNumber(buyerProfile?.budgetMin),
-              decoration: const InputDecoration(
-                labelText: 'Budget min',
-                suffixText: '€',
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                ThousandsSeparatorInputFormatter(),
-              ],
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(budgetMin: _parseNumber(val)),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Budget min strict'),
-              value: buyerProfile?.strictBudgetMin ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictBudgetMin: value),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _formatNumber(buyerProfile?.budgetMax),
-              decoration: const InputDecoration(
-                labelText: 'Budget max',
-                suffixText: '€',
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                ThousandsSeparatorInputFormatter(),
-              ],
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(budgetMax: _parseNumber(val)),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Budget max strict'),
-              value: buyerProfile?.strictBudgetMax ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictBudgetMax: value),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: buyerProfile?.financingStatus ?? '',
-              decoration: const InputDecoration(
-                labelText: 'Statut de financement',
-              ),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(financingStatus: val),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: buyerProfile?.purchaseHorizon ?? '',
-              decoration: const InputDecoration(labelText: 'Horizon d\'achat'),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(purchaseHorizon: val),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _joinCsv(buyerProfile?.propertyTypesWanted),
-              decoration: const InputDecoration(
-                labelText: 'Types de biens recherchés',
-                hintText: 'Apartment, House',
-              ),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(propertyTypesWanted: _parseCsv(val)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _joinCsv(buyerProfile?.preferredNeighborhoods),
-              decoration: const InputDecoration(
-                labelText: 'Quartiers préférés',
-              ),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(preferredNeighborhoods: _parseCsv(val)),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Quartiers stricts'),
-              value: buyerProfile?.strictPreferredNeighborhoods ?? true,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictPreferredNeighborhoods: value),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _joinCsv(buyerProfile?.preferredCities),
-              decoration: const InputDecoration(labelText: 'Villes préférées'),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(preferredCities: _parseCsv(val)),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Villes strictes'),
-              value: buyerProfile?.strictPreferredCities ?? true,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictPreferredCities: value),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _joinCsv(buyerProfile?.preferredPostalCodes),
-              decoration: const InputDecoration(
-                labelText: 'Codes postaux préférés',
-              ),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(preferredPostalCodes: _parseCsv(val)),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Codes postaux stricts'),
-              value: buyerProfile?.strictPreferredPostalCodes ?? true,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictPreferredPostalCodes: value),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: buyerProfile?.renovationTolerance ?? '',
-              decoration: const InputDecoration(
-                labelText: 'Tolérance aux travaux',
-              ),
-              onChanged: (val) => onBuyerProfileChanged(
-                _copyBuyerProfile(renovationTolerance: val),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
+            // GEOLOCALISATION
+            CollapsibleFormSection(
+              title: 'Géolocalisation',
+              initiallyExpanded: true,
               children: [
-                Expanded(
-                  child: TextFormField(
-                    initialValue: buyerProfile?.minRooms?.toString() ?? '',
-                    decoration: const InputDecoration(labelText: 'Pièces min'),
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => onBuyerProfileChanged(
-                      _copyBuyerProfile(minRooms: _parseInt(val)),
-                    ),
+                TextFormField(
+                  initialValue: _joinCsv(buyerProfile?.preferredNeighborhoods),
+                  decoration: const InputDecoration(
+                    labelText: 'Quartiers préférés',
+                    hintText: 'Séparé par des virgules',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(preferredNeighborhoods: _parseCsv(val)),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    initialValue: buyerProfile?.maxRooms?.toString() ?? '',
-                    decoration: const InputDecoration(labelText: 'Pièces max'),
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => onBuyerProfileChanged(
-                      _copyBuyerProfile(maxRooms: _parseInt(val)),
-                    ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Quartiers stricts'),
+                  value: buyerProfile?.strictPreferredNeighborhoods ?? true,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictPreferredNeighborhoods: value),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: _joinCsv(buyerProfile?.preferredCities),
+                  decoration: const InputDecoration(
+                    labelText: 'Villes préférées',
+                    hintText: 'Séparé par des virgules',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(preferredCities: _parseCsv(val)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Villes strictes'),
+                  value: buyerProfile?.strictPreferredCities ?? true,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictPreferredCities: value),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: _joinCsv(buyerProfile?.preferredPostalCodes),
+                  decoration: const InputDecoration(
+                    labelText: 'Codes postaux préférés',
+                    hintText: 'Séparé par des virgules',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(preferredPostalCodes: _parseCsv(val)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Codes postaux stricts'),
+                  value: buyerProfile?.strictPreferredPostalCodes ?? true,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictPreferredPostalCodes: value),
                   ),
                 ),
               ],
             ),
-            Row(
+            // BUDGET
+            CollapsibleFormSection(
+              title: 'Budget',
+              initiallyExpanded: true,
               children: [
-                Expanded(
-                  child: SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Pièces min strict'),
-                    value: buyerProfile?.strictMinRooms ?? false,
-                    onChanged: (value) => onBuyerProfileChanged(
-                      _copyBuyerProfile(strictMinRooms: value),
-                    ),
+                RangeInputWithStrictToggles(
+                  labelMin: 'Budget min',
+                  labelMax: 'Budget max',
+                  minValue: _formatNumber(buyerProfile?.budgetMin),
+                  maxValue: _formatNumber(buyerProfile?.budgetMax),
+                  isMinStrict: buyerProfile?.strictBudgetMin ?? false,
+                  isMaxStrict: buyerProfile?.strictBudgetMax ?? false,
+                  onMinChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(budgetMin: _parseNumber(val)),
+                  ),
+                  onMaxChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(budgetMax: _parseNumber(val)),
+                  ),
+                  onMinStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictBudgetMin: value),
+                  ),
+                  onMaxStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictBudgetMax: value),
+                  ),
+                  keyboardType: TextInputType.number,
+                  suffixText: '€',
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    ThousandsSeparatorInputFormatter(),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: buyerProfile?.financingStatus ?? '',
+                  decoration: const InputDecoration(
+                    labelText: 'Statut de financement',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(financingStatus: val),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Pièces max strict'),
-                    value: buyerProfile?.strictMaxRooms ?? false,
-                    onChanged: (value) => onBuyerProfileChanged(
-                      _copyBuyerProfile(strictMaxRooms: value),
-                    ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Budget strict'),
+                  value: buyerProfile?.strictBudget ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictBudget: value),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Row(
+            // PROPRIÉTÉS & TRANSACTIONS
+            CollapsibleFormSection(
+              title: 'Critères d\'acquisition',
+              initiallyExpanded: true,
               children: [
-                Expanded(
-                  child: TextFormField(
-                    initialValue: buyerProfile?.minBedrooms?.toString() ?? '',
-                    decoration: const InputDecoration(
-                      labelText: 'Chambres min',
-                    ),
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => onBuyerProfileChanged(
-                      _copyBuyerProfile(minBedrooms: _parseInt(val)),
-                    ),
+                TextFormField(
+                  initialValue: _joinCsv(buyerProfile?.transactionTypesWanted),
+                  decoration: const InputDecoration(
+                    labelText: 'Transactions recherchées',
+                    hintText: 'Sale, Rental',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(transactionTypesWanted: _parseCsv(val)),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    initialValue: buyerProfile?.maxBedrooms?.toString() ?? '',
-                    decoration: const InputDecoration(
-                      labelText: 'Chambres max',
-                    ),
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => onBuyerProfileChanged(
-                      _copyBuyerProfile(maxBedrooms: _parseInt(val)),
-                    ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Transaction stricte'),
+                  value: buyerProfile?.strictTransactionType ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictTransactionType: value),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: _joinCsv(buyerProfile?.propertyTypesWanted),
+                  decoration: const InputDecoration(
+                    labelText: 'Types de biens recherchés',
+                    hintText: 'Apartment, House',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(propertyTypesWanted: _parseCsv(val)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Type de bien strict'),
+                  value: buyerProfile?.strictPropertyType ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictPropertyType: value),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: buyerProfile?.purchaseHorizon ?? '',
+                  decoration: const InputDecoration(
+                    labelText: 'Horizon d\'achat',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(purchaseHorizon: val),
                   ),
                 ),
               ],
             ),
-            Row(
+            // SURFACES & PIÈCES
+            CollapsibleFormSection(
+              title: 'Surfaces & Pièces',
+              initiallyExpanded: false,
               children: [
-                Expanded(
-                  child: SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Chambres min strict'),
-                    value: buyerProfile?.strictMinBedrooms ?? false,
-                    onChanged: (value) => onBuyerProfileChanged(
-                      _copyBuyerProfile(strictMinBedrooms: value),
-                    ),
+                RangeInputWithStrictToggles(
+                  labelMin: 'Surface min',
+                  labelMax: 'Surface max',
+                  minValue: buyerProfile?.minLivingArea?.toString(),
+                  maxValue: buyerProfile?.maxLivingArea?.toString(),
+                  isMinStrict: buyerProfile?.strictMinLivingArea ?? false,
+                  isMaxStrict: buyerProfile?.strictMaxLivingArea ?? false,
+                  onMinChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(minLivingArea: _parseNumber(val)),
+                  ),
+                  onMaxChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(maxLivingArea: _parseNumber(val)),
+                  ),
+                  onMinStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictMinLivingArea: value),
+                  ),
+                  onMaxStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictMaxLivingArea: value),
+                  ),
+                  keyboardType: TextInputType.number,
+                  suffixText: 'm²',
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Surface stricte'),
+                  value: buyerProfile?.strictSurface ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictSurface: value),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Chambres max strict'),
-                    value: buyerProfile?.strictMaxBedrooms ?? false,
-                    onChanged: (value) => onBuyerProfileChanged(
-                      _copyBuyerProfile(strictMaxBedrooms: value),
-                    ),
+                const SizedBox(height: 16),
+                RangeInputWithStrictToggles(
+                  labelMin: 'Pièces min',
+                  labelMax: 'Pièces max',
+                  minValue: buyerProfile?.minRooms?.toString(),
+                  maxValue: buyerProfile?.maxRooms?.toString(),
+                  isMinStrict: buyerProfile?.strictMinRooms ?? false,
+                  isMaxStrict: buyerProfile?.strictMaxRooms ?? false,
+                  onMinChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(minRooms: _parseInt(val)),
+                  ),
+                  onMaxChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(maxRooms: _parseInt(val)),
+                  ),
+                  onMinStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictMinRooms: value),
+                  ),
+                  onMaxStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictMaxRooms: value),
+                  ),
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Pièces strictes'),
+                  value: buyerProfile?.strictRooms ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictRooms: value),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                RangeInputWithStrictToggles(
+                  labelMin: 'Chambres min',
+                  labelMax: 'Chambres max',
+                  minValue: buyerProfile?.minBedrooms?.toString(),
+                  maxValue: buyerProfile?.maxBedrooms?.toString(),
+                  isMinStrict: buyerProfile?.strictMinBedrooms ?? false,
+                  isMaxStrict: buyerProfile?.strictMaxBedrooms ?? false,
+                  onMinChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(minBedrooms: _parseInt(val)),
+                  ),
+                  onMaxChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(maxBedrooms: _parseInt(val)),
+                  ),
+                  onMinStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictMinBedrooms: value),
+                  ),
+                  onMaxStrictChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictMaxBedrooms: value),
+                  ),
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Chambres strictes'),
+                  value: buyerProfile?.strictBedrooms ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictBedrooms: value),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Row(
+            // ÉQUIPEMENTS
+            CollapsibleFormSection(
+              title: 'Équipements & Commodités',
+              initiallyExpanded: false,
               children: [
-                Expanded(
-                  child: TextFormField(
-                    initialValue: buyerProfile?.minLivingArea?.toString() ?? '',
-                    decoration: const InputDecoration(
-                      labelText: 'Surface min',
-                      suffixText: 'm²',
-                    ),
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => onBuyerProfileChanged(
-                      _copyBuyerProfile(minLivingArea: _parseNumber(val)),
-                    ),
+                TextFormField(
+                  initialValue: buyerProfile?.renovationTolerance ?? '',
+                  decoration: const InputDecoration(
+                    labelText: 'Tolérance aux travaux',
+                  ),
+                  onChanged: (val) => onBuyerProfileChanged(
+                    _copyBuyerProfile(renovationTolerance: val),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    initialValue: buyerProfile?.maxLivingArea?.toString() ?? '',
-                    decoration: const InputDecoration(
-                      labelText: 'Surface max',
-                      suffixText: 'm²',
-                    ),
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => onBuyerProfileChanged(
-                      _copyBuyerProfile(maxLivingArea: _parseNumber(val)),
-                    ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Parking requis'),
+                  value: buyerProfile?.parkingRequired ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(parkingRequired: value),
+                  ),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Parking strict'),
+                  value: buyerProfile?.strictParkingRequired ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictParkingRequired: value),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Terrasse requise'),
+                  value: buyerProfile?.terraceRequired ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(terraceRequired: value),
+                  ),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Terrasse stricte'),
+                  value: buyerProfile?.strictTerraceRequired ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictTerraceRequired: value),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Jardin requis'),
+                  value: buyerProfile?.gardenRequired ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(gardenRequired: value),
+                  ),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Jardin strict'),
+                  value: buyerProfile?.strictGardenRequired ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictGardenRequired: value),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Équipements stricts'),
+                  value: buyerProfile?.strictFeatures ?? false,
+                  onChanged: (value) => onBuyerProfileChanged(
+                    _copyBuyerProfile(strictFeatures: value),
                   ),
                 ),
               ],
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Surface min stricte'),
-                    value: buyerProfile?.strictMinLivingArea ?? false,
-                    onChanged: (value) => onBuyerProfileChanged(
-                      _copyBuyerProfile(strictMinLivingArea: value),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Surface max stricte'),
-                    value: buyerProfile?.strictMaxLivingArea ?? false,
-                    onChanged: (value) => onBuyerProfileChanged(
-                      _copyBuyerProfile(strictMaxLivingArea: value),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Parking requis'),
-              value: buyerProfile?.parkingRequired ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(parkingRequired: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Parking strict'),
-              value: buyerProfile?.strictParkingRequired ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictParkingRequired: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Terrasse requise'),
-              value: buyerProfile?.terraceRequired ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(terraceRequired: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Terrasse stricte'),
-              value: buyerProfile?.strictTerraceRequired ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictTerraceRequired: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Jardin requis'),
-              value: buyerProfile?.gardenRequired ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(gardenRequired: value),
-              ),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Jardin strict'),
-              value: buyerProfile?.strictGardenRequired ?? false,
-              onChanged: (value) => onBuyerProfileChanged(
-                _copyBuyerProfile(strictGardenRequired: value),
-              ),
-            ),
-            const SizedBox(height: 16),
           ],
           if (isTenant) ...[
-            const SizedBox(height: 16),
-            Text(
-              'Profil Locataire',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _formatNumber(tenantProfile?.monthlyCapacity),
-              decoration: const InputDecoration(
-                labelText: 'Capacité mensuelle',
-                suffixText: '€/mois',
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                ThousandsSeparatorInputFormatter(),
+            CollapsibleFormSection(
+              title: 'Profil Locataire',
+              initiallyExpanded: true,
+              children: [
+                TextFormField(
+                  initialValue: _formatNumber(tenantProfile?.monthlyCapacity),
+                  decoration: const InputDecoration(
+                    labelText: 'Capacité mensuelle',
+                    suffixText: '€/mois',
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    ThousandsSeparatorInputFormatter(),
+                  ],
+                  onChanged: (val) => onTenantProfileChanged(
+                    TenantProfile(
+                      monthlyCapacity: _parseNumber(val),
+                      preferredDuration: tenantProfile?.preferredDuration,
+                      leaseType: tenantProfile?.leaseType,
+                      numberOfLeasesSigned:
+                          tenantProfile?.numberOfLeasesSigned ?? 0,
+                      incidents: tenantProfile?.incidents ?? 0,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: tenantProfile?.preferredDuration ?? '',
+                  decoration: const InputDecoration(
+                    labelText: 'Durée préférée',
+                  ),
+                  onChanged: (val) => onTenantProfileChanged(
+                    TenantProfile(
+                      monthlyCapacity: tenantProfile?.monthlyCapacity,
+                      preferredDuration: val,
+                      leaseType: tenantProfile?.leaseType,
+                      numberOfLeasesSigned:
+                          tenantProfile?.numberOfLeasesSigned ?? 0,
+                      incidents: tenantProfile?.incidents ?? 0,
+                    ),
+                  ),
+                ),
               ],
-              onChanged: (val) => onTenantProfileChanged(
-                TenantProfile(
-                  monthlyCapacity: _parseNumber(val),
-                  preferredDuration: tenantProfile?.preferredDuration,
-                  leaseType: tenantProfile?.leaseType,
-                  numberOfLeasesSigned:
-                      tenantProfile?.numberOfLeasesSigned ?? 0,
-                  incidents: tenantProfile?.incidents ?? 0,
-                ),
-              ),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: tenantProfile?.preferredDuration ?? '',
-              decoration: const InputDecoration(labelText: 'Durée préférée'),
-              onChanged: (val) => onTenantProfileChanged(
-                TenantProfile(
-                  monthlyCapacity: tenantProfile?.monthlyCapacity,
-                  preferredDuration: val,
-                  leaseType: tenantProfile?.leaseType,
-                  numberOfLeasesSigned:
-                      tenantProfile?.numberOfLeasesSigned ?? 0,
-                  incidents: tenantProfile?.incidents ?? 0,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
           ],
           if (isOwner) ...[
-            const SizedBox(height: 16),
-            Text(
-              'Profil Propriétaire',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: ownerProfile?.strategy ?? '',
-              decoration: const InputDecoration(labelText: 'Stratégie'),
-              onChanged: (val) => onOwnerProfileChanged(
-                OwnerProfile(
-                  portfolioPropertyIds:
-                      ownerProfile?.portfolioPropertyIds ?? [],
-                  strategy: val,
-                  serenityIndex: ownerProfile?.serenityIndex,
+            CollapsibleFormSection(
+              title: 'Profil Propriétaire',
+              initiallyExpanded: true,
+              children: [
+                TextFormField(
+                  initialValue: ownerProfile?.strategy ?? '',
+                  decoration: const InputDecoration(labelText: 'Stratégie'),
+                  onChanged: (val) => onOwnerProfileChanged(
+                    OwnerProfile(
+                      portfolioPropertyIds:
+                          ownerProfile?.portfolioPropertyIds ?? [],
+                      strategy: val,
+                      serenityIndex: ownerProfile?.serenityIndex,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: 16),
           ],
           if (!isBuyer && !isTenant && !isOwner)
-            const Text('Aucun rôle sélectionné pour le profil.'),
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Aucun rôle sélectionné pour le profil.'),
+            ),
         ],
       ),
     );
