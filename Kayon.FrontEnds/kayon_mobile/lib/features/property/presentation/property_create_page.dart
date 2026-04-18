@@ -10,267 +10,264 @@ import 'widgets/property_photos_widget.dart';
 import 'providers/property_workflow_provider.dart';
 import 'widgets/property_address_utils.dart';
 
-class PropertyCreatePage extends ConsumerStatefulWidget {
-  const PropertyCreatePage({super.key});
-
-  @override
-  ConsumerState<PropertyCreatePage> createState() => _PropertyCreatePageState();
-}
-
-class _PropertyCreatePageState extends ConsumerState<PropertyCreatePage> {
-  int _step = 0;
-  final _formKeyQuick = GlobalKey<FormState>();
-  final _formKeyStep1 = GlobalKey<FormState>();
-  final _formKeyStep3 = GlobalKey<FormState>();
-  final _photosWidgetKey = GlobalKey<PropertyPhotosWidgetState>();
-  bool isSaving = false;
-  String? errorMessage;
-
-  // Form controllers - Step 1: Informations générales
-  final TextEditingController titleController = TextEditingController();
-  final TextEditingController descriptionController = TextEditingController();
-  final TextEditingController priceController = TextEditingController();
-  final TextEditingController agencyFeesIncludedPriceController =
-      TextEditingController();
-  final TextEditingController monthlyChargesController =
-      TextEditingController();
-  final TextEditingController propertyTaxController = TextEditingController();
-  final TextEditingController housingTaxController = TextEditingController();
-  final TextEditingController agencyCommissionController =
-      TextEditingController();
-  final TextEditingController securityDepositController =
-      TextEditingController();
-  final TextEditingController averageAnnualChargesController =
-      TextEditingController();
-  final TextEditingController chargeDetailsController = TextEditingController();
-  final TextEditingController rentalAgencyFeesController =
-      TextEditingController();
-  final TextEditingController minRentController = TextEditingController();
-  final TextEditingController maxRentController = TextEditingController();
-  final TextEditingController rentalTypeController = TextEditingController();
-  final TextEditingController rentalDurationController =
-      TextEditingController();
-  final TextEditingController hotWaterTypeController = TextEditingController();
-  final TextEditingController beddingsCountController = TextEditingController();
-  final TextEditingController minOccupantsController = TextEditingController();
-  final TextEditingController maxOccupantsController = TextEditingController();
-  final TextEditingController tenantPercentageRentController =
-      TextEditingController();
-  final TextEditingController tenantSelectionFeesController =
-      TextEditingController();
-  final TextEditingController leaseWritingFeesController =
-      TextEditingController();
-  final TextEditingController fileFeesController = TextEditingController();
-  final TextEditingController inventoryFeesController = TextEditingController();
-  final TextEditingController otherAgencyFeesController =
-      TextEditingController();
-  final TextEditingController landlordPercentageRentController =
-      TextEditingController();
-  final TextEditingController landlordSelectionFeesController =
-      TextEditingController();
-  final TextEditingController landlordLeaseWritingFeesController =
-      TextEditingController();
-  final TextEditingController landlordFileFeesController =
-      TextEditingController();
-  final TextEditingController landlordInventoryFeesController =
-      TextEditingController();
-  final TextEditingController landlordOtherAgencyFeesController =
-      TextEditingController();
-  final TextEditingController landlordTotalFeesController =
-      TextEditingController();
-  final TextEditingController authorizedActivityController =
-      TextEditingController();
-  final TextEditingController legalFormController = TextEditingController();
-  final TextEditingController leaseTypeController = TextEditingController();
-  final TextEditingController chargePeriodicityController =
-      TextEditingController();
-  final TextEditingController rentPeriodicityController =
-      TextEditingController();
-  final TextEditingController paymentFrequencyController =
-      TextEditingController();
-  final TextEditingController sectorController = TextEditingController();
-  final TextEditingController publicTownController = TextEditingController();
-  final TextEditingController publicPostalCodeController =
-      TextEditingController();
-  final TextEditingController propertyNatureController =
-      TextEditingController();
-  final TextEditingController availableDateController = TextEditingController();
-  final TextEditingController reducedFeesDateController =
-      TextEditingController();
-  final TextEditingController listedDateController = TextEditingController();
-  final TextEditingController soldDateController = TextEditingController();
-  final TextEditingController mandateTypeController = TextEditingController();
-  final TextEditingController mandateNumberController = TextEditingController();
-  final TextEditingController mandateStartDateController =
-      TextEditingController();
-  final TextEditingController mandateEndDateController =
-      TextEditingController();
-  final TextEditingController internalCodeController = TextEditingController();
-  final TextEditingController propertyCodeController = TextEditingController();
-  final TextEditingController keyNumberController = TextEditingController();
-  final TextEditingController landRegistryReferenceController =
-      TextEditingController();
-  final TextEditingController lotNumberController = TextEditingController();
-  final TextEditingController privateCommentController =
-      TextEditingController();
-  final TextEditingController ownerController = TextEditingController();
-  final TextEditingController ownerDisplayNameController =
-      TextEditingController();
-  final TextEditingController buyerContactController = TextEditingController();
-  final TextEditingController negotiatorUserIdController =
-      TextEditingController();
-  final TextEditingController ownerContactIdController =
-      TextEditingController();
-  final TextEditingController notaryContactIdController =
-      TextEditingController();
-  final TextEditingController syndicContactIdController =
-      TextEditingController();
-  final TextEditingController salesOriginController = TextEditingController();
-  final TextEditingController saleReasonController = TextEditingController();
-  final TextEditingController usufructTypeController = TextEditingController();
-  final TextEditingController usufructHolderBirthDateController =
-      TextEditingController();
-  final TextEditingController usufructEndDateController =
-      TextEditingController();
-  final TextEditingController usufructPercentageController =
-      TextEditingController();
-  final TextEditingController bareOwnershipPercentageController =
-      TextEditingController();
-  final TextEditingController fullOwnershipValueController =
-      TextEditingController();
-  final TextEditingController usufructValueController = TextEditingController();
-  final TextEditingController bareOwnershipValueController =
-      TextEditingController();
-  final TextEditingController bouquetAmountController = TextEditingController();
-  final TextEditingController monthlyAnnuityController =
-      TextEditingController();
-  final TextEditingController annuityIndexationRuleController =
-      TextEditingController();
-  final TextEditingController numberOfHeadsController = TextEditingController();
-  final TextEditingController head1BirthDateController =
-      TextEditingController();
-  final TextEditingController head2BirthDateController =
-      TextEditingController();
-  final TextEditingController lifeAnnuityTypeController =
-      TextEditingController();
-  final TextEditingController annuityIndexReferenceController =
-      TextEditingController();
-  final TextEditingController annuityIndexPeriodicityController =
-      TextEditingController();
-  final TextEditingController reversibilityRateController =
-      TextEditingController();
-  final TextEditingController occupantChargesResponsibilityController =
-      TextEditingController();
-  final TextEditingController estimatedLifeExpectancyYearsController =
-      TextEditingController();
-  final TextEditingController referenceAgeController = TextEditingController();
-  final TextEditingController demembrementTypeController =
-      TextEditingController();
-  final TextEditingController usufructDurationYearsController =
-      TextEditingController();
-  final TextEditingController plannedUsufructEndDateController =
-      TextEditingController();
-  final TextEditingController usufructBeneficiaryContactIdController =
-      TextEditingController();
-  final TextEditingController bareOwnershipBeneficiaryContactIdController =
-      TextEditingController();
-  final TextEditingController usufructShareController = TextEditingController();
-  final TextEditingController bareOwnershipShareController =
-      TextEditingController();
-  final TextEditingController usufructRightTypeController =
-      TextEditingController();
-
-  // Selected values - Step 1
-  PropertyType selectedPropertyType = PropertyType.apartment;
-  TransactionType selectedTransactionType = TransactionType.sale;
-  PropertyStatus selectedStatus = PropertyStatus.available;
-
-  // Form controllers - Step 2: Caractéristiques
-  final TextEditingController livingAreaController = TextEditingController();
-  final TextEditingController landAreaController = TextEditingController();
-  final TextEditingController roomsCountController = TextEditingController();
-  final TextEditingController bedroomsCountController = TextEditingController();
-  final TextEditingController bathroomsCountController =
-      TextEditingController();
-  final TextEditingController showerRoomsCountController =
-      TextEditingController();
-  final TextEditingController toiletsCountController = TextEditingController();
-  final TextEditingController floorController = TextEditingController();
-  final TextEditingController buildingFloorsCountController =
-      TextEditingController();
-  final TextEditingController constructionYearController =
-      TextEditingController();
-  final TextEditingController constructionTypeController =
-      TextEditingController();
-  final TextEditingController heatingTypeController = TextEditingController();
-  final TextEditingController kitchenTypeController = TextEditingController();
-  final TextEditingController livingRoomAreaController =
-      TextEditingController();
-  final TextEditingController terraceAreaController = TextEditingController();
-  final TextEditingController gardenAreaController = TextEditingController();
-  final TextEditingController cadastralAreaController = TextEditingController();
-  final TextEditingController totalAreaController = TextEditingController();
-  final TextEditingController totalFloorAreaController =
-      TextEditingController();
-  final TextEditingController groundFootprintAreaController =
-      TextEditingController();
-  final TextEditingController groundFootprintController =
-      TextEditingController();
-  final TextEditingController maxHeightController = TextEditingController();
-  final TextEditingController setbackDistanceController =
-      TextEditingController();
-  final TextEditingController zoneAAreaController = TextEditingController();
-  final TextEditingController floorAliasController = TextEditingController();
-  final TextEditingController viewController = TextEditingController();
-  final TextEditingController exposureController = TextEditingController();
-  final TextEditingController generalConditionController =
-      TextEditingController();
-  final TextEditingController lotsCountController = TextEditingController();
-  final TextEditingController coproAnnualChargesQuotaController =
-      TextEditingController();
-  final TextEditingController coproTotalLotsController =
-      TextEditingController();
-  final TextEditingController ongoingProceduresController =
-      TextEditingController();
-  final TextEditingController nominationTypeController =
-      TextEditingController();
-  final TextEditingController energyCostMinMaxController =
-      TextEditingController();
-  final TextEditingController energyReferenceYearController =
-      TextEditingController();
-  String? selectedOrientation;
-  String? selectedEnergyLabel;
-  String? selectedClimateLabel;
-  bool isCoProperty = false;
-  bool zoneTendue = false;
-  bool interdictionLouer = false;
-  bool isSignboardDisplayed = false;
-  bool isWindowDisplayEnabled = false;
-  bool propertyTaxChargedToTenant = false;
-  bool autoCalculateTenantFees = false;
-  bool percentageBasedCalculation = false;
-  bool autoCalculateLandlordFees = false;
-  bool landlordPercentageBasedCalculation = false;
-  bool useAutomaticBareme = true;
-  bool isAnnuityIndexed = false;
-  bool isAnnuityReversible = false;
-  bool? canRentProperty;
-  bool hasBackupPlan = false;
-  bool isCarrezLaw = false;
-
-  // Form controllers - Step 3: Adresse
-  final TextEditingController streetNumberController = TextEditingController();
-  final TextEditingController streetController = TextEditingController();
-  final TextEditingController postalCodeController = TextEditingController();
-  final TextEditingController cityController = TextEditingController();
-  final TextEditingController districtController = TextEditingController();
-  final TextEditingController countryController = TextEditingController(
-    text: 'France',
-  );
-
-  // Step 4: Rooms
-  late List<PropertyRoom> _roomDetails;
-
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            children: [
+              if (currentAgencyId == null)
+                const AgencyWarningWidget(
+                  message:
+                      'Veuillez sélectionner une agence avant de créer un bien',
+                ),
+              Expanded(
+                child: PropertyStepperWidget(
+                  isDesktop: isDesktop,
+                  currentStep: safeStep,
+                  isSaving: isSaving,
+                  isDisabled: isSaving || currentAgencyId == null,
+                  isEditing: false,
+                  selectedAgencyId: currentAgencyId,
+                  onNextStep: () => _nextStep(workflow.visibleSteps),
+                  onStepCancel: _prevStep,
+                  onSubmit: _saveProperty,
+                  onStepTapped: (step) {
+                    if (step >= 0 && step < totalSteps) {
+                      setState(() => _step = step);
+                    }
+                  },
+                  visibleSteps: workflow.visibleSteps,
+                  workflowHints: workflow.hints,
+                  notaryFeesMin: workflow.notaryFeesMin,
+                  notaryFeesMax: workflow.notaryFeesMax,
+                  tenantFeesEstimate: workflow.tenantFeesEstimate,
+                  formKeyQuick: _formKeyQuick,
+                  formKeyStep1: _formKeyStep1,
+                  formKeyStep3: _formKeyStep3,
+                  titleController: titleController,
+                  descriptionController: descriptionController,
+                  priceController: priceController,
+                  agencyFeesIncludedPriceController:
+                      agencyFeesIncludedPriceController,
+                  monthlyChargesController: monthlyChargesController,
+                  propertyTaxController: propertyTaxController,
+                  housingTaxController: housingTaxController,
+                  agencyCommissionController: agencyCommissionController,
+                  securityDepositController: securityDepositController,
+                  averageAnnualChargesController:
+                      averageAnnualChargesController,
+                  chargeDetailsController: chargeDetailsController,
+                  rentalAgencyFeesController: rentalAgencyFeesController,
+                  minRentController: minRentController,
+                  maxRentController: maxRentController,
+                  rentalTypeController: rentalTypeController,
+                  rentalDurationController: rentalDurationController,
+                  hotWaterTypeController: hotWaterTypeController,
+                  beddingsCountController: beddingsCountController,
+                  minOccupantsController: minOccupantsController,
+                  maxOccupantsController: maxOccupantsController,
+                  tenantPercentageRentController:
+                      tenantPercentageRentController,
+                  tenantSelectionFeesController: tenantSelectionFeesController,
+                  leaseWritingFeesController: leaseWritingFeesController,
+                  fileFeesController: fileFeesController,
+                  inventoryFeesController: inventoryFeesController,
+                  otherAgencyFeesController: otherAgencyFeesController,
+                  landlordPercentageRentController:
+                      landlordPercentageRentController,
+                  landlordSelectionFeesController:
+                      landlordSelectionFeesController,
+                  landlordLeaseWritingFeesController:
+                      landlordLeaseWritingFeesController,
+                  landlordFileFeesController: landlordFileFeesController,
+                  landlordInventoryFeesController:
+                      landlordInventoryFeesController,
+                  landlordOtherAgencyFeesController:
+                      landlordOtherAgencyFeesController,
+                  landlordTotalFeesController: landlordTotalFeesController,
+                  authorizedActivityController: authorizedActivityController,
+                  legalFormController: legalFormController,
+                  leaseTypeController: leaseTypeController,
+                  chargePeriodicityController: chargePeriodicityController,
+                  rentPeriodicityController: rentPeriodicityController,
+                  paymentFrequencyController: paymentFrequencyController,
+                  sectorController: sectorController,
+                  publicTownController: publicTownController,
+                  publicPostalCodeController: publicPostalCodeController,
+                  propertyNatureController: propertyNatureController,
+                  availableDateController: availableDateController,
+                  reducedFeesDateController: reducedFeesDateController,
+                  listedDateController: listedDateController,
+                  soldDateController: soldDateController,
+                  mandateTypeController: mandateTypeController,
+                  mandateNumberController: mandateNumberController,
+                  mandateStartDateController: mandateStartDateController,
+                  mandateEndDateController: mandateEndDateController,
+                  internalCodeController: internalCodeController,
+                  propertyCodeController: propertyCodeController,
+                  keyNumberController: keyNumberController,
+                  landRegistryReferenceController:
+                      landRegistryReferenceController,
+                  lotNumberController: lotNumberController,
+                  privateCommentController: privateCommentController,
+                  ownerController: ownerController,
+                  ownerDisplayNameController: ownerDisplayNameController,
+                  buyerContactController: buyerContactController,
+                  negotiatorUserIdController: negotiatorUserIdController,
+                  ownerContactIdController: ownerContactIdController,
+                  notaryContactIdController: notaryContactIdController,
+                  syndicContactIdController: syndicContactIdController,
+                  salesOriginController: salesOriginController,
+                  saleReasonController: saleReasonController,
+                  usufructTypeController: usufructTypeController,
+                  usufructHolderBirthDateController:
+                      usufructHolderBirthDateController,
+                  usufructEndDateController: usufructEndDateController,
+                  usufructPercentageController: usufructPercentageController,
+                  bareOwnershipPercentageController:
+                      bareOwnershipPercentageController,
+                  fullOwnershipValueController: fullOwnershipValueController,
+                  usufructValueController: usufructValueController,
+                  bareOwnershipValueController: bareOwnershipValueController,
+                  bouquetAmountController: bouquetAmountController,
+                  monthlyAnnuityController: monthlyAnnuityController,
+                  annuityIndexationRuleController:
+                      annuityIndexationRuleController,
+                  numberOfHeadsController: numberOfHeadsController,
+                  head1BirthDateController: head1BirthDateController,
+                  head2BirthDateController: head2BirthDateController,
+                  lifeAnnuityTypeController: lifeAnnuityTypeController,
+                  annuityIndexReferenceController:
+                      annuityIndexReferenceController,
+                  annuityIndexPeriodicityController:
+                      annuityIndexPeriodicityController,
+                  reversibilityRateController: reversibilityRateController,
+                  occupantChargesResponsibilityController:
+                      occupantChargesResponsibilityController,
+                  estimatedLifeExpectancyYearsController:
+                      estimatedLifeExpectancyYearsController,
+                  referenceAgeController: referenceAgeController,
+                  demembrementTypeController: demembrementTypeController,
+                  usufructDurationYearsController:
+                      usufructDurationYearsController,
+                  plannedUsufructEndDateController:
+                      plannedUsufructEndDateController,
+                  usufructBeneficiaryContactIdController:
+                      usufructBeneficiaryContactIdController,
+                  bareOwnershipBeneficiaryContactIdController:
+                      bareOwnershipBeneficiaryContactIdController,
+                  usufructShareController: usufructShareController,
+                  bareOwnershipShareController: bareOwnershipShareController,
+                  usufructRightTypeController: usufructRightTypeController,
+                  selectedPropertyType: selectedPropertyType,
+                  onPropertyTypeChanged: onPropertyTypeChanged,
+                  selectedTransactionType: selectedTransactionType,
+                  onTransactionTypeChanged: onTransactionTypeChanged,
+                  selectedStatus: selectedStatus,
+                  onStatusChanged: onStatusChanged,
+                  zoneTendue: zoneTendue,
+                  onZoneTendueChanged: onZoneTendueChanged,
+                  interdictionLouer: interdictionLouer,
+                  onInterdictionLouerChanged: onInterdictionLouerChanged,
+                  isSignboardDisplayed: isSignboardDisplayed,
+                  onIsSignboardDisplayedChanged:
+                      onIsSignboardDisplayedChanged,
+                  isWindowDisplayEnabled: isWindowDisplayEnabled,
+                  onIsWindowDisplayEnabledChanged:
+                      onIsWindowDisplayEnabledChanged,
+                  propertyTaxChargedToTenant: propertyTaxChargedToTenant,
+                  onPropertyTaxChargedToTenantChanged:
+                      onPropertyTaxChargedToTenantChanged,
+                  autoCalculateTenantFees: autoCalculateTenantFees,
+                  onAutoCalculateTenantFeesChanged:
+                      onAutoCalculateTenantFeesChanged,
+                  percentageBasedCalculation: percentageBasedCalculation,
+                  onPercentageBasedCalculationChanged:
+                      onPercentageBasedCalculationChanged,
+                  autoCalculateLandlordFees: autoCalculateLandlordFees,
+                  onAutoCalculateLandlordFeesChanged:
+                      onAutoCalculateLandlordFeesChanged,
+                  landlordPercentageBasedCalculation:
+                      landlordPercentageBasedCalculation,
+                  onLandlordPercentageBasedCalculationChanged:
+                      onLandlordPercentageBasedCalculationChanged,
+                  useAutomaticBareme: useAutomaticBareme,
+                  onUseAutomaticBaremeChanged: onUseAutomaticBaremeChanged,
+                  isAnnuityIndexed: isAnnuityIndexed,
+                  onIsAnnuityIndexedChanged: onIsAnnuityIndexedChanged,
+                  isAnnuityReversible: isAnnuityReversible,
+                  onIsAnnuityReversibleChanged: onIsAnnuityReversibleChanged,
+                  canRentProperty: canRentProperty,
+                  onCanRentPropertyChanged: onCanRentPropertyChanged,
+                  livingAreaController: livingAreaController,
+                  landAreaController: landAreaController,
+                  roomsCountController: roomsCountController,
+                  bedroomsCountController: bedroomsCountController,
+                  bathroomsCountController: bathroomsCountController,
+                  showerRoomsCountController: showerRoomsCountController,
+                  toiletsCountController: toiletsCountController,
+                  floorController: floorController,
+                  buildingFloorsCountController: buildingFloorsCountController,
+                  constructionYearController: constructionYearController,
+                  constructionTypeController: constructionTypeController,
+                  heatingTypeController: heatingTypeController,
+                  kitchenTypeController: kitchenTypeController,
+                  livingRoomAreaController: livingRoomAreaController,
+                  terraceAreaController: terraceAreaController,
+                  gardenAreaController: gardenAreaController,
+                  cadastralAreaController: cadastralAreaController,
+                  totalAreaController: totalAreaController,
+                  totalFloorAreaController: totalFloorAreaController,
+                  groundFootprintAreaController:
+                      groundFootprintAreaController,
+                  groundFootprintController: groundFootprintController,
+                  maxHeightController: maxHeightController,
+                  setbackDistanceController: setbackDistanceController,
+                  zoneAAreaController: zoneAAreaController,
+                  floorAliasController: floorAliasController,
+                  viewController: viewController,
+                  exposureController: exposureController,
+                  generalConditionController: generalConditionController,
+                  isCoProperty: isCoProperty,
+                  onIsCoPropertyChanged: onIsCoPropertyChanged,
+                  lotsCountController: lotsCountController,
+                  coproAnnualChargesQuotaController:
+                      coproAnnualChargesQuotaController,
+                  coproTotalLotsController: coproTotalLotsController,
+                  ongoingProceduresController: ongoingProceduresController,
+                  nominationTypeController: nominationTypeController,
+                  hasBackupPlan: hasBackupPlan,
+                  onHasBackupPlanChanged: onHasBackupPlanChanged,
+                  isCarrezLaw: isCarrezLaw,
+                  onIsCarrezLawChanged: onIsCarrezLawChanged,
+                  selectedEnergyLabel: selectedEnergyLabel,
+                  onEnergyLabelChanged: onEnergyLabelChanged,
+                  selectedClimateLabel: selectedClimateLabel,
+                  onClimateLabelChanged: onClimateLabelChanged,
+                  energyCostMinMaxController: energyCostMinMaxController,
+                  energyReferenceYearController: energyReferenceYearController,
+                  selectedOrientation: selectedOrientation,
+                  onOrientationChanged: onOrientationChanged,
+                  showFloorField: showFloorField,
+                  showRoomFields: showRoomFields,
+                  showLandAreaField: showLandAreaField,
+                  streetNumberController: streetNumberController,
+                  streetController: streetController,
+                  postalCodeController: postalCodeController,
+                  cityController: cityController,
+                  districtController: districtController,
+                  countryController: countryController,
+                  roomDetails: roomDetails,
+                  onRoomsChanged: onRoomsChanged,
+                  photoUrls: photoUrls,
+                  onPhotosChanged: onPhotosChanged,
+                  propertyId: propertyId,
+                  photosWidgetKey: photosWidgetKey,
+                  mediaDataSource: mediaDataSource,
+                ),
+              ),
+            ],
+          ),
+        ),
   // Step 5: Photos
   List<String> _photoUrls = [];
   String? _lastReservationKey;

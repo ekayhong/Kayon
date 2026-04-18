@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/property.dart';
 import '../providers/property_workflow_provider.dart';
-import '../../../../shared/widgets/step_controls_widget.dart';
+import '../../../../shared/widgets/form_widgets/bottom_form_controls.dart';
 import '../../data/datasources/media_remote_datasource.dart';
 import 'step_address.dart';
 import 'step_characteristics.dart';
@@ -453,27 +453,28 @@ class PropertyStepperWidget extends StatelessWidget {
         ? 0
         : currentStep.clamp(0, steps.length - 1).toInt();
 
-    return Stepper(
-      type: isDesktop ? StepperType.horizontal : StepperType.vertical,
-      currentStep: safeCurrentStep,
-      onStepContinue: safeCurrentStep == steps.length - 1
-          ? onSubmit
-          : onNextStep,
-      onStepCancel: onStepCancel,
-      onStepTapped: onStepTapped,
-      controlsBuilder: (context, details) {
-        return StepControlsWidget(
+    return Column(
+      children: [
+        Expanded(
+          child: Stepper(
+            type: isDesktop ? StepperType.horizontal : StepperType.vertical,
+            currentStep: safeCurrentStep,
+            onStepTapped: onStepTapped,
+            controlsBuilder: (context, details) => const SizedBox.shrink(),
+            steps: steps,
+          ),
+        ),
+        BottomFormControls(
           currentStep: safeCurrentStep,
           totalSteps: steps.length,
           isSaving: isSaving,
           isDisabled: isDisabled,
-          onStepCancel: details.onStepCancel,
-          onStepContinue: details.onStepContinue,
-          finalButtonLabel: isEditing ? 'Modifier le bien' : 'Créer le bien',
+          onPrevious: safeCurrentStep == 0 ? null : onStepCancel,
+          onNext: safeCurrentStep == steps.length - 1 ? onSubmit : onNextStep,
+          finalLabel: isEditing ? 'Modifier le bien' : 'Créer le bien',
           savingLabel: isEditing ? 'Modification...' : 'Création...',
-        );
-      },
-      steps: steps,
+        ),
+      ],
     );
   }
 
