@@ -1082,10 +1082,11 @@ import 'widgets/property_address_utils.dart';
               )
             : null,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: isDesktop ? 800 : double.infinity,
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 12,
           ),
           child: Column(
             children: [
