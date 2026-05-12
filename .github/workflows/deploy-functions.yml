@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Kayon.Functions.Isolated/**'
+      - 'Kayon.Functions/**'
       - '.github/workflows/deploy-functions.yml'
   workflow_dispatch:
 
@@ -27,13 +27,13 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Restore dependencies
-        run: dotnet restore Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj
+        run: dotnet restore Kayon.Functions/Kayon.Functions.Isolated.csproj
 
       - name: Build
-        run: dotnet build Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj --configuration Release --no-restore
+        run: dotnet build Kayon.Functions/Kayon.Functions.Isolated.csproj --configuration Release --no-restore
 
       - name: Publish
-        run: dotnet publish Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj --configuration Release --output ./publish --no-build
+        run: dotnet publish Kayon.Functions/Kayon.Functions.Isolated.csproj --configuration Release --output ./publish --no-build
 
       - name: 'Deploy to Azure Functions'
         uses: Azure/functions-action@v1
