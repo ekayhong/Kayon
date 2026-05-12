@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Conditions d'Utilisation de Kayon - Nos conditions générales d'utilisation">
+    <title>Conditions d'Utilisation - Kayon</title>
+    <link rel="icon" type="image/png" href="/favicon.png"/>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        .header-logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-logo img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 0.95em;
+            opacity: 0.95;
+        }
+
+        .content {
+            padding: 50px 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e4ff;
+        }
+
+        .section h3 {
+            color: #555;
+            font-size: 1.3em;
+            margin: 20px 0 10px 0;
+            margin-top: 25px;
+        }
+
+        .section p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        .section ul, .section ol {
+            margin-left: 25px;
+            margin-bottom: 15px;
+        }
+
+        .section li {
+            margin-bottom: 8px;
+        }
+
+        .highlight {
+            background: #f0f4ff;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+
+        .highlight strong {
+            color: #667eea;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e4ff;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background: #f9fafb;
+        }
+
+        .footer {
+            background: #f9fafb;
+            padding: 30px 40px;
+            border-top: 1px solid #e0e4ff;
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .toc {
+            background: #f0f4ff;
+            padding: 25px;
+            border-radius: 8px;
+            margin: 30px 0;
+        }
+
+        .toc h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            margin-top: 0;
+        }
+
+        .toc ol {
+            margin-left: 20px;
+        }
+
+        .toc li {
+            margin-bottom: 8px;
+        }
+
+        .toc a {
+            color: #667eea;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .toc a:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: #764ba2;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 40px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 30px 20px;
+            }
+
+            .section h2 {
+                font-size: 1.4em;
+            }
+
+            table {
+                font-size: 0.9em;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+
+        .last-updated {
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .version {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+
+        .warning strong {
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-logo">
+                <img src="/assets/images/logo.png" alt="Kayon Logo">
+            </div>
+            <h1>Conditions d'Utilisation</h1>
+            <p>Les règles et conditions d'utilisation de nos services</p>
+        </div>
+
+        <div class="content">
+            <a href="/" class="back-btn">← Retour</a>
+
+            <div class="highlight">
+                <strong>Important :</strong> En accédant et en utilisant Kayon, vous acceptez les présentes conditions
+                d'utilisation.
+                Si vous ne les acceptez pas, veuillez ne pas utiliser notre service.
+                <div class="last-updated">
+                    <span class="version">Version 1.0</span> - Effective depuis le 1er Juin 2024
+                </div>
+            </div>
+
+            <div class="toc">
+                <h3>📑 Table des matières</h3>
+                <ol>
+                    <li><a href="#definitions">Définitions</a></li>
+                    <li><a href="#conditions">Conditions d'Accès</a></li>
+                    <li><a href="#licences">Licences d'Utilisation</a></li>
+                    <li><a href="#restrictions">Restrictions</a></li>
+                    <li><a href="#propriete">Propriété Intellectuelle</a></li>
+                    <li><a href="#responsabilite">Responsabilité</a></li>
+                    <li><a href="#indemnisation">Indemnisation</a></li>
+                    <li><a href="#resiliation">Résiliation</a></li>
+                    <li><a href="#modifications">Modifications</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ol>
+            </div>
+
+            <div class="section" id="definitions">
+                <h2>1. Définitions</h2>
+                <p>
+                    Dans les présentes conditions, les termes suivants ont les significations attribuées ci-après :
+                </p>
+                <ul>
+                    <li>
+                        <strong>« Service » ou « Services »</strong> : L'ensemble des services fournis par Kayon, incluant
+                        les applications mobiles,
+                        les sites web, et les API
+                    </li>
+                    <li>
+                        <strong>« Utilisateur » ou « Vous »</strong> : Toute personne physique ou morale accédant ou
+                        utilisant les Services
+                    </li>
+                    <li>
+                        <strong>« Contenu »</strong> : Tout matériel mis à disposition via le Service, incluant texte,
+                        images, vidéo et logiciels
+                    </li>
+                    <li>
+                        <strong>« Compte »</strong> : L'enregistrement créé par un utilisateur pour accéder aux Services
+                    </li>
+                    <li>
+                        <strong>« Données Utilisateur »</strong> : Toute donnée fournie, téléchargée ou générée par
+                        l'utilisateur
+                    </li>
+                </ul>
+            </div>
+
+            <div class="section" id="conditions">
+                <h2>2. Conditions d'Accès</h2>
+
+                <h3>2.1 Âge minimum</h3>
+                <p>
+                    Pour utiliser Kayon, vous devez être âgé d'au moins 18 ans ou être un mineur avec l'accord parental.
+                    Si vous êtes un parent ou tuteur, vous êtes responsable de l'utilisation du Service par votre enfant.
+                </p>
+
+                <h3>2.2 Capacité juridique</h3>
+                <p>
+                    Vous représentez et garantissez que vous avez la capacité juridique à conclure ces conditions et que
+                    vous
+                    n'avez pas été déclaré légalement incapable.
+                </p>
+
+                <h3>2.3 Crédits d'accès</h3>
+                <p>
+                    Certains Services peuvent nécessiter des crédits ou un abonnement. Vous acceptez de respecter tous les
+                    termes de paiement
+                    et les conditions d'utilisation des crédits. Les crédits ne sont pas transférables et n'ont aucune
+                    valeur monétaire
+                    en dehors du Service.
+                </p>
+
+                <div class="highlight">
+                    <strong>Authentification :</strong> Vous êtes responsable de garder confidentiels votre email et votre
+                    mot de passe.
+                    Vous acceptez toute activité qui se produit sous votre compte.
+                </div>
+            </div>
+
+            <div class="section" id="licences">
+                <h2>3. Licences Accordées</h2>
+
+                <h3>3.1 Licence d'utilisation</h3>
+                <p>
+                    Kayon vous accorde une licence non-exclusive, non-transférable et révocable pour utiliser le Service
+                    conformément à ces conditions.
+                </p>
+
+                <h3>3.2 Usage personnel</h3>
+                <p>
+                    Vous pouvez utiliser le Service pour vos besoins personnels et professionnels. L'utilisation
+                    commerciale requiert une autorisation préalable.
+                </p>
+
+                <h3>3.3 Restrictions de la licence</h3>
+                <p>
+                    Vous ne pouvez pas :
+                </p>
+                <ul>
+                    <li>Reproduire, modifier ou distribuer le Service ou son contenu</li>
+                    <li>Décompiler, désassembler ou effectuer de rétro-ingénierie du Service</li>
+                    <li>Louer, prêter ou vendre l'accès au Service</li>
+                    <li>Accéder au Service à des fins de développement de produits concurrents</li>
+                </ul>
+            </div>
+
+            <div class="section" id="restrictions">
+                <h2>4. Restrictions d'Utilisation</h2>
+                <p>
+                    Vous acceptez de ne pas utiliser Kayon :
+                </p>
+                <ul>
+                    <li>Pour violer toute loi, règlement ou droit de tiers</li>
+                    <li>Pour transmettre du contenu haineux, discriminatoire, abusif ou obscène</li>
+                    <li>Pour harceler, menacer ou intimider d'autres utilisateurs</li>
+                    <li>Pour accéder sans autorisation à des systèmes informatiques</li>
+                    <li>Pour distribuer des malwares, virus ou codes malveillants</li>
+                    <li>Pour effectuer du scraping ou du data mining sur une grande échelle</li>
+                    <li>Pour envoyer du spam ou des communications non désirées</li>
+                    <li>Pour contourner les mesures de sécurité du Service</li>
+                    <li>Pour les activités frauduleuses ou trompeuses</li>
+                    <li>Pour les contenus générés d'une manière non conforme à la loi</li>
+                </ul>
+
+                <div class="highlight warning">
+                    <strong>⚠️ Avertissement :</strong> Les violations de ces restrictions peuvent entraîner la suspension
+                    ou la suppression de votre compte,
+                    des poursuites judiciaires et des dommages-intérêts.
+                </div>
+            </div>
+
+            <div class="section" id="propriete">
+                <h2>5. Propriété Intellectuelle</h2>
+
+                <h3>5.1 Contenu de Kayon</h3>
+                <p>
+                    Tous les contenus mis à disposition par Kayon (logiciel, design, texte, graphiques) sont la propriété
+                    exclusive de Kayon
+                    ou de ses prestataires et sont protégés par les droits d'auteur, les marques déposées et autres lois
+                    de propriété intellectuelle.
+                </p>
+
+                <h3>5.2 Contenu utilisateur</h3>
+                <p>
+                    En uploadant ou en créant du contenu via Kayon, vous conservez les droits d'auteur, mais vous
+                    accordez à Kayon
+                    une licence non-exclusive, mondiale et irrévocable pour l'utiliser, le reproduire et le distribuer pour
+                    fournir le Service.
+                </p>
+
+                <h3>5.3 Marques</h3>
+                <p>
+                    « Kayon » et le logo Kayon sont des marques déposées. Vous ne pouvez pas utiliser ces marques sans
+                    autorisation préalable écrite.
+                </p>
+            </div>
+
+            <div class="section" id="responsabilite">
+                <h2>6. Limitation de Responsabilité</h2>
+
+                <h3>6.1 Disponibilité du Service</h3>
+                <p>
+                    Kayon fournit le Service « tel quel » sans garanties. Bien que nous nous efforcions de maintenir une
+                    disponibilité maximale,
+                    nous ne garantissons pas un fonctionnement sans interruption.
+                </p>
+
+                <h3>6.2 Absence de garantie</h3>
+                <p>
+                    KAYON DÉCLINE TOUTE GARANTIE EXPLICITE OU IMPLICITE, Y COMPRIS LES GARANTIES DE QUALITÉ
+                    MARCHANDE, D'ADÉQUATION À UN USAGE PARTICULIER
+                    ET DE NON-CONTREFAÇON.
+                </p>
+
+                <h3>6.3 Limitation des dommages</h3>
+                <p>
+                    SAUF EN CAS DE DOMMAGES DIRECTS RÉSULTANT DE LA NÉGLIGENCE GRAVE DE KAYON, KAYON NE SERA PAS
+                    RESPONSABLE DES DOMMAGES INDIRECTS,
+                    PARTICULIERS, ACCESSOIRES OU PUNITIFS, MÊME SI INFORMÉE DE LA POSSIBILITÉ DE TELS DOMMAGES.
+                </p>
+
+                <h3>6.4 Limite de responsabilité</h3>
+                <p>
+                    La responsabilité totale de Kayon envers vous ne dépassera pas le montant payé par vous pour le
+                    Service au cours des 12 derniers mois.
+                </p>
+            </div>
+
+            <div class="section" id="indemnisation">
+                <h2>7. Indemnisation</h2>
+                <p>
+                    Vous acceptez d'indemniser, de défendre et de dégager Kayon, ses administrateurs, dirigeants, salariés
+                    et agents
+                    de toute réclamation, action, processus ou demande, y compris les frais juridiques, découlant de :
+                </p>
+                <ul>
+                    <li>Votre utilisation du Service, y compris les violations de ces conditions</li>
+                    <li>Votre contenu utilisateur, notamment si c'est une violation de droits de tiers</li>
+                    <li>Votre violation de toute loi ou droit de tiers</li>
+                </ul>
+            </div>
+
+            <div class="section" id="resiliation">
+                <h2>8. Résiliation et Suspension</h2>
+
+                <h3>8.1 Vous pouvez résilier</h3>
+                <p>
+                    Vous pouvez résilier votre compte à tout moment en contactant notre support. Votre compte sera
+                    supprimé immédiatement,
+                    ou selon votre choix, dans un délai de 30 jours (période de rétractation).
+                </p>
+
+                <h3>8.2 Kayon peut résilier</h3>
+                <p>
+                    Kayon peut suspendre ou terminer votre compte immédiatement en cas de :
+                </p>
+                <ul>
+                    <li>Violation de ces conditions</li>
+                    <li>Activité frauduleuse ou abusive</li>
+                    <li>Non-paiement des frais applicables</li>
+                    <li>Inactivité de plus de 2 ans ans</li>
+                </ul>
+
+                <h3>8.3 Conséquences de la résiliation</h3>
+                <p>
+                    Lors de la résiliation, vous perdrez l'accès au Service. Les crédits non utilisés seront perdus. Nous
+                    pouvons conserver
+                    vos données selon les obligations légales.
+                </p>
+            </div>
+
+            <div class="section" id="modifications">
+                <h2>9. Modifications des Conditions</h2>
+                <p>
+                    Kayon peut modifier ces conditions à tout moment. Les modifications seront affichées sur le Service et
+                    entreront en vigueur
+                    après 30 jours, sauf en cas d'urgence. Votre utilisation continue du Service après la modification
+                    constitue
+                    votre acceptation des conditions modifiées.
+                </p>
+            </div>
+
+            <div class="section" id="contact">
+                <h2>10. Contact</h2>
+                <p>Pour toute question concernant ces conditions :</p>
+                <ul>
+                    <li>
+                        <strong>Email :</strong> <a href="mailto:support@kayon.fr">support@kayon.fr</a>
+                    </li>
+                    <li>
+                        <strong>Adresse :</strong> Kayon, Paris, France
+                    </li>
+                </ul>
+
+                <div class="highlight">
+                    <strong>Loi applicable :</strong> Ces conditions sont réies par la loi française et les parties
+                    acceptent la juridiction exclusive des tribunaux français.
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Kayon™</strong> - Conditions d'Utilisation</p>
+            <p>Dernière mise à jour : 1er Juin 2024 | Version 1.0</p>
+            <p>© 2024 Kayon. Tous droits réservés.</p>
+        </div>
+    </div>
+</body>
+</html>

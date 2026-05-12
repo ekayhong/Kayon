@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mandat de gestion locative - {{ property.title }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 20mm 14mm 22mm 14mm;
+    }
+
+    body {
+      font-family: "Times New Roman", Georgia, serif;
+      color: #1f2937;
+      font-size: 12pt;
+      line-height: 1.4;
+      margin: 0;
+      padding: 0;
+    }
+
+    .document {
+      width: 100%;
+    }
+
+    .header {
+      border-bottom: 2px solid #1f2937;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      display: table;
+      width: 100%;
+    }
+
+    .header-left,
+    .header-right {
+      display: table-cell;
+      vertical-align: top;
+    }
+
+    .header-left {
+      width: 72%;
+      padding-right: 12px;
+    }
+
+    .header-right {
+      width: 28%;
+      text-align: right;
+    }
+
+    .agency-logo {
+      max-height: 70px;
+      max-width: 220px;
+      object-fit: contain;
+      margin-bottom: 6px;
+    }
+
+    .agency-name {
+      font-size: 14pt;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .agency-line {
+      margin: 1px 0;
+      font-size: 10.5pt;
+    }
+
+    .doc-meta {
+      font-size: 10pt;
+      margin-top: 4px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 16pt;
+      letter-spacing: 0.5px;
+      margin: 8px 0 2px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      text-align: center;
+      margin: 0 0 14px;
+      font-size: 10.5pt;
+    }
+
+    .legal-banner {
+      border: 1px solid #1f2937;
+      padding: 8px;
+      font-size: 10pt;
+      margin-bottom: 12px;
+      background: #f8fafc;
+    }
+
+    .section {
+      margin-bottom: 12px;
+      page-break-inside: avoid;
+    }
+
+    .section-title {
+      font-size: 11.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      border-bottom: 1px solid #1f2937;
+      padding-bottom: 3px;
+      margin-bottom: 8px;
+    }
+
+    .grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+    }
+
+    .grid td {
+      border: 1px solid #d1d5db;
+      padding: 6px;
+      vertical-align: top;
+    }
+
+    .label {
+      width: 34%;
+      font-weight: 700;
+      background: #f9fafb;
+    }
+
+    .value {
+      width: 66%;
+    }
+
+    .clause {
+      margin: 8px 0;
+      text-align: justify;
+    }
+
+    .initials-row {
+      display: table;
+      width: 100%;
+      margin: 10px 0 2px;
+      font-size: 9.5pt;
+    }
+
+    .initials-col {
+      display: table-cell;
+      width: 50%;
+      text-align: center;
+    }
+
+    .initial-box {
+      border: 1px solid #6b7280;
+      display: inline-block;
+      width: 64px;
+      height: 24px;
+      margin-top: 2px;
+    }
+
+    .signature-block {
+      margin-top: 20px;
+      display: table;
+      width: 100%;
+      page-break-inside: avoid;
+    }
+
+    .signature-col {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+      padding: 0 8px;
+    }
+
+    .signature-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .signature-area {
+      border: 1px solid #9ca3af;
+      min-height: 125px;
+      padding: 8px;
+      font-size: 10pt;
+    }
+
+    .signature-line {
+      margin: 3px 0;
+    }
+
+    .footer {
+      margin-top: 12px;
+      border-top: 1px solid #9ca3af;
+      padding-top: 8px;
+      font-size: 9pt;
+      color: #374151;
+      text-align: center;
+    }
+
+    .page-break {
+      page-break-before: always;
+    }
+  </style>
+</head>
+<body>
+  <div class="document">
+    <div class="header">
+      <div class="header-left">
+        <img class="agency-logo" src="{{ agency.logo }}" alt="Logo agence" />
+        <p class="agency-name">{{ agency.name }}</p>
+        <p class="agency-line">{{ agency.address }}</p>
+        <p class="agency-line">Tél: {{ agency.phone }} - Email: {{ agency.email }}</p>
+        <p class="agency-line">SIRET: {{ agency.siret }} - RCS: {{ agency.rcs }}</p>
+        <p class="agency-line">Carte professionnelle: {{ agency.cardNumber }}</p>
+      </div>
+      <div class="header-right">
+        <div class="doc-meta">Réf. mandat: {{ document.reference }}</div>
+        <div class="doc-meta">Date d'édition: {{ date.today }}</div>
+        <div class="doc-meta">Lieu de signature: {{ document.signatureCity }}</div>
+      </div>
+    </div>
+
+    <h1>Mandat de gestion locative</h1>
+    <p class="subtitle">Conforme à la loi n°70-9 du 2 janvier 1970 (dite loi Hoguet) et son décret d'application</p>
+
+    <div class="legal-banner">
+      Le présent mandat est conclu entre le mandant (propriétaire) et le mandataire (professionnel de l'immobilier),
+      dans les conditions ci-après, pour la gestion locative du bien désigné.
+    </div>
+
+    <div class="section">
+      <div class="section-title">1. Identification des parties</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Mandant (propriétaire)</td>
+          <td class="value">{{ owner.fullName }}</td>
+        </tr>
+        <tr>
+          <td class="label">Email</td>
+          <td class="value">{{ owner.email }}</td>
+        </tr>
+        <tr>
+          <td class="label">Téléphone</td>
+          <td class="value">{{ owner.phone }}</td>
+        </tr>
+        <tr>
+          <td class="label">Adresse</td>
+          <td class="value">{{ owner.address }}</td>
+        </tr>
+        <tr>
+          <td class="label">Mandataire (agence)</td>
+          <td class="value">{{ agency.name }}</td>
+        </tr>
+      </table>
+      <div class="initials-row">
+        <div class="initials-col">
+          Paraphe mandant<br /><span class="initial-box"></span>
+        </div>
+        <div class="initials-col">
+          Paraphe mandataire<br /><span class="initial-box"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. Désignation du bien confié</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Référence bien</td>
+          <td class="value">{{ property.propertyCode }}</td>
+        </tr>
+        <tr>
+          <td class="label">Intitulé</td>
+          <td class="value">{{ property.title }}</td>
+        </tr>
+        <tr>
+          <td class="label">Type de bien</td>
+          <td class="value">{{ property.propertyType }}</td>
+        </tr>
+        <tr>
+          <td class="label">Adresse</td>
+          <td class="value">{{ property.address.street }}, {{ property.address.postalCode }} {{ property.address.city }}, {{ property.address.country }}</td>
+        </tr>
+        <tr>
+          <td class="label">Surface habitable</td>
+          <td class="value">{{ property.livingArea }} m2</td>
+        </tr>
+        <tr>
+          <td class="label">Nombre de pièces</td>
+          <td class="value">{{ property.roomsCount }}</td>
+        </tr>
+      </table>
+      <div class="initials-row">
+        <div class="initials-col">
+          Paraphe mandant<br /><span class="initial-box"></span>
+        </div>
+        <div class="initials-col">
+          Paraphe mandataire<br /><span class="initial-box"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. Conditions locatives de référence</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Type de bail</td>
+          <td class="value">{{ property.rentalType }}</td>
+        </tr>
+        <tr>
+          <td class="label">Durée du bail (mois)</td>
+          <td class="value">{{ property.rentalDuration }}</td>
+        </tr>
+        <tr>
+          <td class="label">Loyer mensuel hors charges</td>
+          <td class="value">{{ property.monthlyRent }} EUR</td>
+        </tr>
+        <tr>
+          <td class="label">Charges mensuelles</td>
+          <td class="value">{{ property.monthlyCharges }} EUR</td>
+        </tr>
+        <tr>
+          <td class="label">Dépôt de garantie</td>
+          <td class="value">{{ property.securityDeposit }} EUR</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">4. Étendue de la mission du mandataire</div>
+      <p class="clause">
+        Le mandataire est habilité à accomplir, au nom et pour le compte du mandant, les actes de gestion locative courante,
+        incluant notamment: recherche de locataires, organisation des visites, constitution et vérification des dossiers,
+        rédaction et signature du bail, état des lieux d'entrée et de sortie, encaissement des loyers et charges,
+        régularisation des charges, suivi administratif et comptable, relances et actions de recouvrement amiable,
+        déclaration des sinistres et gestion des interventions d'entretien courant.
+      </p>
+      <p class="clause">
+        Sauf stipulation contraire expresse, le mandataire ne peut engager de travaux exceptionnels ou de disposition
+        sans l'accord préalable du mandant.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Délégation de pouvoirs</td>
+          <td class="value">{{ document.delegationScope }}</td>
+        </tr>
+        <tr>
+          <td class="label">Plafond d'engagement travaux sans accord préalable</td>
+          <td class="value">{{ document.worksAuthorizationLimit }} EUR</td>
+        </tr>
+      </table>
+      <div class="initials-row">
+        <div class="initials-col">
+          Paraphe mandant<br /><span class="initial-box"></span>
+        </div>
+        <div class="initials-col">
+          Paraphe mandataire<br /><span class="initial-box"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">5. Durée du mandat et rémunération</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Date d'effet</td>
+          <td class="value">{{ document.startDate }}</td>
+        </tr>
+        <tr>
+          <td class="label">Date d'échéance</td>
+          <td class="value">{{ document.endDate }}</td>
+        </tr>
+        <tr>
+          <td class="label">Durée initiale</td>
+          <td class="value">{{ document.durationMonths }} mois</td>
+        </tr>
+        <tr>
+          <td class="label">Honoraires de gestion</td>
+          <td class="value">{{ document.managementFees }}</td>
+        </tr>
+        <tr>
+          <td class="label">Modalités de renouvellement/résiliation</td>
+          <td class="value">{{ document.renewalAndTerminationTerms }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="page-break"></div>
+
+    <div class="section">
+      <div class="section-title">6. Modalités de paiement et gestion des loyers</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Compte de dépôt en séquestre</td>
+          <td class="value">{{ document.trustAccountNumber }}</td>
+        </tr>
+        <tr>
+          <td class="label">Périodicité du versement des loyers</td>
+          <td class="value">{{ document.rentPaymentFrequency }}</td>
+        </tr>
+        <tr>
+          <td class="label">Délai de versement au mandant</td>
+          <td class="value">{{ document.paymentTimeLimit }}</td>
+        </tr>
+        <tr>
+          <td class="label">Frais de gestion prélevés</td>
+          <td class="value">{{ document.managementFeesPercentage }}</td>
+        </tr>
+      </table>
+      <p class="clause">
+        Les loyers et charges encaissés en tant que mandataire sont déposés sur un compte de dépôt en séquestre.
+        Le mandataire verse au mandant les sommes dues, déduction faite des frais de gestion autorisés.
+      </p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">7. Obligations et responsabilités</div>
+      <p class="clause">
+        Le mandataire s'engage à exécuter sa mission avec diligence, loyauté et transparence, à rendre compte de sa gestion,
+        et à conserver les pièces justificatives nécessaires. Le mandant garantit la disponibilité des diagnostics et documents
+        réglementaires requis et s'engage à informer le mandataire de toute situation susceptible d'affecter la location.
+      </p>
+      <p class="clause">
+        Les parties reconnaissent que les données personnelles traitées dans le cadre du mandat sont gérées conformément
+        au RGPD et aux obligations légales applicables.
+      </p>
+      <div class="initials-row">
+        <div class="initials-col">
+          Paraphe mandant<br /><span class="initial-box"></span>
+        </div>
+        <div class="initials-col">
+          Paraphe mandataire<br /><span class="initial-box"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">8. Modifications et travaux du bien</div>
+      <p class="clause">
+        Le mandataire ne peut procéder à des travaux, installations ou modifications du bien que sur autorisation préalable
+        du mandant. Tout travail dépassant le plafond d'engagement défini à la section 4 nécessite l'accord écrit du mandant.
+      </p>
+      <p class="clause">
+        Le mandant s'engage à maintenir le bien en bon état d'entretien et à respecter la réglementation applicable
+        en matière de diagnostics obligatoires, de sécurité incendie, d'accessibilité et toute autre obligation légale.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Autorisation travaux d'urgence</td>
+          <td class="value">{{ document.emergencyWorksAuthorized }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">9. Reddition de comptes</div>
+      <p class="clause">
+        Le mandataire s'engage à transmettre au mandant un relevé de gestion détaillant les loyers encaissés,
+        les charges et frais prélevés, ainsi que les montants versés. Ce relevé sera fourni selon la périodicité définie ci-après.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Périodicité des comptes rendus</td>
+          <td class="value">{{ document.accountingFrequency }}</td>
+        </tr>
+        <tr>
+          <td class="label">Mode de transmission</td>
+          <td class="value">{{ document.communicationMethod }}</td>
+        </tr>
+        <tr>
+          <td class="label">Modalités de réclamation</td>
+          <td class="value">{{ document.claimsProcedure }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">10. Résiliation du mandat</div>
+      <p class="clause">
+        Le mandat peut être résilié par l'une ou l'autre partie selon les conditions énoncées ci-après.
+        Sauf convention contraire, le mandat qui devient caduc au-delà d'un délai de trois ans est résilié de plein droit.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Délai de préavis pour résiliation</td>
+          <td class="value">{{ document.terminationNoticeDelay }}</td>
+        </tr>
+        <tr>
+          <td class="label">Modalités de résiliation anticipée</td>
+          <td class="value">{{ document.anticipatedTerminationTerms }}</td>
+        </tr>
+        <tr>
+          <td class="label">Frais de résiliation anticipée</td>
+          <td class="value">{{ document.terminationFees }}</td>
+        </tr>
+      </table>
+      <p class="clause">
+        À la résiliation, le mandataire procède à la transmission intégrale des dossiers et documents relatifs aux locataires,
+        à l'état des lieux et à la gestion du bien. Les fonds en compte seront restitués dans les délais prévus.
+      </p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">11. Assurance et garanties</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Assurance responsabilité civile du mandataire</td>
+          <td class="value">{{ document.mandateeInsuranceNumber }}</td>
+        </tr>
+        <tr>
+          <td class="label">Garantie financière du mandataire</td>
+          <td class="value">{{ document.mandateeGuarantee }}</td>
+        </tr>
+      </table>
+      <p class="clause">
+        Le mandataire disposant de la carte professionnelle requise, l'agence est assurée et garantie financièrement
+        selon les exigences de la loi Hoguet. Le mandant peut demander à consulter les documents probants à tout moment.
+      </p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">12. Litiges et résolution alternative des conflits</div>
+      <p class="clause">
+        En cas de désaccord relatif à l'exécution du présent mandat, les parties conviennent de favoriser un règlement amiable.
+        Un délai de 30 jours suivant la notification du litige sera accordé aux parties pour trouver une solution.
+      </p>
+      <p class="clause">
+        À défaut de règlement amiable, tout litige sera soumis à la juridiction compétente du tribunal territorialement compétent,
+        sauf accord des parties pour recourir à la médiation ou à l'arbitrage, conformément aux dispositions applicables.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Juridiction compétente</td>
+          <td class="value">{{ document.competentCourt }}</td>
+        </tr>
+        <tr>
+          <td class="label">Droit applicable</td>
+          <td class="value">Droit français (Loi Hoguet du 2 janvier 1970)</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">13. Protection des données personnelles</div>
+      <p class="clause">
+        Conformément au Règlement Général sur la Protection des Données (RGPD) et à la loi Informatique et Libertés (CNIL),
+        les données personnelles collectées dans le cadre du mandat sont traitées de manière confidentielle et sécurisée.
+        Le mandant dispose d'un droit d'accès, de rectification et de suppression de ses données.
+        Les traitements effectués respectent les principes de minimisation et de proportionnalité.
+      </p>
+      <p class="clause">
+        Le mandataire s'engage à conserver les données selon les délais légaux et à détruire les pièces inutiles
+        conformément aux normes sectorielles applicables à la gestion locative.
+      </p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">14. Dispositions finales</div>
+      <p class="clause">
+        Le présent mandat constitue l'accord complet entre les parties. toute modification doit être apportée par avenant écrit
+        signé par les deux parties. À défaut, les conditions du présent mandat demeurent inchangées.
+      </p>
+      <p class="clause">
+        Conformément à la loi Hoguet, le mandant a le droit de consulter à tout moment un exemplaire du présent mandat
+        et de recevoir une copie de tout acte ou document le concernant. Le mandataire communiquera sans délai toute information
+        demandée par le mandant.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Droit de consultation du mandant</td>
+          <td class="value">À tout moment du mandat, sans restriction</td>
+        </tr>
+        <tr>
+          <td class="label">Droit de demander un exemplaire</td>
+          <td class="value">Gratuit, remis dans les 15 jours</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">15. Conditions particulières</div>
+      <p class="clause">{{ document.specialConditions }}</p>
+      <div class="initials-row">
+        <div class="initials-col">
+          Paraphe mandant<br /><span class="initial-box"></span>
+        </div>
+        <div class="initials-col">
+          Paraphe mandataire<br /><span class="initial-box"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="signature-block">
+      <div class="signature-col">
+        <div class="signature-title">Le mandant (propriétaire)</div>
+        <div class="signature-area">
+          <div class="signature-line">Nom: {{ owner.fullName }}</div>
+          <div class="signature-line">Date: {{ document.signatureDate }}</div>
+          <div class="signature-line">Mention manuscrite: "Bon pour mandat"</div>
+          <div class="signature-line">Signature:</div>
+        </div>
+      </div>
+      <div class="signature-col">
+        <div class="signature-title">Le mandataire (agence)</div>
+        <div class="signature-area">
+          <div class="signature-line">Représentant: {{ agent.fullName }}</div>
+          <div class="signature-line">Fonction: {{ agent.role }}</div>
+          <div class="signature-line">Date: {{ document.signatureDate }}</div>
+          <div class="signature-line">Cachet et signature:</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer" style="border-top: 2px solid #d1d5db; padding-top: 12px;">
+      <p style="margin-bottom: 10px; font-size: 10pt; font-weight: 600;">
+        <strong>Avis important au mandant :</strong><br/>
+        Ce mandat vous confère des droits fondamentaux. Vous pouvez à tout moment (1) consulter les copies des documents relatifs
+        à votre bien, (2) exiger une reddition de compte régulière, (3) résoudre le mandat avec préavis, (4) contacter la juridiction
+        ou les autorités de tutelle en cas de litige.
+      </p>
+      <div style="margin-top: 12px; border-top: 1px solid #9ca3af; padding-top: 8px;">
+        <div>{{ agency.name }} - {{ agency.address }}</div>
+        <div>Tél: {{ agency.phone }} - Email: {{ agency.email }} - SIRET: {{ agency.siret }}</div>
+        <div>Document généré le {{ date.today }} - Référence {{ document.reference }}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

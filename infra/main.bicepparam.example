@@ -1,0 +1,8 @@
+﻿// ============================================================ // TEMPLATE PARAMÃˆTRES BICEP â€” COMMITÃ‰ (placeholders) // Copier en main.bicepparam et remplir les vraies valeurs // main.bicepparam est ignorÃ© par .gitignore // ============================================================  using './main.bicep'  param env = 'prod' param location = 'westeurope' param appName = 'kayon'  // â”€â”€ Secrets (vraies valeurs dans main.bicepparam) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ param jwtSecretKey = 'REPLACE_ME' param mongoDbAdminPassword = 'REPLACE_ME_STRONG_PASSWORD' param stripeApiKey = 'REPLACE_ME' param stripeWebhookSecret = 'REPLACE_ME' param firebaseServiceAccountJson = '{}' param backOfficeApiKey = 'REPLACE_ME' param facebookAppSecret = 'REPLACE_ME' param altchaHmacKey = 'REPLACE_ME' param downloadUrlSigningKey = 'REPLACE_ME'  // â”€â”€ Non-secrets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ param facebookAppId = '929879046319728' param stripeSuccessUrl = 'https://kayon.app/stripe/success' param stripeCancelUrl = 'https://kayon.app/stripe/cancel' param facebookRedirectUri = 'https://kayon.app/oauth/facebook/callback' param alertEmail = 'REPLACE_ME@email.com' param budgetAlertUsd = 10
+
+// -- SMTP -------
+param smtpUser = 'REPLACE_ME_SMTP_USER'
+param smtpPass = 'REPLACE_ME_SMTP_PASSWORD'
+param smtpHost = 'ssl0.ovh.net'
+param smtpPort = 587
+param smtpFrom = 'subscription@kayon.fr'

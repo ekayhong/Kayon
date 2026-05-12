@@ -1,0 +1,74 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Warning",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "MongoDbSettings": {
+    "ConnectionString": "REPLACE_ME_WITH_PROD_MONGODB_CONNECTION_STRING",
+    "DatabaseName": "kayon_db"
+  },
+  "JwtSettings": {
+    "SecretKey": "REPLACE_ME_WITH_PROD_JWT_SECRET_MIN_32_CHARS",
+    "Issuer": "Kayon.Api",
+    "Audience": "Kayon.Mobile",
+    "ExpirationInMinutes": 60,
+    "RefreshTokenExpirationInDays": 7,
+    "ClockSkewSeconds": 120
+  },
+  "InternalApiKey": "REPLACE_ME_INTERNAL_API_KEY",
+  "BackOfficeApiKey": "REPLACE_ME_BACKOFFICE_API_KEY",
+  "RabbitMqSettings": {
+    "HostName": "REPLACE_ME_RABBITMQ_HOST",
+    "Port": 5672,
+    "UserName": "REPLACE_ME_RABBITMQ_USER",
+    "Password": "REPLACE_ME_RABBITMQ_PASSWORD",
+    "VirtualHost": "/"
+  },
+  "FcmSettings": {
+    "ServerKey": "REPLACE_ME_FCM_SERVER_KEY",
+    "SenderId": "REPLACE_ME_FCM_SENDER_ID"
+  },
+  "FirebaseSettings": {
+    "ProjectId": "kayon-536a2",
+    "ServiceAccountJson": "REPLACE_ME_WITH_BASE64_ENCODED_JSON"
+  },
+  "StorageSettings": {
+    "Provider": "Azure",
+    "AzureConnectionString": "REPLACE_ME_AZURE_STORAGE_CONNECTION_STRING",
+    "AzureContainer": "kayon-uploads",
+    "PublicBaseUrl": "https://your-storage-account.blob.core.windows.net/kayon-uploads"
+  },
+  "FrontendBaseUrl": "https://your-production-domain.com",
+  "Altcha": {
+    "HmacKey": "REPLACE_ME_WITH_PROD_HMAC_KEY_MIN_32_CHARS",
+    "MaxNumber": 100000
+  },
+  "ApplicationInsights": {
+    "ConnectionString": "REPLACE_ME_WITH_PROD_APP_INSIGHTS_CONNECTION_STRING",
+    "AppId": "REPLACE_ME_APP_INSIGHTS_APP_ID",
+    "TenantId": "REPLACE_ME_TENANT_ID",
+    "ClientId": "REPLACE_ME_CLIENT_ID",
+    "ClientSecret": "REPLACE_ME_VIA_KEYVAULT_OR_ENV"
+  },
+  "Services": {
+    "Billing": {
+      "HealthUrl": "https://billing-service-prod.azurewebsites.net/health"
+    },
+    "Documents": {
+      "HealthUrl": "https://documents-service-prod.azurewebsites.net/health"
+    },
+    "Social": {
+      "HealthUrl": "https://social-service-prod.azurewebsites.net/health"
+    }
+  },
+  "Smtp": {
+    "Host": "ssl0.ovh.net",
+    "Port": 587,
+    "User": "REPLACE_ME_SMTP_USER",
+    "Pass": "REPLACE_ME_SMTP_PASSWORD",
+    "From": "subscription@kayon.fr"
+  }
+}

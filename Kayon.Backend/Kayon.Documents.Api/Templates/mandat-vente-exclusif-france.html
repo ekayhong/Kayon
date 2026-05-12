@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mandat de vente exclusif - {{ property.title }}</title>
+  <style>
+    @page { size: A4; margin: 20mm 14mm 22mm 14mm; }
+    body { font-family: "Times New Roman", Georgia, serif; color: #1f2937; font-size: 12pt; line-height: 1.4; margin: 0; padding: 0; }
+    .document { width: 100%; }
+    .header { border-bottom: 2px solid #1f2937; padding-bottom: 10px; margin-bottom: 14px; display: table; width: 100%; }
+    .header-left,.header-right { display: table-cell; vertical-align: top; }
+    .header-left { width: 72%; padding-right: 12px; }
+    .header-right { width: 28%; text-align: right; }
+    .agency-logo { max-height: 70px; max-width: 220px; object-fit: contain; margin-bottom: 6px; }
+    .agency-name { font-size: 14pt; font-weight: 700; margin: 0; }
+    .agency-line { margin: 1px 0; font-size: 10.5pt; }
+    .doc-meta { font-size: 10pt; margin-top: 4px; }
+    h1 { text-align: center; font-size: 16pt; letter-spacing: 0.5px; margin: 8px 0 2px; text-transform: uppercase; }
+    .subtitle { text-align: center; margin: 0 0 14px; font-size: 10.5pt; }
+    .legal-banner { border: 1px solid #1f2937; padding: 8px; font-size: 10pt; margin-bottom: 12px; background: #f8fafc; }
+    .section { margin-bottom: 12px; page-break-inside: avoid; }
+    .section-title { font-size: 11.5pt; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #1f2937; padding-bottom: 3px; margin-bottom: 8px; }
+    .grid { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    .grid td { border: 1px solid #d1d5db; padding: 6px; vertical-align: top; }
+    .label { width: 34%; font-weight: 700; background: #f9fafb; }
+    .value { width: 66%; }
+    .clause { margin: 8px 0; text-align: justify; }
+    .signature-block { margin-top: 20px; display: table; width: 100%; page-break-inside: avoid; }
+    .signature-col { display: table-cell; width: 50%; vertical-align: top; padding: 0 8px; }
+    .signature-title { font-weight: 700; margin-bottom: 6px; text-align: center; }
+    .signature-area { border: 1px solid #9ca3af; min-height: 125px; padding: 8px; font-size: 10pt; }
+    .signature-line { margin: 3px 0; }
+    .footer { margin-top: 12px; border-top: 1px solid #9ca3af; padding-top: 8px; font-size: 9pt; color: #374151; text-align: center; }
+    .page-break { page-break-before: always; }
+  </style>
+</head>
+<body>
+  <div class="document">
+    <div class="header">
+      <div class="header-left">
+        <img class="agency-logo" src="{{ agency.logo }}" alt="Logo agence" />
+        <p class="agency-name">{{ agency.name }}</p>
+        <p class="agency-line">{{ agency.address }}</p>
+        <p class="agency-line">Tél: {{ agency.phone }} - Email: {{ agency.email }}</p>
+        <p class="agency-line">SIRET: {{ agency.siret }} - RCS: {{ agency.rcs }}</p>
+        <p class="agency-line">Carte professionnelle: {{ agency.cardNumber }}</p>
+      </div>
+      <div class="header-right">
+        <div class="doc-meta">Réf. mandat: {{ property.mandateNumber }}</div>
+        <div class="doc-meta">Date d'édition: {{ date.today }}</div>
+        <div class="doc-meta">Lieu de signature: {{ document.signatureCity }}</div>
+      </div>
+    </div>
+
+    <h1>Mandat de vente exclusif</h1>
+    <p class="subtitle">Conforme à la loi n°70-9 du 2 janvier 1970 (loi Hoguet), à son décret d'application et au Code civil</p>
+
+    <div class="legal-banner">
+      Le présent mandat est inscrit au registre des mandats sous la référence {{ property.mandateNumber }}.
+      Il confère au mandataire une mission exclusive de vente du bien ci-après désigné, dans les conditions suivantes.
+    </div>
+
+    <div class="section">
+      <div class="section-title">1. Identification des parties</div>
+      <table class="grid">
+        <tr><td class="label">Mandant (vendeur)</td><td class="value">{{ owner.fullName }}</td></tr>
+        <tr><td class="label">Email / Téléphone mandant</td><td class="value">{{ owner.email }} / {{ owner.phone }}</td></tr>
+        <tr><td class="label">Mandataire (agence)</td><td class="value">{{ agency.name }}</td></tr>
+        <tr><td class="label">Responsable / négociateur</td><td class="value">{{ agent.fullName }} ({{ agent.role }})</td></tr>
+        <tr><td class="label">Carte / garanties</td><td class="value">Carte: {{ agency.cardNumber }} - Garantie: {{ document.mandateeGuarantee }} - RCP: {{ document.mandateeInsuranceNumber }}</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. Désignation du bien et situation juridique</div>
+      <table class="grid">
+        <tr><td class="label">Référence bien</td><td class="value">{{ property.propertyCode }}</td></tr>
+        <tr><td class="label">Intitulé</td><td class="value">{{ property.title }}</td></tr>
+        <tr><td class="label">Type / transaction</td><td class="value">{{ property.type }} / {{ property.transactionType }}</td></tr>
+        <tr><td class="label">Adresse</td><td class="value">{{ property.address.street }}, {{ property.address.postalCode }} {{ property.address.city }}, {{ property.address.country }}</td></tr>
+        <tr><td class="label">Surface</td><td class="value">{{ property.livingArea }} m2 (Carrez si applicable: {{ property.isCarrezLaw }})</td></tr>
+        <tr><td class="label">Copropriété / lots</td><td class="value">{{ property.isCoProperty }} - Lots: {{ property.lotsCount }} - Procédures: {{ property.ongoingProcedures }}</td></tr>
+      </table>
+      <p class="clause">Le mandant déclare être habilité à vendre et garantit l'exactitude des informations communiquées au mandataire.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. Prix, honoraires et conditions financières</div>
+      <table class="grid">
+        <tr><td class="label">Prix de vente net vendeur</td><td class="value">{{ property.netSellerPrice }} EUR</td></tr>
+        <tr><td class="label">Prix de présentation FAI</td><td class="value">{{ property.agencyFeesIncludedPrice }} EUR</td></tr>
+        <tr><td class="label">Honoraires agence</td><td class="value">{{ property.agencyCommission }} EUR ou {{ document.managementFees }}</td></tr>
+        <tr><td class="label">Charge des honoraires</td><td class="value">À préciser (vendeur / acquéreur) dans les conditions particulières</td></tr>
+        <tr><td class="label">Seuil de négociation autorisé</td><td class="value">{{ document.worksAuthorizationLimit }} EUR (si applicable)</td></tr>
+      </table>
+      <p class="clause">Les honoraires ne sont dus qu'en cas de réalisation effective de la vente par acte authentique avec un acquéreur présenté ou négocié dans le cadre du mandat.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">4. Durée, reconduction et résiliation</div>
+      <table class="grid">
+        <tr><td class="label">Date de prise d'effet</td><td class="value">{{ document.startDate }}</td></tr>
+        <tr><td class="label">Date d'échéance</td><td class="value">{{ document.endDate }}</td></tr>
+        <tr><td class="label">Durée initiale</td><td class="value">{{ document.durationMonths }} mois</td></tr>
+        <tr><td class="label">Préavis de résiliation</td><td class="value">{{ document.terminationNoticeDelay }}</td></tr>
+        <tr><td class="label">Modalités</td><td class="value">{{ document.renewalAndTerminationTerms }} / {{ document.anticipatedTerminationTerms }}</td></tr>
+      </table>
+      <p class="clause">La résiliation intervient selon les modalités contractuelles et légales, notamment par notification écrite (LRAR ou moyen équivalent probant).</p>
+    </div>
+
+    <div class="page-break"></div>
+
+    <div class="section">
+      <div class="section-title">5. Étendue de la mission et moyens d'action</div>
+      <p class="clause">Le mandataire reçoit pouvoir de rechercher des acquéreurs, diffuser des annonces, organiser visites, négocier et recueillir offres au nom du mandant dans les limites fixées.</p>
+      <table class="grid">
+        <tr><td class="label">Délégation de pouvoirs</td><td class="value">{{ document.delegationScope }}</td></tr>
+        <tr><td class="label">Compte-rendu vendeur</td><td class="value">{{ document.accountingFrequency }} via {{ document.communicationMethod }}</td></tr>
+        <tr><td class="label">Traitement réclamations</td><td class="value">{{ document.claimsProcedure }}</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">6. Clause d'exclusivité et effets</div>
+      <p class="clause">Pendant toute la durée du mandat exclusif, le mandant s'interdit de confier la vente à un autre professionnel et de traiter directement avec un acquéreur sans passer par le mandataire.</p>
+      <p class="clause">En cas de contournement de l'exclusivité, l'indemnité contractuelle peut être due dans les limites du droit applicable, sous contrôle du juge.</p>
+      <table class="grid">
+        <tr><td class="label">Indemnité en cas de violation</td><td class="value">À préciser dans les conditions particulières (plafonnée aux honoraires prévus)</td></tr>
+        <tr><td class="label">Durée d'exclusivité</td><td class="value">Identique à la durée du mandat sauf stipulation contraire</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">7. Obligations du mandant</div>
+      <p class="clause">Le mandant s'engage à remettre les diagnostics et pièces juridiques requis, à garantir la sincérité des déclarations, à informer de toute modification affectant le bien et à permettre les visites selon rendez-vous.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">8. Obligations du mandataire</div>
+      <p class="clause">Le mandataire exécute sa mission avec diligence, loyauté, transparence et non-discrimination, rend compte régulièrement de ses diligences et conserve les justificatifs utiles.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">9. Conformité, litiges et protection des données</div>
+      <table class="grid">
+        <tr><td class="label">Médiation / litiges</td><td class="value">Tentative amiable préalable puis juridiction compétente: {{ document.competentCourt }}</td></tr>
+        <tr><td class="label">Droit applicable</td><td class="value">Droit français</td></tr>
+      </table>
+      <p class="clause">Les données personnelles sont traitées conformément au RGPD. Le mandant dispose des droits d'accès, de rectification et d'opposition selon la réglementation en vigueur.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">10. Conditions particulières</div>
+      <p class="clause">{{ document.specialConditions }}</p>
+    </div>
+
+    <div class="signature-block">
+      <div class="signature-col">
+        <div class="signature-title">Le mandant (vendeur)</div>
+        <div class="signature-area">
+          <div class="signature-line">Nom: {{ owner.fullName }}</div>
+          <div class="signature-line">Lieu: {{ document.signatureCity }}</div>
+          <div class="signature-line">Date: {{ document.signatureDate }}</div>
+          <div class="signature-line">Mention manuscrite: "Lu et approuvé, bon pour mandat exclusif"</div>
+          <div class="signature-line">Signature:</div>
+        </div>
+      </div>
+      <div class="signature-col">
+        <div class="signature-title">Le mandataire (agence)</div>
+        <div class="signature-area">
+          <div class="signature-line">Représentant: {{ agent.fullName }}</div>
+          <div class="signature-line">Fonction: {{ agent.role }}</div>
+          <div class="signature-line">Lieu: {{ document.signatureCity }}</div>
+          <div class="signature-line">Date: {{ document.signatureDate }}</div>
+          <div class="signature-line">Cachet et signature:</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>{{ agency.name }} - {{ agency.address }}</div>
+      <div>Tél: {{ agency.phone }} - Email: {{ agency.email }} - SIRET: {{ agency.siret }}</div>
+      <div>Fait à {{ document.signatureCity }} le {{ document.signatureDate }} - Référence {{ property.mandateNumber }}</div>
+    </div>
+  </div>
+</body>
+</html>
