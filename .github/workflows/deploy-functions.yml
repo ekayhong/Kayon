@@ -1,0 +1,97 @@
+name: Deploy Kayon Functions Isolated
+
+description: Déploiement CI/CD Azure Functions (plan Consumption, .NET Isolated)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Kayon.Functions.Isolated/**'
+      - '.github/workflows/deploy-functions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj
+
+      - name: Build
+        run: dotnet build Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj --configuration Release --no-restore
+
+      - name: Publish
+        run: dotnet publish Kayon.Functions.Isolated/Kayon.Functions.Isolated.csproj --configuration Release --output ./publish --no-build
+
+      - name: 'Deploy to Azure Functions'
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ secrets.AZURE_FUNCTIONAPP_NAME }}
+          package: ./publish
+          publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID_API }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Resolve Function App resource group
+        id: resolve_rg
+        run: |
+          echo "Subscription active:"
+          az account show --query "{name:name,id:id,tenantId:tenantId}" -o table
+
+          APP_NAME='${{ secrets.AZURE_FUNCTIONAPP_NAME }}'
+          RG_HINT='${{ secrets.AZURE_FUNCTIONAPP_RESOURCE_GROUP }}'
+
+          if [ -n "$RG_HINT" ]; then
+            echo "Tentative avec RG explicite: $RG_HINT"
+            if az functionapp show --name "$APP_NAME" --resource-group "$RG_HINT" --query name -o tsv >/dev/null 2>&1; then
+              echo "resource_group=$RG_HINT" >> "$GITHUB_OUTPUT"
+              echo "configure_enabled=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Warning: Function App introuvable dans le RG explicite '$RG_HINT'."
+          fi
+
+          RG=$(az resource list \
+            --resource-type "Microsoft.Web/sites" \
+            --query "[?name=='$APP_NAME' && contains(kind, 'functionapp')].resourceGroup | [0]" \
+            -o tsv)
+
+          if [ -z "$RG" ]; then
+            echo "Warning: Function App '$APP_NAME' introuvable dans cette subscription. Étape de config App Insights ignorée."
+            echo "configure_enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "resource_group=$RG" >> "$GITHUB_OUTPUT"
+          echo "configure_enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure Function App settings
+        if: ${{ steps.resolve_rg.outputs.configure_enabled == 'true' }}
+        run: |
+          if [ -z "${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}" ]; then
+            echo "Secret APPLICATIONINSIGHTS_CONNECTION_STRING absent. Étape ignorée."
+            exit 0
+          fi
+
+          az functionapp config appsettings set \
+            --name ${{ secrets.AZURE_FUNCTIONAPP_NAME }} \
+            --resource-group ${{ steps.resolve_rg.outputs.resource_group }} \
+            --settings \
+              APPLICATIONINSIGHTS_CONNECTION_STRING='${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}'

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Kayon - Plateforme collaborative moderne">
+    <title>Kayon - Documents, Billings & Politiques</title>
+    <link rel="icon" type="image/png" href="/favicon.png"/>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 1.5em;
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .logo img {
+            width: 40px;
+            height: 40px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: #555;
+            text-decoration: none;
+            transition: color 0.3s;
+            font-weight: 500;
+        }
+
+        .nav-links a:hover {
+            color: #667eea;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            text-align: center;
+            color: white;
+        }
+
+        .hero-content h1 {
+            font-size: 3.5em;
+            margin-bottom: 1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .hero-content p {
+            font-size: 1.3em;
+            opacity: 0.95;
+            margin-bottom: 2rem;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-block;
+            cursor: pointer;
+            border: none;
+            font-size: 1em;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .policies-section {
+            background: white;
+            padding: 80px 0;
+            margin-top: 60px;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 2rem;
+            color: #333;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 3rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .policies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            padding: 0 2rem;
+        }
+
+        .policy-card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .policy-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+            border-color: #667eea;
+        }
+
+        .policy-icon {
+            font-size: 3em;
+            margin-bottom: 1rem;
+        }
+
+        .policy-card h3 {
+            color: #333;
+            font-size: 1.5em;
+            margin-bottom: 0.5rem;
+        }
+
+        .policy-card p {
+            color: #666;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .policy-link {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 10px 25px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .policy-link:hover {
+            background: #764ba2;
+        }
+
+        .footer {
+            background: #222;
+            color: #ddd;
+            padding: 3rem 2rem;
+            text-align: center;
+            margin-top: 4rem;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: #ddd;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: #667eea;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid #444;
+            padding-top: 2rem;
+            font-size: 0.9em;
+            color: #999;
+        }
+
+        .trademark {
+            font-size: 1.2em;
+            color: #667eea;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 768px) {
+            .hero-content h1 {
+                font-size: 2.2em;
+            }
+
+            .hero-content p {
+                font-size: 1em;
+            }
+
+            .section-title {
+                font-size: 2em;
+            }
+
+            .nav-links {
+                gap: 1rem;
+                font-size: 0.9em;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .btn {
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .policies-grid {
+                grid-template-columns: 1fr;
+                padding: 0 1rem;
+            }
+
+            .footer-links {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+            padding: 0 2rem;
+        }
+
+        .feature {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .feature-icon {
+            font-size: 2.5em;
+            margin-bottom: 1rem;
+        }
+
+        .feature h4 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .feature p {
+            color: #666;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="/" class="logo">
+                <img src="/assets/images/logo.png" alt="Kayon">
+                <span><span class="trademark">Kayon™</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="#policies">Politiques</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Bienvenue sur Kayon</h1>
+                <p>Plateforme collaborative moderne pour documents, facturation et bien plus</p>
+                <div class="cta-buttons">
+                    <a href="/index.dart" class="btn btn-primary">Accéder à l'application</a>
+                    <a href="#policies" class="btn btn-secondary">Nos politiques</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Policies Section -->
+    <section class="policies-section" id="policies">
+        <div class="container">
+            <h2 class="section-title">📋 Nos Politiques</h2>
+            <p class="section-subtitle">
+                Consultez nos politiques de confidentialité, conditions d'utilisation et politique relative aux cookies
+                pour mieux comprendre comment nous protégeons vos données.
+            </p>
+
+            <div class="policies-grid">
+                <!-- Privacy Policy -->
+                <div class="policy-card">
+                    <div class="policy-icon">🔒</div>
+                    <h3>Politique de Confidentialité</h3>
+                    <p>
+                        Découvrez comment nous collectons, utilisons et protégeons vos données personnelles conformément
+                        au RGPD.
+                    </p>
+                    <a href="/policies/privacy-policy.html" class="policy-link">
+                        Consulter
+                    </a>
+                </div>
+
+                <!-- Terms of Service -->
+                <div class="policy-card">
+                    <div class="policy-icon">⚖️</div>
+                    <h3>Conditions d'Utilisation</h3>
+                    <p>
+                        Lisez nos conditions générales d'utilisation pour connaître les règles et responsabilités
+                        d'utilisation de Kayon.
+                    </p>
+                    <a href="/policies/terms-of-service.html" class="policy-link">
+                        Consulter
+                    </a>
+                </div>
+
+                <!-- Cookie Policy -->
+                <div class="policy-card">
+                    <div class="policy-icon">🍪</div>
+                    <h3>Politique des Cookies</h3>
+                    <p>
+                        Apprenez comment nous utilisons les cookies et autres technologies de suivi pour améliorer votre
+                        expérience.
+                    </p>
+                    <a href="/policies/cookie-policy.html" class="policy-link">
+                        Consulter
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">✅</div>
+                <h4>Conformité RGPD</h4>
+                <p>Entièrement conforme au Règlement Général sur la Protection des Données</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🛡️</div>
+                <h4>Sécurité Renforcée</h4>
+                <p>Chiffrement TLS/SSL et authentification multi-facteurs</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">📊</div>
+                <h4>Transparence Totale</h4>
+                <p>Politiques claires et compréhensibles pour tous</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🤝</div>
+                <h4>Support Fiable</h4>
+                <p>Équipe disponible pour répondre à vos questions</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer" id="contact">
+        <div class="footer-content">
+            <h3>Nous Contacter</h3>
+            <div class="footer-links">
+                <a href="mailto:privacy@kayon.fr">📧 Privacy@kayon.fr</a>
+                <a href="mailto:support@kayon.fr">💬 Support@kayon.fr</a>
+                <a href="mailto:security@kayon.fr">🔐 Security@kayon.fr</a>
+            </div>
+            <div class="footer-bottom">
+                <p><strong><span class="trademark">Kayon™</span></strong></p>
+                <p>© 2024 Kayon. Tous droits réservés.</p>
+                <p>Nos politiques sont à jour au 1er Juin 2024 - Version 1.0</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

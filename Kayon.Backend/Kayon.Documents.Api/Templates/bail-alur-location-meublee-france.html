@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bail location meublée ALUR - {{ property.title }}</title>
+  <style>
+    @page { size: A4; margin: 20mm 14mm 22mm 14mm; }
+    body { font-family: "Times New Roman", Georgia, serif; color: #1f2937; font-size: 12pt; line-height: 1.4; margin: 0; padding: 0; }
+    .document { width: 100%; }
+    .header { border-bottom: 2px solid #1f2937; padding-bottom: 10px; margin-bottom: 14px; display: table; width: 100%; }
+    .header-left,.header-right { display: table-cell; vertical-align: top; }
+    .header-left { width: 72%; padding-right: 12px; }
+    .header-right { width: 28%; text-align: right; }
+    .agency-logo { max-height: 70px; max-width: 220px; object-fit: contain; margin-bottom: 6px; }
+    .agency-name { font-size: 14pt; font-weight: 700; margin: 0; }
+    .agency-line { margin: 1px 0; font-size: 10.5pt; }
+    .doc-meta { font-size: 10pt; margin-top: 4px; }
+    h1 { text-align: center; font-size: 16pt; letter-spacing: 0.5px; margin: 8px 0 2px; text-transform: uppercase; }
+    .subtitle { text-align: center; margin: 0 0 14px; font-size: 10.5pt; }
+    .legal-banner { border: 1px solid #1f2937; padding: 8px; font-size: 10pt; margin-bottom: 12px; background: #f8fafc; }
+    .section { margin-bottom: 12px; page-break-inside: avoid; }
+    .section-title { font-size: 11.5pt; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #1f2937; padding-bottom: 3px; margin-bottom: 8px; }
+    .grid { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    .grid td { border: 1px solid #d1d5db; padding: 6px; vertical-align: top; }
+    .label { width: 34%; font-weight: 700; background: #f9fafb; }
+    .value { width: 66%; }
+    .clause { margin: 8px 0; text-align: justify; }
+    .signature-block { margin-top: 20px; display: table; width: 100%; page-break-inside: avoid; }
+    .signature-col { display: table-cell; width: 50%; vertical-align: top; padding: 0 8px; }
+    .signature-title { font-weight: 700; margin-bottom: 6px; text-align: center; }
+    .signature-area { border: 1px solid #9ca3af; min-height: 125px; padding: 8px; font-size: 10pt; }
+    .signature-line { margin: 3px 0; }
+    .footer { margin-top: 12px; border-top: 1px solid #9ca3af; padding-top: 8px; font-size: 9pt; color: #374151; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="document">
+    <div class="header">
+      <div class="header-left">
+        <img class="agency-logo" src="{{ agency.logo }}" alt="Logo agence" />
+        <p class="agency-name">{{ agency.name }}</p>
+        <p class="agency-line">{{ agency.address }}</p>
+        <p class="agency-line">Tél: {{ agency.phone }} - Email: {{ agency.email }}</p>
+        <p class="agency-line">SIRET: {{ agency.siret }} - RCS: {{ agency.rcs }}</p>
+        <p class="agency-line">Carte professionnelle: {{ agency.cardNumber }}</p>
+      </div>
+      <div class="header-right">
+        <div class="doc-meta">Réf. bail: {{ document.reference }}</div>
+        <div class="doc-meta">Date d'édition: {{ date.today }}</div>
+        <div class="doc-meta">Lieu de signature: {{ document.signatureCity }}</div>
+      </div>
+    </div>
+
+    <h1>Bail d'habitation meublée conforme ALUR</h1>
+    <p class="subtitle">Location meublée à usage de résidence principale avec inventaire et clauses dédiées</p>
+
+    <div class="legal-banner">Le présent bail meublé inclut les mentions obligatoires ALUR, l'inventaire du mobilier, les diagnostics, le dépôt de garantie et les modalités de révision.</div>
+
+    <div class="section">
+      <div class="section-title">1. Parties et logement</div>
+      <table class="grid">
+        <tr><td class="label">Bailleur</td><td class="value">{{ owner.fullName }}</td></tr>
+        <tr><td class="label">Locataire</td><td class="value">{{ contact.fullName }}</td></tr>
+        <tr><td class="label">Bien</td><td class="value">{{ property.title }} - {{ property.propertyCode }}</td></tr>
+        <tr><td class="label">Type</td><td class="value">Location meublée / résidence principale</td></tr>
+        <tr><td class="label">Adresse</td><td class="value">{{ property.address.street }}, {{ property.address.postalCode }} {{ property.address.city }}, {{ property.address.country }}</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. Loyer, charges et dépôt</div>
+      <table class="grid">
+        <tr><td class="label">Loyer mensuel hors charges</td><td class="value">{{ property.monthlyRent }} EUR</td></tr>
+        <tr><td class="label">Charges mensuelles</td><td class="value">{{ property.monthlyCharges }} EUR</td></tr>
+        <tr><td class="label">Dépôt de garantie</td><td class="value">{{ property.securityDeposit }} EUR</td></tr>
+        <tr><td class="label">Révision</td><td class="value">IRL, selon clause annuelle</td></tr>
+      </table>
+      <p class="clause">La location meublée est régie par les règles légales propres à ce régime, avec un inventaire des meubles et équipements obligatoires.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. Inventaire et annexes</div>
+      <table class="grid">
+        <tr><td class="label">Inventaire du mobilier</td><td class="value">Annexe obligatoire et contradictoire</td></tr>
+        <tr><td class="label">Notice ALUR</td><td class="value">Oui</td></tr>
+        <tr><td class="label">État des lieux</td><td class="value">Entrée et sortie obligatoires</td></tr>
+        <tr><td class="label">Diagnostics</td><td class="value">DPE, ERP, amiante, gaz/électricité si applicable</td></tr>
+        <tr><td class="label">Date et lieu de signature</td><td class="value">{{ document.signatureCity }}, le {{ document.signatureDate }}</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">4. Clauses spécifiques meublées</div>
+      <p class="clause">Le locataire doit conserver les meubles, prévenir en cas de dégradation et assurer le logement contre les risques locatifs.</p>
+      <p class="clause">Conditions particulières: {{ document.specialConditions }}</p>
+    </div>
+
+    <div class="signature-block">
+      <div class="signature-col"><div class="signature-title">Le bailleur</div><div class="signature-area"><div class="signature-line">Nom: {{ owner.fullName }}</div><div class="signature-line">Lieu: {{ document.signatureCity }}</div><div class="signature-line">Date: {{ document.signatureDate }}</div><div class="signature-line">Signature:</div></div></div>
+      <div class="signature-col"><div class="signature-title">Le locataire</div><div class="signature-area"><div class="signature-line">Nom: {{ contact.fullName }}</div><div class="signature-line">Lieu: {{ document.signatureCity }}</div><div class="signature-line">Date: {{ document.signatureDate }}</div><div class="signature-line">Signature:</div></div></div>
+    </div>
+
+    <div class="footer">
+      <div>{{ agency.name }} - {{ agency.address }}</div>
+      <div>Tél: {{ agency.phone }} - Email: {{ agency.email }} - SIRET: {{ agency.siret }}</div>
+      <div>Fait à {{ document.signatureCity }} le {{ document.signatureDate }}</div>
+      <div>Document généré le {{ date.today }} - Référence {{ document.reference }}</div>
+    </div>
+  </div>
+</body>
+</html>

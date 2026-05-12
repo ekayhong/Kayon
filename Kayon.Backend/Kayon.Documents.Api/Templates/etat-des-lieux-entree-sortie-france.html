@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>État des lieux d'entrée et de sortie - {{ property.title }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 12mm 20mm 12mm;
+    }
+
+    body {
+      font-family: "Times New Roman", Georgia, serif;
+      color: #1f2937;
+      font-size: 11pt;
+      line-height: 1.35;
+      margin: 0;
+      padding: 0;
+    }
+
+    .document {
+      width: 100%;
+    }
+
+    .header {
+      border-bottom: 2px solid #1f2937;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      display: table;
+      width: 100%;
+    }
+
+    .header-left,
+    .header-right {
+      display: table-cell;
+      vertical-align: top;
+    }
+
+    .header-left {
+      width: 72%;
+      padding-right: 12px;
+    }
+
+    .header-right {
+      width: 28%;
+      text-align: right;
+    }
+
+    .agency-logo {
+      max-height: 56px;
+      max-width: 200px;
+      object-fit: contain;
+      margin-bottom: 6px;
+    }
+
+    .agency-name {
+      font-size: 13pt;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .agency-line {
+      margin: 1px 0;
+      font-size: 10pt;
+    }
+
+    .doc-meta {
+      font-size: 9.5pt;
+      margin-top: 3px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 15pt;
+      letter-spacing: 0.4px;
+      margin: 6px 0 2px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      text-align: center;
+      margin: 0 0 10px;
+      font-size: 10pt;
+    }
+
+    .legal-banner {
+      border: 1px solid #1f2937;
+      padding: 8px;
+      font-size: 9.5pt;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+
+    .section {
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+
+    .section-title {
+      font-size: 10.8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      border-bottom: 1px solid #1f2937;
+      padding-bottom: 2px;
+      margin-bottom: 6px;
+    }
+
+    .grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+    }
+
+    .grid td,
+    .grid th {
+      border: 1px solid #d1d5db;
+      padding: 5px;
+      vertical-align: top;
+    }
+
+    .grid th {
+      background: #f3f4f6;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .label {
+      width: 33%;
+      font-weight: 700;
+      background: #f9fafb;
+    }
+
+    .value {
+      width: 67%;
+    }
+
+    .room-table th:nth-child(1) { width: 16%; }
+    .room-table th:nth-child(2) { width: 22%; }
+    .room-table th:nth-child(3) { width: 20%; }
+    .room-table th:nth-child(4) { width: 22%; }
+    .room-table th:nth-child(5) { width: 20%; }
+
+    .clause {
+      margin: 6px 0;
+      text-align: justify;
+    }
+
+    .checkline {
+      margin: 3px 0;
+      font-size: 10pt;
+    }
+
+    .placeholder-box {
+      border: 1px dashed #9ca3af;
+      min-height: 42px;
+      padding: 5px;
+      font-size: 9.5pt;
+      margin-top: 4px;
+      background: #ffffff;
+    }
+
+    .page-break {
+      page-break-before: always;
+    }
+
+    .signature-block {
+      margin-top: 14px;
+      display: table;
+      width: 100%;
+      page-break-inside: avoid;
+    }
+
+    .signature-col {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+      padding: 0 6px;
+    }
+
+    .signature-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      text-align: center;
+      font-size: 10pt;
+    }
+
+    .signature-area {
+      border: 1px solid #9ca3af;
+      min-height: 92px;
+      padding: 7px;
+      font-size: 9.5pt;
+    }
+
+    .signature-line {
+      margin: 2px 0;
+    }
+
+    .footer {
+      margin-top: 10px;
+      border-top: 1px solid #9ca3af;
+      padding-top: 7px;
+      font-size: 8.7pt;
+      color: #374151;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="document">
+    <div class="header">
+      <div class="header-left">
+        <img class="agency-logo" src="{{ agency.logo }}" alt="Logo agence" />
+        <p class="agency-name">{{ agency.name }}</p>
+        <p class="agency-line">{{ agency.address }}</p>
+        <p class="agency-line">Tél: {{ agency.phone }} - Email: {{ agency.email }}</p>
+        <p class="agency-line">SIRET: {{ agency.siret }} - RCS: {{ agency.rcs }}</p>
+      </div>
+      <div class="header-right">
+        <div class="doc-meta">Réf. annexe: {{ document.reference }}</div>
+        <div class="doc-meta">Date d'édition: {{ date.today }}</div>
+        <div class="doc-meta">Lieu: {{ document.signatureCity }}</div>
+      </div>
+    </div>
+
+    <h1>État des lieux d'entrée et de sortie</h1>
+    <p class="subtitle">Annexe au bail d'habitation conforme à la loi du 6 juillet 1989 et aux dispositions ALUR</p>
+
+    <div class="legal-banner">
+      Le présent état des lieux est établi contradictoirement entre les parties. Il décrit l'état du logement et de ses équipements
+      à l'entrée du locataire, puis à sa sortie, afin de comparer les éventuelles dégradations hors usure normale.
+    </div>
+
+    <div class="section">
+      <div class="section-title">1. Identification des parties et du bien</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Bailleur / propriétaire</td>
+          <td class="value">{{ owner.fullName }}</td>
+        </tr>
+        <tr>
+          <td class="label">Locataire</td>
+          <td class="value">{{ contact.fullName }}</td>
+        </tr>
+        <tr>
+          <td class="label">Mandataire / agence</td>
+          <td class="value">{{ agency.name }}</td>
+        </tr>
+        <tr>
+          <td class="label">Référence du bail</td>
+          <td class="value">{{ document.reference }}</td>
+        </tr>
+        <tr>
+          <td class="label">Adresse du bien</td>
+          <td class="value">{{ property.address.street }}, {{ property.address.postalCode }} {{ property.address.city }}, {{ property.address.country }}</td>
+        </tr>
+        <tr>
+          <td class="label">Type de bien</td>
+          <td class="value">{{ property.type }} - {{ property.leaseType }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. Données générales de l'état des lieux</div>
+      <table class="grid">
+        <tr>
+          <td class="label">Date de l'état des lieux d'entrée</td>
+          <td class="value">{{ document.startDate }}</td>
+        </tr>
+        <tr>
+          <td class="label">Date de l'état des lieux de sortie</td>
+          <td class="value">{{ document.endDate }}</td>
+        </tr>
+        <tr>
+          <td class="label">Lieu de signature</td>
+          <td class="value">{{ document.signatureCity }}</td>
+        </tr>
+        <tr>
+          <td class="label">Présence des parties</td>
+          <td class="value">Bailleur / Mandataire / Locataire (à préciser lors de la signature)</td>
+        </tr>
+      </table>
+      <p class="clause">
+        En cas d'absence d'une partie, il convient de mentionner le motif et la personne représentée.
+      </p>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. Relevé des compteurs et clés remises</div>
+      <table class="grid">
+        <tr>
+          <th>Élément</th>
+          <th>Entrée</th>
+          <th>Sortie</th>
+          <th>Observations</th>
+        </tr>
+        <tr>
+          <td>Compteur électricité</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+        </tr>
+        <tr>
+          <td>Compteur gaz</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+        </tr>
+        <tr>
+          <td>Compteur eau</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+        </tr>
+        <tr>
+          <td>Nombre de clés / badges / télécommandes</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+          <td class="value">________________</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">4. État détaillé par pièce - Entrée / Sortie</div>
+      <table class="grid room-table">
+        <tr>
+          <th>Pièce</th>
+          <th>État à l'entrée</th>
+          <th>Défauts à l'entrée</th>
+          <th>État à la sortie</th>
+          <th>Dégradations constatées</th>
+        </tr>
+        <tr><td>Entrée / Dégagement</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Séjour</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Cuisine</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Chambre 1</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Chambre 2</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Salle de bains</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>WC</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Balcon / Terrasse / Cave / Parking</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+      </table>
+      <p class="clause">
+        Les dégradations imputables au locataire se distinguent de l'usure normale liée au temps et à l'usage raisonnable du logement.
+      </p>
+    </div>
+
+    <div class="page-break"></div>
+
+    <div class="section">
+      <div class="section-title">5. Équipements et fonctionnement</div>
+      <table class="grid room-table">
+        <tr>
+          <th>Équipement</th>
+          <th>État à l'entrée</th>
+          <th>Défauts à l'entrée</th>
+          <th>État à la sortie</th>
+          <th>Dégradations constatées</th>
+        </tr>
+        <tr><td>Porte d'entrée / serrure</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Fenêtres / volets</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Revêtements sols</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Revêtements murs / plafonds</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Chauffage</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Plomberie / sanitaires</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Électricité / éclairages</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+        <tr><td>Électroménager (si meublé)</td><td>________________</td><td>________________</td><td>________________</td><td>________________</td></tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">6. Réserves, observations et photos</div>
+      <div class="checkline">[ ] Des photos sont annexées (datees et numérotées).</div>
+      <div class="checkline">[ ] Une grille complémentaire par pièce est annexée.</div>
+      <div class="checkline">[ ] Aucun défaut supplémentaire signalé.</div>
+      <div class="placeholder-box">
+        Observations détaillées (entrée / sortie), réserves et précisions sur les dégradations:
+      </div>
+      <div class="placeholder-box"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">7. Régularisation et imputation des réparations</div>
+      <p class="clause">
+        Les éventuelles réparations locatives ou retenues sur dépôt de garantie seront établies sur la base de la comparaison
+        entre l'état d'entrée et l'état de sortie, sous déduction de la vétusté normale et sur justificatifs.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Montant estimatif des réparations imputables (si connu)</td>
+          <td class="value">________________ EUR</td>
+        </tr>
+        <tr>
+          <td class="label">Observations complémentaires</td>
+          <td class="value">{{ document.specialConditions }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">8. Déclaration finale des parties</div>
+      <p class="clause">
+        Les parties déclarent avoir pris connaissance du présent état des lieux et reconnaissent son caractère contradictoire.
+        Chacune en reçoit un exemplaire annexé au bail.
+      </p>
+      <table class="grid">
+        <tr>
+          <td class="label">Fait à</td>
+          <td class="value">{{ document.signatureCity }}</td>
+        </tr>
+        <tr>
+          <td class="label">Date</td>
+          <td class="value">{{ document.signatureDate }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="signature-block">
+      <div class="signature-col">
+        <div class="signature-title">Le bailleur / son mandataire</div>
+        <div class="signature-area">
+          <div class="signature-line">Nom: {{ owner.fullName }}</div>
+          <div class="signature-line">Représentant agence: {{ agent.fullName }}</div>
+          <div class="signature-line">Date: {{ document.signatureDate }}</div>
+          <div class="signature-line">Signature:</div>
+        </div>
+      </div>
+      <div class="signature-col">
+        <div class="signature-title">Le locataire</div>
+        <div class="signature-area">
+          <div class="signature-line">Nom: {{ contact.fullName }}</div>
+          <div class="signature-line">Date: {{ document.signatureDate }}</div>
+          <div class="signature-line">Signature:</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>{{ agency.name }} - {{ agency.address }}</div>
+      <div>Tél: {{ agency.phone }} - Email: {{ agency.email }} - SIRET: {{ agency.siret }}</div>
+      <div>Annexe générée le {{ date.today }} - Référence {{ document.reference }}</div>
+    </div>
+  </div>
+</body>
+</html>

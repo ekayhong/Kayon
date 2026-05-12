@@ -1,0 +1,126 @@
+name: Deploy kayon-mobile-web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Kayon.FrontEnds/kayon_mobile/**'
+      - '.github/workflows/deploy-mobile-web.yml'
+  workflow_dispatch:
+
+jobs:
+  mobile-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.x'
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Generate code (freezed / json_serializable)
+        run: dart run build_runner build --delete-conflicting-outputs
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Pre-release safety check (web)
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          BILLING_BASE_URL: ${{ secrets.BILLING_BASE_URL }}
+          DOCUMENTS_BASE_URL: ${{ secrets.DOCUMENTS_BASE_URL }}
+          SOCIAL_BASE_URL: ${{ secrets.SOCIAL_BASE_URL }}
+          STRIPE_PUBLISHABLE_KEY: ${{ secrets['STRIPE_PUBLISHABLE_KEY'] }}
+          FIREBASE_WEB_API_KEY: ${{ secrets['FIREBASE_WEB_API_KEY'] }}
+          FIREBASE_WEB_APP_ID: ${{ secrets['FIREBASE_WEB_APP_ID'] }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets['FIREBASE_MESSAGING_SENDER_ID'] }}
+          FIREBASE_PROJECT_ID: ${{ secrets['FIREBASE_PROJECT_ID'] }}
+          FIREBASE_AUTH_DOMAIN: ${{ secrets['FIREBASE_AUTH_DOMAIN'] }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets['FIREBASE_STORAGE_BUCKET'] }}
+          FCM_WEB_VAPID_KEY: ${{ secrets['FCM_WEB_VAPID_KEY'] }}
+        shell: pwsh
+        run: ./scripts/pre-release-check-web.ps1
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Run all mobile tests
+        run: flutter test test --concurrency 8
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+  build-and-deploy:
+    needs: mobile-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.x'
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Generate code (freezed / json_serializable)
+        run: dart run build_runner build --delete-conflicting-outputs
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Inject Firebase web config placeholders
+        run: |
+          sed -i "s|REPLACE_ME_FIREBASE_API_KEY|${{ secrets['FIREBASE_WEB_API_KEY'] }}|g" Kayon.FrontEnds/kayon_mobile/web/index.html
+          sed -i "s|REPLACE_ME_FIREBASE_API_KEY|${{ secrets['FIREBASE_WEB_API_KEY'] }}|g" Kayon.FrontEnds/kayon_mobile/web/firebase-messaging-sw.js
+          sed -i "s|REPLACE_ME_PROJECT_ID|${{ secrets['FIREBASE_PROJECT_ID'] }}|g" Kayon.FrontEnds/kayon_mobile/web/index.html
+          sed -i "s|REPLACE_ME_PROJECT_ID|${{ secrets['FIREBASE_PROJECT_ID'] }}|g" Kayon.FrontEnds/kayon_mobile/web/firebase-messaging-sw.js
+          sed -i "s|REPLACE_ME_SENDER_ID|${{ secrets['FIREBASE_MESSAGING_SENDER_ID'] }}|g" Kayon.FrontEnds/kayon_mobile/web/index.html
+          sed -i "s|REPLACE_ME_SENDER_ID|${{ secrets['FIREBASE_MESSAGING_SENDER_ID'] }}|g" Kayon.FrontEnds/kayon_mobile/web/firebase-messaging-sw.js
+          sed -i "s|1:1021814915289:web:placeholder|${{ secrets['FIREBASE_WEB_APP_ID'] }}|g" Kayon.FrontEnds/kayon_mobile/web/index.html
+          sed -i "s|1:1021814915289:web:placeholder|${{ secrets['FIREBASE_WEB_APP_ID'] }}|g" Kayon.FrontEnds/kayon_mobile/web/firebase-messaging-sw.js
+          sed -i "s|kayon-536a2.firebaseapp.com|${{ secrets['FIREBASE_AUTH_DOMAIN'] }}|g" Kayon.FrontEnds/kayon_mobile/web/index.html
+          sed -i "s|kayon-536a2.firebaseapp.com|${{ secrets['FIREBASE_AUTH_DOMAIN'] }}|g" Kayon.FrontEnds/kayon_mobile/web/firebase-messaging-sw.js
+          sed -i "s|kayon-536a2.firebasestorage.app|${{ secrets['FIREBASE_STORAGE_BUCKET'] }}|g" Kayon.FrontEnds/kayon_mobile/web/index.html
+          sed -i "s|kayon-536a2.firebasestorage.app|${{ secrets['FIREBASE_STORAGE_BUCKET'] }}|g" Kayon.FrontEnds/kayon_mobile/web/firebase-messaging-sw.js
+        working-directory: ${{ github.workspace }}
+
+      - name: Build Flutter Web
+        run: |
+          flutter build web --release --base-href / \
+            --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }} \
+            --dart-define=BILLING_BASE_URL=${{ secrets.BILLING_BASE_URL }} \
+            --dart-define=DOCUMENTS_BASE_URL=${{ secrets.DOCUMENTS_BASE_URL }} \
+            --dart-define=SOCIAL_BASE_URL=${{ secrets.SOCIAL_BASE_URL }} \
+            --dart-define=STRIPE_PUBLISHABLE_KEY=${{ secrets['STRIPE_PUBLISHABLE_KEY'] }} \
+            --dart-define=FIREBASE_WEB_API_KEY=${{ secrets['FIREBASE_WEB_API_KEY'] }} \
+            --dart-define=FIREBASE_WEB_APP_ID=${{ secrets['FIREBASE_WEB_APP_ID'] }} \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID=${{ secrets['FIREBASE_MESSAGING_SENDER_ID'] }} \
+            --dart-define=FIREBASE_PROJECT_ID=${{ secrets['FIREBASE_PROJECT_ID'] }} \
+            --dart-define=FIREBASE_AUTH_DOMAIN=${{ secrets['FIREBASE_AUTH_DOMAIN'] }} \
+            --dart-define=FIREBASE_STORAGE_BUCKET=${{ secrets['FIREBASE_STORAGE_BUCKET'] }} \
+            --dart-define=FCM_WEB_VAPID_KEY=${{ secrets['FCM_WEB_VAPID_KEY'] }}
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+      - name: Copy Static Web App config
+        run: |
+          cp Kayon.FrontEnds/kayon_mobile/web/staticwebapp.config.json \
+            Kayon.FrontEnds/kayon_mobile/build/web/staticwebapp.config.json
+        working-directory: ${{ github.workspace }}
+
+      - name: Deploy to Static Web App
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_TOKEN_MOBILE }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          app_location: Kayon.FrontEnds/kayon_mobile/build/web
+          output_location: ''
+          skip_app_build: true

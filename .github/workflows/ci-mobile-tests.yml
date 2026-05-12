@@ -1,0 +1,46 @@
+name: CI kayon-mobile Tests
+
+on:
+  pull_request:
+    paths:
+      - 'Kayon.FrontEnds/kayon_mobile/**'
+      - '.github/workflows/ci-mobile-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Kayon.FrontEnds/kayon_mobile/**'
+      - '.github/workflows/ci-mobile-tests.yml'
+
+jobs:
+  mobile-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        working-directory: Kayon.FrontEnds/kayon_mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.x'
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code (freezed / json_serializable)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Run all mobile tests with coverage
+        run: flutter test test --coverage --concurrency 8
+
+      - name: Report line coverage
+        run: |
+          COVERAGE=$(awk 'BEGIN {FS=":"} /^LF:/{lf+=$2} /^LH:/{lh+=$2} END { if (lf==0) print 0; else printf "%.2f", (lh/lf)*100 }' coverage/lcov.info)
+          echo "Computed line coverage: ${COVERAGE}%"
+          echo "Coverage is reported for tracking only; it does not block the pipeline yet."
