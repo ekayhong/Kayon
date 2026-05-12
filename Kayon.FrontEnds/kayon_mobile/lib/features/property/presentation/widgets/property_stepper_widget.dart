@@ -562,7 +562,10 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
         widget.visibleSteps.length - 1,
       );
       if (_tabController.index != safeIndex) {
-        _tabController.animateTo(safeIndex);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _tabController.index == safeIndex) return;
+          _tabController.animateTo(safeIndex);
+        });
       }
     }
   }
@@ -603,7 +606,9 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Container(
             decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+              color: colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.55,
+              ),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: colorScheme.outlineVariant),
             ),
@@ -709,9 +714,13 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
                     ),
                     label: Text(
                       widget.isSaving
-                          ? (widget.isEditing ? 'Modification...' : 'Création...')
+                          ? (widget.isEditing
+                                ? 'Modification...'
+                                : 'Création...')
                           : isLastStep
-                          ? (widget.isEditing ? 'Modifier le bien' : 'Créer le bien')
+                          ? (widget.isEditing
+                                ? 'Modifier le bien'
+                                : 'Créer le bien')
                           : 'Suivant',
                     ),
                   ),
@@ -759,7 +768,8 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
           titleController: widget.titleController,
           descriptionController: widget.descriptionController,
           priceController: widget.priceController,
-          agencyFeesIncludedPriceController: widget.agencyFeesIncludedPriceController,
+          agencyFeesIncludedPriceController:
+              widget.agencyFeesIncludedPriceController,
           monthlyChargesController: widget.monthlyChargesController,
           propertyTaxController: widget.propertyTaxController,
           housingTaxController: widget.housingTaxController,
@@ -782,12 +792,17 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
           fileFeesController: widget.fileFeesController,
           inventoryFeesController: widget.inventoryFeesController,
           otherAgencyFeesController: widget.otherAgencyFeesController,
-          landlordPercentageRentController: widget.landlordPercentageRentController,
-          landlordSelectionFeesController: widget.landlordSelectionFeesController,
-          landlordLeaseWritingFeesController: widget.landlordLeaseWritingFeesController,
+          landlordPercentageRentController:
+              widget.landlordPercentageRentController,
+          landlordSelectionFeesController:
+              widget.landlordSelectionFeesController,
+          landlordLeaseWritingFeesController:
+              widget.landlordLeaseWritingFeesController,
           landlordFileFeesController: widget.landlordFileFeesController,
-          landlordInventoryFeesController: widget.landlordInventoryFeesController,
-          landlordOtherAgencyFeesController: widget.landlordOtherAgencyFeesController,
+          landlordInventoryFeesController:
+              widget.landlordInventoryFeesController,
+          landlordOtherAgencyFeesController:
+              widget.landlordOtherAgencyFeesController,
           landlordTotalFeesController: widget.landlordTotalFeesController,
           authorizedActivityController: widget.authorizedActivityController,
           legalFormController: widget.legalFormController,
@@ -807,7 +822,8 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
           internalCodeController: widget.internalCodeController,
           propertyCodeController: widget.propertyCodeController,
           keyNumberController: widget.keyNumberController,
-          landRegistryReferenceController: widget.landRegistryReferenceController,
+          landRegistryReferenceController:
+              widget.landRegistryReferenceController,
           lotNumberController: widget.lotNumberController,
           privateCommentController: widget.privateCommentController,
           ownerController: widget.ownerController,
@@ -820,31 +836,42 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
           salesOriginController: widget.salesOriginController,
           saleReasonController: widget.saleReasonController,
           usufructTypeController: widget.usufructTypeController,
-          usufructHolderBirthDateController: widget.usufructHolderBirthDateController,
+          usufructHolderBirthDateController:
+              widget.usufructHolderBirthDateController,
           usufructEndDateController: widget.usufructEndDateController,
           usufructPercentageController: widget.usufructPercentageController,
-          bareOwnershipPercentageController: widget.bareOwnershipPercentageController,
+          bareOwnershipPercentageController:
+              widget.bareOwnershipPercentageController,
           fullOwnershipValueController: widget.fullOwnershipValueController,
           usufructValueController: widget.usufructValueController,
           bareOwnershipValueController: widget.bareOwnershipValueController,
           bouquetAmountController: widget.bouquetAmountController,
           monthlyAnnuityController: widget.monthlyAnnuityController,
-          annuityIndexationRuleController: widget.annuityIndexationRuleController,
+          annuityIndexationRuleController:
+              widget.annuityIndexationRuleController,
           numberOfHeadsController: widget.numberOfHeadsController,
           head1BirthDateController: widget.head1BirthDateController,
           head2BirthDateController: widget.head2BirthDateController,
           lifeAnnuityTypeController: widget.lifeAnnuityTypeController,
-          annuityIndexReferenceController: widget.annuityIndexReferenceController,
-          annuityIndexPeriodicityController: widget.annuityIndexPeriodicityController,
+          annuityIndexReferenceController:
+              widget.annuityIndexReferenceController,
+          annuityIndexPeriodicityController:
+              widget.annuityIndexPeriodicityController,
           reversibilityRateController: widget.reversibilityRateController,
-          occupantChargesResponsibilityController: widget.occupantChargesResponsibilityController,
-          estimatedLifeExpectancyYearsController: widget.estimatedLifeExpectancyYearsController,
+          occupantChargesResponsibilityController:
+              widget.occupantChargesResponsibilityController,
+          estimatedLifeExpectancyYearsController:
+              widget.estimatedLifeExpectancyYearsController,
           referenceAgeController: widget.referenceAgeController,
           demembrementTypeController: widget.demembrementTypeController,
-          usufructDurationYearsController: widget.usufructDurationYearsController,
-          plannedUsufructEndDateController: widget.plannedUsufructEndDateController,
-          usufructBeneficiaryContactIdController: widget.usufructBeneficiaryContactIdController,
-          bareOwnershipBeneficiaryContactIdController: widget.bareOwnershipBeneficiaryContactIdController,
+          usufructDurationYearsController:
+              widget.usufructDurationYearsController,
+          plannedUsufructEndDateController:
+              widget.plannedUsufructEndDateController,
+          usufructBeneficiaryContactIdController:
+              widget.usufructBeneficiaryContactIdController,
+          bareOwnershipBeneficiaryContactIdController:
+              widget.bareOwnershipBeneficiaryContactIdController,
           usufructShareController: widget.usufructShareController,
           bareOwnershipShareController: widget.bareOwnershipShareController,
           usufructRightTypeController: widget.usufructRightTypeController,
@@ -863,17 +890,24 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
           isSignboardDisplayed: widget.isSignboardDisplayed,
           onIsSignboardDisplayedChanged: widget.onIsSignboardDisplayedChanged,
           isWindowDisplayEnabled: widget.isWindowDisplayEnabled,
-          onIsWindowDisplayEnabledChanged: widget.onIsWindowDisplayEnabledChanged,
+          onIsWindowDisplayEnabledChanged:
+              widget.onIsWindowDisplayEnabledChanged,
           propertyTaxChargedToTenant: widget.propertyTaxChargedToTenant,
-          onPropertyTaxChargedToTenantChanged: widget.onPropertyTaxChargedToTenantChanged,
+          onPropertyTaxChargedToTenantChanged:
+              widget.onPropertyTaxChargedToTenantChanged,
           autoCalculateTenantFees: widget.autoCalculateTenantFees,
-          onAutoCalculateTenantFeesChanged: widget.onAutoCalculateTenantFeesChanged,
+          onAutoCalculateTenantFeesChanged:
+              widget.onAutoCalculateTenantFeesChanged,
           percentageBasedCalculation: widget.percentageBasedCalculation,
-          onPercentageBasedCalculationChanged: widget.onPercentageBasedCalculationChanged,
+          onPercentageBasedCalculationChanged:
+              widget.onPercentageBasedCalculationChanged,
           autoCalculateLandlordFees: widget.autoCalculateLandlordFees,
-          onAutoCalculateLandlordFeesChanged: widget.onAutoCalculateLandlordFeesChanged,
-          landlordPercentageBasedCalculation: widget.landlordPercentageBasedCalculation,
-          onLandlordPercentageBasedCalculationChanged: widget.onLandlordPercentageBasedCalculationChanged,
+          onAutoCalculateLandlordFeesChanged:
+              widget.onAutoCalculateLandlordFeesChanged,
+          landlordPercentageBasedCalculation:
+              widget.landlordPercentageBasedCalculation,
+          onLandlordPercentageBasedCalculationChanged:
+              widget.onLandlordPercentageBasedCalculationChanged,
           useAutomaticBareme: widget.useAutomaticBareme,
           onUseAutomaticBaremeChanged: widget.onUseAutomaticBaremeChanged,
           isAnnuityIndexed: widget.isAnnuityIndexed,
@@ -916,7 +950,8 @@ class _PropertyStepperWidgetState extends State<PropertyStepperWidget>
         isCoProperty: widget.isCoProperty,
         onIsCoPropertyChanged: widget.onIsCoPropertyChanged,
         lotsCountController: widget.lotsCountController,
-        coproAnnualChargesQuotaController: widget.coproAnnualChargesQuotaController,
+        coproAnnualChargesQuotaController:
+            widget.coproAnnualChargesQuotaController,
         coproTotalLotsController: widget.coproTotalLotsController,
         ongoingProceduresController: widget.ongoingProceduresController,
         nominationTypeController: widget.nominationTypeController,

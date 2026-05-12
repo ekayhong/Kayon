@@ -235,8 +235,9 @@ class _HeroSearchBarState extends ConsumerState<HeroSearchBar> {
                               'ESC',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: colorScheme.onSurface
-                                    .withValues(alpha: 0.7),
+                                color: colorScheme.onSurface.withValues(
+                                  alpha: 0.7,
+                                ),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -331,6 +332,7 @@ class _SearchDropdown extends ConsumerWidget {
               return _Section(
                 label: 'Biens',
                 seeAllLabel: 'Voir tous les biens (${all.length})',
+                seeAllKey: const Key('hero-search-see-all-properties'),
                 onSeeAll: onSeeAllProperties,
                 children: shown
                     .map(
@@ -359,6 +361,7 @@ class _SearchDropdown extends ConsumerWidget {
               return _Section(
                 label: 'Contacts',
                 seeAllLabel: 'Voir tous les contacts (${all.length})',
+                seeAllKey: const Key('hero-search-see-all-contacts'),
                 onSeeAll: onSeeAllContacts,
                 children: shown
                     .map(
@@ -384,6 +387,7 @@ class _SearchDropdown extends ConsumerWidget {
               return _Section(
                 label: 'Transactions',
                 seeAllLabel: 'Voir toutes les transactions (${all.length})',
+                seeAllKey: const Key('hero-search-see-all-transactions'),
                 onSeeAll: onSeeAllTransactions,
                 children: shown
                     .map(
@@ -442,12 +446,14 @@ class _SearchDropdown extends ConsumerWidget {
 class _Section extends StatelessWidget {
   final String label;
   final String seeAllLabel;
+  final Key seeAllKey;
   final VoidCallback onSeeAll;
   final List<Widget> children;
 
   const _Section({
     required this.label,
     required this.seeAllLabel,
+    required this.seeAllKey,
     required this.onSeeAll,
     required this.children,
   });
@@ -464,10 +470,9 @@ class _Section extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.7),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
         ),
@@ -475,6 +480,7 @@ class _Section extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: TextButton.icon(
+            key: seeAllKey,
             onPressed: onSeeAll,
             icon: const Icon(Icons.arrow_forward, size: 16),
             label: Text(seeAllLabel),
