@@ -1,0 +1,57 @@
+# Auto detect text files and normalize line endings to LF
+* text=auto
+
+# Source files
+*.cs text eol=lf
+*.csproj text eol=lf
+*.sln text eol=crlf
+*.dart text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.vue text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.xml text eol=lf
+*.bicep text eol=lf
+
+# Documentation
+*.md text eol=lf
+*.txt text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.tar binary
+*.gz binary
+*.db binary
+*.sqlite binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+
+# Lock files (always LF)
+package-lock.json text eol=lf
+yarn.lock text eol=lf
+pubspec.lock text eol=lf
+
+# Docker
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+docker-compose.yml text eol=lf
+docker-compose.override.yml text eol=lf
+
+# Git
+.gitattributes text eol=lf
+.gitignore text eol=lf
+.github/** text eol=lf

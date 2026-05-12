@@ -1,0 +1,64 @@
+# Code Owners for Kayon
+
+## Repository structure ownership
+
+# Documentation
+*.md @ekayhong
+docs/ @ekayhong
+ARCHITECTURE.md @ekayhong
+DEPLOYMENT.md @ekayhong
+CONTRIBUTING.md @ekayhong
+SECURITY.md @ekayhong
+
+# Infrastructure (IaC)
+infra/ @ekayhong
+*.bicep @ekayhong
+*.bicepparam @ekayhong
+
+# Kubernetes configs
+k8s/ @ekayhong
+*.yaml @ekayhong
+
+# Backend - API
+Kayon.Backend/Kayon.Api/ @ekayhong
+Kayon.Backend/*.cs @ekayhong
+
+# Backend - Microservices
+Kayon.Backend/Kayon.Billing.Api/ @ekayhong
+Kayon.Backend/Kayon.Documents.Api/ @ekayhong
+Kayon.Backend/Kayon.SocialService.Api/ @ekayhong
+
+# Backend - Tests
+Kayon.Backend/Kayon.Api.Tests/ @ekayhong
+Kayon.Backend/**/*.Tests/ @ekayhong
+
+# Backend - Functions
+Kayon.Functions/ @ekayhong
+Kayon.Functions/Isolated/ @ekayhong
+
+# Frontend - Mobile
+Kayon.FrontEnds/kayon_mobile/ @ekayhong
+Kayon.FrontEnds/kayon_mobile/lib/ @ekayhong
+Kayon.FrontEnds/kayon_mobile/test/ @ekayhong
+
+# Frontend - Backoffice
+Kayon.FrontEnds/kayon_backoffice/ @ekayhong
+Kayon.FrontEnds/kayon_backoffice/src/ @ekayhong
+
+# Frontend - Website
+Kayon.FrontEnds/kayon_website/ @ekayhong
+
+# CI/CD Pipelines
+.github/workflows/ @ekayhong
+*.yml @ekayhong
+*.yaml @ekayhong
+
+# Root config files
+Kayon.sln @ekayhong
+package.json @ekayhong
+.gitignore @ekayhong
+docker-compose.yml @ekayhong
+Dockerfile @ekayhong
+
+# Default - all files reviewed by repository owner
+* @ekayhong
