@@ -50,6 +50,7 @@ Kayon est une plateforme de gestion immobiliere orientee usage terrain:
 - Experience admin (back-office web) + experience mobile (Flutter)
 
 Le projet vise un cout d'infrastructure bas (free tiers Azure) avec une architecture evolutive.
+Cette architecture a été pensée pour héberger la solution sur Azure avec un cout minimal, en privilegiant des services managés et une montée en charge progressive.
 
 ## 2) Architecture globale
 

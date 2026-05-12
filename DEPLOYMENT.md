@@ -1,5 +1,7 @@
 # Guide de déploiement Kayon
 
+Ce guide reprend aussi la logique de conception du projet: l'objectif est de déployer sur Azure avec un coût maîtrisé, en privilégiant les services managés et une évolution progressive de l'infrastructure.
+
 ## Table des matières
 
 1. [Développement local](#développement-local)
