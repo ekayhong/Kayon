@@ -76,13 +76,22 @@ Future<void> _pumpSearchBar(
         }),
       ],
       child: MaterialApp(
-        home: AppShellScope(
-          controller: controller,
-          child: const Scaffold(body: HeroSearchBar()),
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(1200, 800)),
+          child: AppShellScope(
+            controller: controller,
+            child: const Scaffold(body: HeroSearchBar()),
+          ),
         ),
       ),
     ),
   );
+}
+
+Future<void> _enterSearchQuery(WidgetTester tester, String query) async {
+  await tester.enterText(find.byType(TextField).first, query);
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -111,10 +120,11 @@ void main() {
         transactions: <Transaction>[],
       );
 
-      await tester.enterText(find.byType(TextField).first, 'paris');
-      await tester.pumpAndSettle();
+      await _enterSearchQuery(tester, 'paris');
 
-      final seeAllProperties = find.text('Voir tous les biens (1)');
+      final seeAllProperties = find.byKey(
+        const Key('hero-search-see-all-properties'),
+      );
       expect(seeAllProperties, findsOneWidget);
 
       await tester.tap(seeAllProperties);
@@ -149,8 +159,7 @@ void main() {
         transactions: <Transaction>[],
       );
 
-      await tester.enterText(find.byType(TextField).first, 'paris');
-      await tester.pumpAndSettle();
+      await _enterSearchQuery(tester, 'paris');
 
       final propertySuggestion = find.text('Appartement Paris');
       expect(propertySuggestion, findsOneWidget);
@@ -186,10 +195,11 @@ void main() {
         transactions: <Transaction>[],
       );
 
-      await tester.enterText(find.byType(TextField).first, 'marie');
-      await tester.pumpAndSettle();
+      await _enterSearchQuery(tester, 'marie');
 
-      final seeAllContacts = find.text('Voir tous les contacts (1)');
+      final seeAllContacts = find.byKey(
+        const Key('hero-search-see-all-contacts'),
+      );
       expect(seeAllContacts, findsOneWidget);
 
       await tester.tap(seeAllContacts);
@@ -223,8 +233,7 @@ void main() {
         transactions: <Transaction>[],
       );
 
-      await tester.enterText(find.byType(TextField).first, 'marie');
-      await tester.pumpAndSettle();
+      await _enterSearchQuery(tester, 'marie');
 
       final contactSuggestion = find.text('Marie Durand');
       expect(contactSuggestion, findsOneWidget);
@@ -255,10 +264,11 @@ void main() {
         transactions: <Transaction>[seededTransaction],
       );
 
-      await tester.enterText(find.byType(TextField).first, 'tx-001');
-      await tester.pumpAndSettle();
+      await _enterSearchQuery(tester, 'tx-001');
 
-      final seeAllTransactions = find.text('Voir toutes les transactions (1)');
+      final seeAllTransactions = find.byKey(
+        const Key('hero-search-see-all-transactions'),
+      );
       expect(seeAllTransactions, findsOneWidget);
 
       await tester.tap(seeAllTransactions);
@@ -287,8 +297,7 @@ void main() {
         transactions: <Transaction>[seededTransaction],
       );
 
-      await tester.enterText(find.byType(TextField).first, 'tx-001');
-      await tester.pumpAndSettle();
+      await _enterSearchQuery(tester, 'tx-001');
 
       final transactionSuggestion = find.text('TX-001');
       expect(transactionSuggestion, findsOneWidget);
