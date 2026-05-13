@@ -158,6 +158,8 @@ module keyVault 'modules/keyvault.bicep' = {
     socialPrincipalId: managedIdentity.outputs.socialIdentityPrincipalId
     // Monitoring (optionnel) : resourceId du workspace Log Analytics pour activer les Diagnostic Settings
     logAnalyticsResourceId: monitoring.outputs.logAnalyticsResourceId
+    // Network restriction (pass true only if Private Endpoint is configured)
+    restrictNetwork: restrictKeyVaultNetwork
     // Secrets
     jwtSecretKey: jwtSecretKey
     mongoDbConnectionString: cosmosDb.outputs.connectionString
@@ -172,8 +174,6 @@ module keyVault 'modules/keyvault.bicep' = {
     // SMTP secrets (host, port, from go to Container Apps, not Key Vault)
     smtpUser: smtpUser
     smtpPassword: smtpPass
-    // Network restriction (pass true only if Private Endpoint is configured)
-    restrictNetwork: restrictKeyVaultNetwork
   }
 }
 

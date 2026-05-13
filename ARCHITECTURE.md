@@ -205,7 +205,7 @@ Timer trigger (quotidien)
 ## Stack décisions clés
 
 ### Contrainte de coût Azure
-L'architecture du projet a été volontairement dimensionnée pour rester exploitable sur Azure avec un cout minimal. Le choix de services managés, de composants modulaires et d'un déploiement progressif permet de valider une plateforme réaliste sans surdimensionner l'infrastructure.
+L'architecture du projet a été volontairement dimensionnée pour rester exploitable sur Azure avec un coût minimal. Le choix de services managés, de composants modulaires et d'un déploiement progressif permet de valider une plateforme réaliste sans surdimensionner l'infrastructure.
 
 ### ✅ Pourquoi .NET?
 - Type-safe (C#)

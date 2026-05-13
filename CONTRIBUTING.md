@@ -78,7 +78,7 @@ git --version     # 2.40+
 # Résumé:
 cd Kayon.Backend
 cp .env.example .env.local
-# Editer .env.local avec tes valeurs
+# Éditer .env.local avec tes valeurs
 
 docker-compose up -d mongodb
 dotnet restore
@@ -97,7 +97,7 @@ Le dépôt doit passer par une Pull Request pour chaque changement. En pratique:
 - reviews obligatoires avant merge
 - merge uniquement après validation des checks CI
 
-Cette règle se configure dans les settings GitHub du dépôt via une protection de branche ou un ruleset. Le fichier [`.github/CODEOWNERS`](.github/CODEOWNERS) complète cette protection en forçant une revue du propriétaire du repo.
+Cette règle se configure dans les settings GitHub du dépôt via une protection de branche ou un ruleset. Le fichier [`.github/CODEOWNERS`](.github/CODEOWNERS) complète cette protection en forçant une revue du propriétaire du dépôt.
 
 ### Configuration GitHub recommandée
 
@@ -113,9 +113,9 @@ Dans GitHub, va dans `Settings` -> `Branches` puis configure `main` avec:
 - `Block deletions`
 - `Restrict who can push to matching branches` si tu veux une liste blanche stricte
 
-Si tu utilises les rulesets GitHub, applique les mêmes règles au branch target `main`.
+Si tu utilises les rulesets GitHub, applique les mêmes règles au branch cible `main`.
 
-Résultat attendu: impossible de merger ou pousser directement sur `main` sans PR, review et checks verts.
+Résultat attendu : impossible de merger ou pousser directement sur `main` sans PR, review et checks verts.
 
 ### 1. Crée une branche
 
