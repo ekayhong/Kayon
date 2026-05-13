@@ -180,7 +180,7 @@ Le projet utilise des variables d'environnement sensibles (JWT, Mongo, Stripe, F
 
 ### Infra Azure
 
-#### Azure Key Vault — Usage
+### Azure Key Vault — Usage
 
 - **Création et configuration**: Key Vault est provisionné par le module Bicep [infra/modules/keyvault.bicep](infra/modules/keyvault.bicep). Il est configuré avec RBAC activé, `softDelete` = 7 jours, SKU `standard` et contient les secrets principaux (JWT, MongoDB, Stripe, Firebase, SMTP, storage, etc.).
 
@@ -193,6 +193,7 @@ Le projet utilise des variables d'environnement sensibles (JWT, Mongo, Stripe, F
 - **Bonnes pratiques & coûts**: Les notes dans [infra/modules/keyvault.bicep](infra/modules/keyvault.bicep) et [infra/INFRASTRUCTURE.md](infra/INFRASTRUCTURE.md) recommandent d'éviter la rotation automatique et le stockage de certificats TLS dans Key Vault (coûts), de garder `softDeleteRetentionInDays` bas, et de surveiller les opérations Key Vault (tarification par opération).
 
 - **Opérations courantes**: Mettre à jour un secret se fait via `az keyvault secret set ...` (exemples et workflows CI/CD dans [DEPLOYMENT.md](DEPLOYMENT.md) et `CONFIGURATION_SECRETS.md`).
+
 
 ### Kubernetes
 
