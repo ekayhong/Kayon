@@ -188,8 +188,10 @@ git rebase main
 # Force push de ta branche
 git push origin fix/hero-search-navigation --force-with-lease
 
-# Merge via UI GitHub (Squash + Merge recommandé)
+# Merge via UI GitHub uniquement (Squash + Merge recommandé)
 ```
+
+Si `main` est protégée correctement, un merge direct ou un push direct sera bloqué par GitHub.
 
 ---
 
