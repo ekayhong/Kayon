@@ -64,15 +64,15 @@ Cette architecture a été pensée pour héberger la solution sur Azure avec un 
 
 - `Kayon.Backend/Kayon.Api`: API principale
 - `Kayon.Backend/Kayon.Billing.Api`: billing/donations Stripe
-- `Kayon.Backend/Kayon.Documents.Api`: templates + generation PDF
-- `Kayon.Backend/Kayon.SocialService.Api`: integrations sociales
+- `Kayon.Backend/Kayon.Documents.Api`: templates + génération PDF
+- `Kayon.Backend/Kayon.SocialService.Api`: intégrations sociales
 - `Kayon.Functions.Isolated`: Azure Functions (purge utilisateurs en attente)
 
-### Donnees et messaging
+### Données et messaging
 
-- MongoDB par service (bases separees)
-- RabbitMQ present en local via Docker Compose
-- Pattern Outbox MongoDB mentionne dans l'infra Azure pour limiter les couts
+- MongoDB par service (bases séparées)
+- RabbitMQ présent en local via Docker Compose
+- Pattern Outbox MongoDB mentionné dans l'infra Azure pour limiter les coûts
 
 ### Cloud
 
@@ -106,7 +106,7 @@ Kayon/
 Notes:
 
 - `Kayon.sln` inclut actuellement `Kayon.Api`, `Kayon.Billing.Api`, `Kayon.SocialService.Api`.
-- `Kayon.Documents.Api` existe bien dans le repo mais n'apparait pas dans la solution actuelle.
+- `Kayon.Documents.Api` existe bien dans le repo mais n'apparaît pas dans la solution actuelle.
 
 ## 4) Stack technique
 
@@ -127,7 +127,7 @@ Notes:
 - Kubernetes manifests de dev (`k8s/`)
 - GitHub Actions (build/test/deploy)
 
-### Prerequis
+### Prérequis
 
 - Docker Desktop
 
@@ -139,7 +139,7 @@ Depuis `Kayon.Backend/`:
 docker compose up -d --build
 ```
 
-Services exposes localement:
+Services exposés localement:
 
 - API: `http://localhost:8080`
 - Billing: `http://localhost:8081`
@@ -157,7 +157,7 @@ npm install
 npm run dev
 ```
 
-Par defaut: `http://localhost:5173`.
+Par défaut: `http://localhost:5173`.
 ```bash
 flutter pub get
 flutter run -d chrome
@@ -175,11 +175,24 @@ flutter run -d chrome \
 
 Le projet utilise des variables d'environnement sensibles (JWT, Mongo, Stripe, Firebase, etc.) via:
 
-- `Kayon.Backend/docker-compose.yml` (references)
-- un fichier override local non versionne (ou `.env` local selon votre usage)
+- `Kayon.Backend/docker-compose.yml` (références)
+- un fichier override local non versionné (ou `.env` local selon votre usage)
 
 ### Infra Azure
 
+#### Azure Key Vault — Usage
+
+- **Création et configuration**: Key Vault est provisionné par le module Bicep [infra/modules/keyvault.bicep](infra/modules/keyvault.bicep). Il est configuré avec RBAC activé, `softDelete` = 7 jours, SKU `standard` et contient les secrets principaux (JWT, MongoDB, Stripe, Firebase, SMTP, storage, etc.).
+
+- **Attribution des identités**: Les User-Assigned Managed Identities sont créées depuis [infra/main.bicep](infra/main.bicep) et reçoivent le rôle Azure `Key Vault Secrets User` (lecture seule) dans le module Key Vault.
+
+- **Injection dans les services**: Les Container Apps référencent les secrets via `keyVaultUrl` + l'`identity` (implémenté dans [infra/modules/container-apps.bicep](infra/modules/container-apps.bicep)). Azure injecte les secrets comme `secretRef` et ils deviennent disponibles en variables d'environnement dans les conteneurs (ex. `JwtSettings__SecretKey`, `MongoDbSettings__ConnectionString`).
+
+- **Lecture au runtime**: Le code .NET lit ces valeurs via `IConfiguration` (variables d'environnement injectées). Le projet utilise `Azure.Identity`/`DefaultAzureCredential` pour permettre l'authentification par Managed Identity (voir [CONFIGURATION_SECRETS.md](CONFIGURATION_SECRETS.md), [Kayon.Backend/Kayon.Api/Program.cs](Kayon.Backend/Kayon.Api/Program.cs) et [Kayon.Backend/Kayon.Api/Controllers/LogsController.cs](Kayon.Backend/Kayon.Api/Controllers/LogsController.cs)).
+
+- **Bonnes pratiques & coûts**: Les notes dans [infra/modules/keyvault.bicep](infra/modules/keyvault.bicep) et [infra/INFRASTRUCTURE.md](infra/INFRASTRUCTURE.md) recommandent d'éviter la rotation automatique et le stockage de certificats TLS dans Key Vault (coûts), de garder `softDeleteRetentionInDays` bas, et de surveiller les opérations Key Vault (tarification par opération).
+
+- **Opérations courantes**: Mettre à jour un secret se fait via `az keyvault secret set ...` (exemples et workflows CI/CD dans [DEPLOYMENT.md](DEPLOYMENT.md) et `CONFIGURATION_SECRETS.md`).
 
 ### Kubernetes
 
