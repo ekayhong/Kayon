@@ -10,6 +10,9 @@ targetScope = 'resourceGroup'
 @allowed(['prod', 'staging'])
 param env string = 'prod'
 
+@description('Si true -> restreindre l\'accès public au Key Vault (requires Private Endpoint)')
+param restrictKeyVaultNetwork bool = false
+
 @description('Région Azure')
 param location string = resourceGroup().location
 
@@ -153,6 +156,8 @@ module keyVault 'modules/keyvault.bicep' = {
     billingPrincipalId: managedIdentity.outputs.billingIdentityPrincipalId
     documentsPrincipalId: managedIdentity.outputs.documentsIdentityPrincipalId
     socialPrincipalId: managedIdentity.outputs.socialIdentityPrincipalId
+    // Monitoring (optionnel) : resourceId du workspace Log Analytics pour activer les Diagnostic Settings
+    logAnalyticsResourceId: monitoring.outputs.logAnalyticsResourceId
     // Secrets
     jwtSecretKey: jwtSecretKey
     mongoDbConnectionString: cosmosDb.outputs.connectionString
@@ -167,6 +172,8 @@ module keyVault 'modules/keyvault.bicep' = {
     // SMTP secrets (host, port, from go to Container Apps, not Key Vault)
     smtpUser: smtpUser
     smtpPassword: smtpPass
+    // Network restriction (pass true only if Private Endpoint is configured)
+    restrictNetwork: restrictKeyVaultNetwork
   }
 }
 
