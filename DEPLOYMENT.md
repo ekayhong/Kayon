@@ -40,7 +40,7 @@ cd Kayon
 # 2. Variables d'environnement backend
 cd Kayon.Backend
 cp .env.example .env.local
-# Editer .env.local avec tes valeurs locales
+# Éditer .env.local avec tes valeurs locales
 
 # 3. Base de données locale
 docker-compose up -d mongodb
@@ -88,7 +88,7 @@ npm install
 
 # Config environnement
 cp .env.example .env.local
-# Editer API_URL, etc.
+# Éditer API_URL, etc.
 
 # Dev server
 npm run dev

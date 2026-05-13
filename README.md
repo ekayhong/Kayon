@@ -6,7 +6,7 @@
 [![Test Coverage](https://img.shields.io/badge/test%20coverage-80%25-green.svg)]()
 [![Last Updated](https://img.shields.io/badge/last%20updated-May%202026-orange.svg)]()
 
-Plateforme immobiliere full-stack, composee de microservices .NET, d'un back-office Vue.js 3, d'une application mobile Flutter, et d'une infrastructure Azure (Bicep) avec option Kubernetes pour le dev/test.
+Plateforme immobilière full-stack, composée de microservices .NET, d'un back-office Vue.js 3, d'une application mobile Flutter, et d'une infrastructure Azure (Bicep) avec option Kubernetes pour le dev/test.
 
 ## 📚 Documentation rapide
 
@@ -23,34 +23,33 @@ Plateforme immobiliere full-stack, composee de microservices .NET, d'un back-off
 2. Architecture globale
 3. Structure du monorepo
 4. Stack technique
-5. Demarrage rapide local
+5. Démarrage rapide local
 6. Configuration et secrets
-7. Tests et qualite
-8. Deploiement Azure (Bicep)
-9. Deploiement Kubernetes (optionnel)
+7. Tests et qualité
+8. Déploiement Azure (Bicep)
+9. Déploiement Kubernetes (optionnel)
 10. CI/CD GitHub Actions
-11. Observabilite et exploitation
+11. Observabilité et exploitation
 12. Documentation interne utile
 13. Commandes pratiques
-14. Roadmap technique suggeree
+14. Roadmap technique suggérée
 15. Guide contributeurs
 16. Architecture visuelle
-17. Couts de l'infrastructure Azure
-18. English version
+17. Coûts de l'infrastructure Azure
 19. Formal C4 diagram
 
 ## 1) Vision du projet
 
-Kayon est une plateforme de gestion immobiliere orientee usage terrain:
+Kayon est une plateforme de gestion immobilière orientée usage terrain:
 
 - Gestion des utilisateurs/agences/biens/contacts/notifications
 - Paiement et donations (Stripe)
-- Generation de documents
-- Integrations reseaux sociaux
-- Experience admin (back-office web) + experience mobile (Flutter)
+- Génération de documents
+- Intégrations réseaux sociaux
+- Expérience admin (back-office web) + expérience mobile (Flutter)
 
-Le projet vise un cout d'infrastructure bas (free tiers Azure) avec une architecture evolutive.
-Cette architecture a été pensée pour héberger la solution sur Azure avec un cout minimal, en privilegiant des services managés et une montée en charge progressive.
+Le projet vise un coût d'infrastructure bas (free tiers Azure) avec une architecture évolutive.
+Cette architecture a été pensée pour héberger la solution sur Azure avec un coût minimal, en privilégiant des services managés et une montée en charge progressive.
 
 ## 2) Architecture globale
 
@@ -201,7 +200,7 @@ Le projet utilise des variables d'environnement sensibles (JWT, Mongo, Stripe, F
 
 Important: ne jamais commiter de secrets reels.
 
-## 7) Tests et qualite
+## 7) Tests et qualité
 
 ### Backend (.NET)
 
@@ -218,7 +217,7 @@ dotnet test Kayon.Backend/Kayon.Api.Tests/Kayon.Api.Tests.csproj
 ### Back-office
 
 
-## 8) Deploiement Azure (Bicep)
+## 8) Déploiement Azure (Bicep)
 
 - Monitoring
 - CosmosDB (Mongo vCore)
@@ -246,9 +245,9 @@ Dry-run:
 
 Le script controle notamment un cas dangereux: `env=prod` avec Stripe test key.
 
-## 9) Deploiement Kubernetes (optionnel)
+## 9) Déploiement Kubernetes (optionnel)
 
-Le dossier `k8s/` fournit un scenario de deploiement local/dev Kubernetes (namespace, MongoDB, API).
+Le dossier `k8s/` fournit un scénario de déploiement local/dev Kubernetes (namespace, MongoDB, API).
 
 Rapide:
 
@@ -280,7 +279,7 @@ Workflows identifies:
 - `deploy-mobile-android.yml`
 - `ci-mobile-tests.yml`
 
-Chaque domaine (API, fronts, mobile, functions) est isole, ce qui simplifie les deploiements cibles.
+Chaque domaine (API, fronts, mobile, functions) est isolé, ce qui simplifie les déploiements cibles.
 
 ## 11) Observabilite et exploitation
 
@@ -294,7 +293,7 @@ Le projet est prepare pour:
 Conseille:
 
 - Corriger et centraliser les seuils d'alertes par environnement
-- Formaliser des dashboards (latence, erreurs, redemarrages, cout)
+- Formaliser des dashboards (latence, erreurs, redémarrages, coût)
 
 ## 12) Documentation interne utile
 
@@ -341,12 +340,12 @@ flutter test
 flutter run -d chrome
 ```
 
-## 14) Roadmap technique suggeree
+## 14) Roadmap technique suggérée
 
-1. Ajouter `Kayon.Documents.Api` dans `Kayon.sln` pour homogeneiiser les commandes dev Visual Studio.
+1. Ajouter `Kayon.Documents.Api` dans `Kayon.sln` pour homogénéiser les commandes dev Visual Studio.
 2. Ajouter un README technique dedie par microservice (variables, endpoints, scenarios de test).
-3. Ajouter une strategie de versionning unifiee (API + mobile + back-office).
-4. Completer la politique de secrets (rotation et verification automatisee en CI).
+3. Ajouter une stratégie de versioning unifiée (API + mobile + back-office).
+4. Compléter la politique de secrets (rotation et vérification automatisée en CI).
 5. Ajouter des tests d'integration cross-services (auth, billing, notifications, documents).
 
 ## 15) Guide contributeurs
@@ -355,11 +354,11 @@ Cette section sert d'onboarding rapide pour contribuer proprement au projet.
 
 ### 15.1 Parcours onboarding (15-30 min)
 
-1. Cloner le repo et verifier les prerequis locaux (Docker, Node, Flutter, .NET).
+1. Cloner le repo et vérifier les prérequis locaux (Docker, Node, Flutter, .NET).
 2. Lancer le socle backend local avec Docker Compose.
 3. Lancer le back-office ou le mobile selon votre scope de travail.
-4. Verifier les tests/lints de votre domaine avant tout commit.
-5. Ouvrir une PR avec une description orientee impact metier + impact technique.
+4. Vérifier les tests/lints de votre domaine avant tout commit.
+5. Ouvrir une PR avec une description orientée impact métier + impact technique.
 
 ### 15.2 Workflow Git recommande
 
@@ -367,7 +366,7 @@ Cette section sert d'onboarding rapide pour contribuer proprement au projet.
 - Commits atomiques (un objectif clair par commit)
 - Message de commit explicite:
   - `feat(api): ajout endpoint X`
-  - `fix(mobile): corrige la gestion du token refresh`
+  - `fix(mobile): corrigé la gestion du token refresh`
   - `chore(infra): ajuste variable Bicep`
 
 ### 15.3 Checklist avant push
@@ -389,24 +388,24 @@ Cette section sert d'onboarding rapide pour contribuer proprement au projet.
 
 Backend .NET:
 
-- Privilegier des changements ciblés et testables
+- Privilégier des changements ciblés et testables
 - Ajouter/adapter les tests dans `Kayon.Backend/Kayon.Api.Tests` si logique metier impactee
-- Maintenir la coherence des contrats API (DTOs, endpoints, erreurs)
+- Maintenir la cohérence des contrats API (DTOs, endpoints, erreurs)
 
 Back-office Vue:
 
-- Verifier `npm run lint` et `npm run build`
-- Eviter les regressions UX sur les ecrans admin critiques
+- Vérifier `npm run lint` et `npm run build`
+- Éviter les régressions UX sur les écrans admin critiques
 
 Mobile Flutter:
 
-- Verifier au minimum `flutter test`
+- Vérifier au minimum `flutter test`
 - Tester les variables `--dart-define` quand endpoints ou config changent
 
 Infra Bicep/K8s:
 
-- Eviter les modifications destructives non necessaires
-- Documenter explicitement l'impact cout/securite/exploitation
+- Éviter les modifications destructives non nécessaires
+- Documenter explicitement l'impact coût/sécurité/exploitation
 
 ### 15.6 Politique de secrets
 
@@ -421,7 +420,7 @@ Infra Bicep/K8s:
 - Features metier API: `Kayon.Backend/Kayon.Api`
 - Paiements: `Kayon.Backend/Kayon.Billing.Api`
 - Documents/PDF: `Kayon.Backend/Kayon.Documents.Api`
-- Integrations sociales: `Kayon.Backend/Kayon.SocialService.Api`
+- Intégrations sociales: `Kayon.Backend/Kayon.SocialService.Api`
 - Admin web: `Kayon.FrontEnds/kayon_backoffice`
 - Mobile: `Kayon.FrontEnds/kayon_mobile`
 - Infra cloud: `infra/`
@@ -444,8 +443,8 @@ C4Context
     System(backoffice, "kayon_backoffice", "SPA Vue 3")
     System(api, "kayon-api", "API principale")
     System(billing, "kayon-billing", "Paiements et donations")
-    System(docs, "kayon-documents", "Templates + generation PDF")
-    System(social, "kayon-social", "Integrations sociales")
+    System(docs, "kayon-documents", "Templates + génération PDF")
+    System(social, "kayon-social", "Intégrations sociales")
     SystemDb(db, "CosmosDB Mongo", "Bases metier par service")
   }
 
@@ -455,7 +454,7 @@ C4Context
   Rel(backoffice, api, "Consomme l'API", "REST")
   Rel(backoffice, billing, "Pilote le billing", "REST")
   Rel(backoffice, docs, "Genere des documents", "REST")
-  Rel(backoffice, social, "Gere les reseaux sociaux", "REST")
+  Rel(backoffice, social, "Gère les réseaux sociaux", "REST")
   Rel(api, db, "Lit/Ecrit", "Mongo")
   Rel(billing, db, "Lit/Ecrit", "Mongo")
   Rel(docs, db, "Lit/Ecrit", "Mongo")
@@ -523,20 +522,20 @@ sequenceDiagram
   Billing-->>Front: Plans + statut abonnement
 ```
 
-## 17) Couts de l'infrastructure Azure
+## 17) Coûts de l'infrastructure Azure
 
 ### 17.1 Estimation actuelle (mars 2026)
 
-| Service Azure | Offre | Cout mensuel estime | Notes |
+| Service Azure | Offre | Coût mensuel estimé | Notes |
 |---|---|---:|---|
 | Container Apps (API, Billing, Documents, Social) | Free tier (scale-to-zero) | 0 EUR | 180 000 vCPU-s/mois gratuits, cold start possible |
 | Static Web Apps (website, backoffice, mobile-web) | Free tier | 0 EUR | Limite 3 apps gratuites |
 | Cosmos DB vCore (MongoDB) | M0 (free) | 0 EUR | 1 cluster gratuit, 1 vCore, 32 Go |
-| Key Vault Standard | Pay-per-use | ~0.10 EUR | Cout faible, depend du nombre de lectures de secrets |
-| Blob Storage Standard_LRS | Usage faible | ~0.01 EUR | < 1 Go/mois dans un usage de demarrage |
+| Key Vault Standard | Pay-per-use | ~0.10 EUR | Coût faible, dépend du nombre de lectures de secrets |
+| Blob Storage Standard_LRS | Usage faible | ~0.01 EUR | < 1 Go/mois dans un usage de démarrage |
 | Log Analytics + Application Insights | Free tier | 0 EUR | 5 Go logs/mois gratuits |
 | Azure Functions (purge) | Free tier | 0 EUR | 1 million executions/mois |
-| Budget Alert | Gratuit | 0 EUR | Suivi cout Azure |
+| Budget Alert | Gratuit | 0 EUR | Suivi coût Azure |
 
 **Total mensuel typique estime:** ~0.10 a 0.20 EUR
 
@@ -545,176 +544,11 @@ sequenceDiagram
 - Monter les Container Apps en SKU plus performant pour reduire le cold start
 - Ajouter Front Door/CDN pour optimiser la latence globale
 - Passer Cosmos DB vers une offre dimensionnee production
-- Augmenter la retention/ingestion monitoring si besoin d'observabilite avancee
+- Augmenter la retention/ingestion monitoring si besoin d'observabilité avancée
 
 Ordre de grandeur d'une infra plus "pro" (multi-services + monitoring et perf renforces): autour de 100 a 120 EUR/mois, selon trafic et retention logs.
 
-## 18) English version
-
-This section provides an English version of the README for international contributors.
-
-### 18.1 Project overview
-
-Kayon is a full-stack real-estate platform composed of:
-
-- .NET microservices
-- A Vue 3 back-office
-- A Flutter mobile/web app
-- Azure infrastructure defined with Bicep
-
-Core capabilities include:
-
-- Users, agencies, properties, contacts, and notifications
-- Billing and donations with Stripe
-- Document generation workflows
-- Social integrations
-
-### 18.2 Repository layout
-
-```text
-Kayon/
-|- Kayon.Backend/
-|  |- Kayon.Api/
-|  |- Kayon.Billing.Api/
-|  |- Kayon.Documents.Api/
-|  |- Kayon.SocialService.Api/
-|  |- Kayon.Api.Tests/
-|  |- docker-compose.yml
-|- Kayon.FrontEnds/
-|  |- kayon_backoffice/
-|  |- kayon_mobile/
-|  |- kayon_website/
-|- Kayon.Functions.Isolated/
-|- infra/
-|- k8s/
-|- .github/workflows/
-|- Kayon.sln
-```
-
-### 18.3 Tech stack
-
-Backend:
-
-- .NET 9 APIs
-- .NET 8 isolated Azure Functions
-- MongoDB, JWT, Serilog, Swagger
-- Stripe integration
-
-Frontend:
-
-- Vue 3 + TypeScript + Vite
-- Flutter/Dart (mobile and web)
-
-Infra/DevOps:
-
-- Azure Bicep modules
-- Docker Compose for local development
-- Optional Kubernetes manifests for local/dev
-- GitHub Actions CI/CD workflows
-
-### 18.4 Quick start
-
-Backend:
-
-```bash
-cd Kayon.Backend
-docker compose up -d --build
-```
-
-Back-office:
-
-```bash
-cd Kayon.FrontEnds/kayon_backoffice
-npm install
-npm run dev
-```
-
-Mobile:
-
-```bash
-cd Kayon.FrontEnds/kayon_mobile
-flutter pub get
-flutter run -d chrome
-```
-
-Default local endpoints:
-
-- API: `http://localhost:8080`
-- Billing: `http://localhost:8081`
-- Documents: `http://localhost:8083`
-- Social: `http://localhost:8084`
-- Mongo Express: `http://localhost:8082`
-
-### 18.5 Configuration and secrets
-
-- Never commit production secrets.
-- Use local override/environment files for local runs.
-- For Azure, copy `infra/main.bicepparam.example` to `infra/main.bicepparam` and fill required values.
-- For Kubernetes, copy `k8s/secrets.yaml.example` to `k8s/secrets.yaml` and use base64-encoded values.
-
-### 18.6 Testing and quality
-
-Backend tests:
-
-```bash
-dotnet test Kayon.Backend/Kayon.Api.Tests/Kayon.Api.Tests.csproj
-```
-
-Back-office checks:
-
-```bash
-cd Kayon.FrontEnds/kayon_backoffice
-npm run lint
-npm run build
-```
-
-Mobile checks:
-
-- Run `flutter test` locally
-- CI includes dedicated mobile test workflows with coverage
-
-### 18.7 Deployment
-
-Azure (Bicep):
-
-```powershell
-.\infra\deploy.ps1
-.\infra\deploy.ps1 -WhatIf
-```
-
-Kubernetes (optional local/dev):
-
-```bash
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/mongodb-config.yaml
-kubectl apply -f k8s/mongodb.yaml
-kubectl apply -f k8s/secrets.yaml
-kubectl apply -f k8s/kayon-api.yaml
-```
-
-### 18.8 CI/CD workflows
-
-Primary workflows:
-
-- `deploy-api.yml`
-- `deploy-billing.yml`
-- `deploy-documents.yml`
-- `deploy-social.yml`
-- `deploy-functions.yml`
-- `deploy-backoffice.yml`
-- `deploy-website.yml`
-- `deploy-mobile-web.yml`
-- `deploy-mobile-android.yml`
-- `ci-mobile-tests.yml`
-
-### 18.9 Observability and costs
-
-- Azure Monitor via Log Analytics and Application Insights
-- Health checks across backend services
-- Budget alerts for cost control
-- Typical free-tier monthly spend is around `0.10-0.20 EUR`
-
-## 19) Formal C4 diagram
+## 18) Formal C4 diagram
 
 The following container-level C4 diagram provides a more formal system architecture view.
 
