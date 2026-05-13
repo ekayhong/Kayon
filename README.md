@@ -1,7 +1,7 @@
 # Kayon
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ekayhong/Kayon/main/Kayon.FrontEnds/kayon_mobile/assets/images/logo.png" alt="Kayon logo" width="140" />
+  <img src="https://github.com/user-attachments/assets/749526b8-4170-48c1-8808-69b302517558" alt="Kayon logo" width="140" />
 </p>
 
 [![Build Status](https://github.com/ekayhong/Kayon/actions/workflows/deploy-api.yml/badge.svg?branch=main)](https://github.com/ekayhong/Kayon/actions)
