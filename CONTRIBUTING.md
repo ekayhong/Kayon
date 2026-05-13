@@ -78,7 +78,7 @@ git --version     # 2.40+
 # Résumé:
 cd Kayon.Backend
 cp .env.example .env.local
-# Editer .env.local avec tes valeurs
+# Éditer .env.local avec tes valeurs
 
 docker-compose up -d mongodb
 dotnet restore
