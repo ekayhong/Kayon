@@ -35,6 +35,13 @@ param documentsPrincipalId string
 param socialPrincipalId string
 // NOTE: backofficePrincipalId supprimé — Vue.js SWA n'accède pas au Key Vault
 
+// Optional: resourceId du Log Analytics workspace pour envoyer les diagnostics
+param logAnalyticsResourceId string = ''
+
+// Optionnel: restreindre l'accès public (mettre true + config Private Endpoint pour prod)
+@description('Si true -> publicNetworkAccess Disabled + networkAcls.defaultAction = Deny')
+param restrictNetwork bool = false
+
 // Secrets à stocker
 @secure()
 param jwtSecretKey string
@@ -78,11 +85,35 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
     enabledForDeployment: false
     enabledForTemplateDeployment: false
     enabledForDiskEncryption: false
-    publicNetworkAccess: 'Enabled'  // Container Apps n'ont pas d'IP fixe
+    publicNetworkAccess: (restrictNetwork ? 'Disabled' : 'Enabled')
     networkAcls: {
-      defaultAction: 'Allow'
+      defaultAction: (restrictNetwork ? 'Deny' : 'Allow')
       bypass: 'AzureServices'
     }
+  }
+}
+
+// ── Diagnostic Settings (optionnel) ─────────────────────────
+// Si un Log Analytics workspace resourceId est fourni, on envoie les logs et métriques
+resource keyVaultDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = if (logAnalyticsResourceId != '') {
+  name: '${keyVault.name}-diagnostics'
+  scope: keyVault
+  properties: {
+    workspaceId: logAnalyticsResourceId
+    logs: [
+      {
+        category: 'AuditEvent'
+        enabled: true
+        retentionPolicy: { enabled: false days: 0 }
+      }
+    ]
+    metrics: [
+      {
+        category: 'AllMetrics'
+        enabled: true
+        retentionPolicy: { enabled: false days: 0 }
+      }
+    ]
   }
 }
 

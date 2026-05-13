@@ -89,6 +89,34 @@ dotnet run
 
 ## Workflow de contribution
 
+### Règle de base: `main` doit rester protégée
+
+Le dépôt doit passer par une Pull Request pour chaque changement. En pratique:
+
+- pas de push direct sur `main`
+- reviews obligatoires avant merge
+- merge uniquement après validation des checks CI
+
+Cette règle se configure dans les settings GitHub du dépôt via une protection de branche ou un ruleset. Le fichier [`.github/CODEOWNERS`](.github/CODEOWNERS) complète cette protection en forçant une revue du propriétaire du repo.
+
+### Configuration GitHub recommandée
+
+Dans GitHub, va dans `Settings` -> `Branches` puis configure `main` avec:
+
+- `Require a pull request before merging`
+- `Require approvals` = 1 minimum
+- `Require review from Code Owners`
+- `Dismiss stale pull request approvals when new commits are pushed`
+- `Require status checks to pass before merging`
+- `Require branches to be up to date before merging`
+- `Block force pushes`
+- `Block deletions`
+- `Restrict who can push to matching branches` si tu veux une liste blanche stricte
+
+Si tu utilises les rulesets GitHub, applique les mêmes règles au branch target `main`.
+
+Résultat attendu: impossible de merger ou pousser directement sur `main` sans PR, review et checks verts.
+
 ### 1. Crée une branche
 
 ```bash
