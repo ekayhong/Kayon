@@ -1,5 +1,9 @@
 # Kayon
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ekayhong/Kayon/main/Kayon.FrontEnds/kayon_mobile/assets/images/logo.png" alt="Kayon logo" width="140" />
+</p>
+
 [![Build Status](https://github.com/ekayhong/Kayon/actions/workflows/deploy-api.yml/badge.svg?branch=main)](https://github.com/ekayhong/Kayon/actions)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Code Quality](https://img.shields.io/badge/code%20quality-A-brightgreen.svg)
