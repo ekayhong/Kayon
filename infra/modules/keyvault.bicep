@@ -117,11 +117,6 @@ resource keyVaultDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-p
   }
 }
 
-// Ajuster network access si demandé
-// (La création d'un Private Endpoint n'est pas faite ici ; activer restrictNetwork=true
-// nécessite de provisionner un Private Endpoint séparément et d'ajouter des exceptions.)
-
-
 // ── Secrets ───────────────────────────────────────────────────
 resource secretJwt 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
   parent: keyVault
