@@ -180,6 +180,19 @@ Le projet utilise des variables d'environnement sensibles (JWT, Mongo, Stripe, F
 
 ### Infra Azure
 
+#### Azure Key Vault — Usage
+
+- **Création et configuration**: Key Vault est provisionné par le module Bicep [infra/modules/keyvault.bicep](infra/modules/keyvault.bicep). Il est configuré avec RBAC activé, `softDelete` = 7 jours, SKU `standard` et contient les secrets principaux (JWT, MongoDB, Stripe, Firebase, SMTP, storage, etc.).
+
+- **Attribution des identités**: Les User-Assigned Managed Identities sont créées depuis [infra/main.bicep](infra/main.bicep) et reçoivent le rôle Azure `Key Vault Secrets User` (lecture seule) dans le module Key Vault.
+
+- **Injection dans les services**: Les Container Apps référencent les secrets via `keyVaultUrl` + l'`identity` (implémenté dans [infra/modules/container-apps.bicep](infra/modules/container-apps.bicep)). Azure injecte les secrets comme `secretRef` et ils deviennent disponibles en variables d'environnement dans les conteneurs (ex. `JwtSettings__SecretKey`, `MongoDbSettings__ConnectionString`).
+
+- **Lecture au runtime**: Le code .NET lit ces valeurs via `IConfiguration` (variables d'environnement injectées). Le project utilise `Azure.Identity`/`DefaultAzureCredential` pour permettre l'authentification par Managed Identity (voir [CONFIGURATION_SECRETS.md](CONFIGURATION_SECRETS.md), [Kayon.Backend/Kayon.Api/Program.cs](Kayon.Backend/Kayon.Api/Program.cs) et [Kayon.Backend/Kayon.Api/Controllers/LogsController.cs](Kayon.Backend/Kayon.Api/Controllers/LogsController.cs)).
+
+- **Bonnes pratiques & coûts**: Les notes dans [infra/modules/keyvault.bicep](infra/modules/keyvault.bicep) et [infra/INFRASTRUCTURE.md](infra/INFRASTRUCTURE.md) recommandent d'éviter la rotation automatique et le stockage de certificats TLS dans Key Vault (coûts), de garder `softDeleteRetentionInDays` bas, et de surveiller les opérations Key Vault (tarification par opération).
+
+- **Opérations courantes**: Mettre à jour un secret se fait via `az keyvault secret set ...` (exemples et workflows CI/CD dans [DEPLOYMENT.md](DEPLOYMENT.md) et `CONFIGURATION_SECRETS.md`).
 
 ### Kubernetes
 
