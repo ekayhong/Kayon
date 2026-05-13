@@ -7,7 +7,7 @@
 [![Build Status](https://github.com/ekayhong/Kayon/actions/workflows/deploy-api.yml/badge.svg?branch=main)](https://github.com/ekayhong/Kayon/actions)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Code Quality](https://img.shields.io/badge/code%20quality-A-brightgreen.svg)
-![Test Coverage](https://img.shields.io/badge/test%20coverage-80%25-green.svg)
+![Test Coverage](https://img.shields.io/badge/test%20coverage-unknown-lightgrey.svg)
 ![Last Updated](https://img.shields.io/badge/last%20updated-May%202026-orange.svg)
 
 Plateforme immobilière full-stack, composée de microservices .NET, d'un back-office Vue.js 3, d'une application mobile Flutter, et d'une infrastructure Azure (Bicep) avec option Kubernetes pour le dev/test.
